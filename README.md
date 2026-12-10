@@ -8,6 +8,9 @@ nobody can search.
 This repository implements the **Campus Edition** (PRD §15, Version B): the
 campus-scoped product where the density actually lives.
 
+> **Taking over the platform?** Start with [`HANDOFF.md`](HANDOFF.md): running it,
+> shipping it, operating it, and what is left to do.
+
 ---
 
 ## Running it
@@ -51,12 +54,13 @@ DM thread. Every account uses the password `seedpassword123`.
 
 | Account | Role |
 | --- | --- |
-| `admin@iima.ac.in` | Institute admin — the admin console: people, roles, competitions, audit log |
+| `admin@iima.ac.in` | Institute admin — the admin console (sets up two-step verification on first visit) |
 | `placements@iima.ac.in` | Institute staff — sees the campus report, moderates nothing |
 | `ananya@iima.ac.in` | Senior, moderator — has the moderation queue |
 | `priya@iima.ac.in` | Senior, mentor — has a completed session with feedback |
 | `sneha@iima.ac.in` | Junior — has bookings, tasks, a pipeline, and an overdue item |
 | `meera@iima.ac.in` | Junior — has a completed session and an open message thread |
+| `rohan@iimb.ac.in` | Junior at IIM Bangalore — another campus, which must see none of the above |
 
 ### Scripts
 
@@ -181,9 +185,14 @@ streaks, banding, channel names, name normalisation, Markdown escaping, and the
 session-update escalation. `tests/integration` runs against a throwaway MongoDB
 (`TEST_MONGODB_URI`): one-payout ledger awards, daily caps, milestone payouts,
 mentor capacity, atomic split claims, the campus boundary on messaging,
-once-only reminders, admin rules, and the append-only audit log. `e2e/` drives
-a real browser through sign-up and onboarding, the game loop, the admin console
-and audit trail, permission boundaries, and the phone layout. CI
+once-only reminders, admin rules, the append-only audit log, two-step
+verification, session revocation, and engagement counts. `e2e/` drives a real
+browser through sign-up and onboarding, the game loop, two-step setup and the
+admin console, signing out everywhere, permission boundaries, the phone layout,
+and the campus boundary: it signs in as another campus and checks every read
+endpoint for this campus's people, and that its records cannot be reached by
+id. CI also audits production dependencies; Dependabot and CodeQL watch the
+rest. CI
 (`.github/workflows/ci.yml`) runs all of it against a MongoDB service.
 
 ## Running an institute
@@ -200,11 +209,27 @@ in a campus their address does not prove. A matching account is linked; a new
 one is created as a first-year and asked their year in onboarding.
 
 **Admin console** (`/admin`, role `admin`). People — search, filter, change a
-role, suspend or restore, with a required reason; Competitions — add, edit,
-archive the campus calendar; Audit log — every privileged action, filterable
-and exportable as CSV. Rules live in `src/lib/admin/*` (no changing your own
+role, suspend or restore, sign someone out everywhere, reset a lost
+authenticator, each with a reason; Engagement — members, weekly active people,
+how many come back, and which features they use (aggregates only, from the
+activity ledger); Competitions — add, edit, archive the campus calendar; Audit
+log — every privileged action, filterable and exportable as CSV. Rules live in `src/lib/admin/*` (no changing your own
 role, never removing the last admin, everything campus-scoped), and the API
 routes stay thin.
+
+**Two-step verification.** TOTP with any authenticator app, plus ten
+single-use recovery codes (`src/lib/security/two-factor.ts`). Optional for
+everyone; required for admins and moderators, whose routes also need a recent
+*step-up* — a code entered in this session within 12 hours. The step-up is a
+server-side grant bound to the session's id (`StepUp`), so nothing the browser
+sends can mark a session verified. Secrets are AES-256-GCM encrypted at rest
+(`secret-box.ts`), recovery codes stored as hashes, and each code works once.
+
+**Sessions.** "Sign out everywhere" (Profile → Security, or an admin for
+someone else) refuses every token issued before that moment; so do password
+changes and suspension. The browser returns to sign-in on its next request.
+The session cookie only renews on full page loads, so a sign-out cannot be
+undone by a prefetch still in flight.
 
 **Audit log.** `AuditLog` is append-only: the model refuses updates, and
 `recordAudit()` never throws, so a logging hiccup cannot fail the action it
@@ -272,6 +297,7 @@ HTTPS-only headers (HSTS, upgrade-insecure-requests) are emitted.
 - [ ] `GOOGLE_GENERATIVE_AI_API_KEY` set and `GEMINI_MODEL` pinned to a stable id
 - [ ] Pusher keys set for realtime (optional)
 - [ ] `npm run db:migrate && npm run db:indexes` run against the production database
+- [ ] `DATA_ENCRYPTION_KEY` set (separate from `AUTH_SECRET`)
 - [ ] An admin account exists (set `role: "admin"` on one user in Atlas; after that, manage roles in `/admin`)
 - [ ] SSO keys set if the institute signs in with Google or Microsoft (redirect URIs in `.env.example`)
 - [ ] `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` set, and alerts routed to someone
@@ -306,9 +332,9 @@ the real measurement above is 2.5 s). Signed-in pages score lower on SEO only
 because `robots.txt` keeps them out of search on purpose.
 
 **Under load** (`npm run load-test`: 25 concurrent signed-in clients against
-one local Node process and MongoDB): 190–290 requests/s on the account, game,
-feed, tasks, notifications and standings APIs with p99 at 110–210 ms, 78 pages/s
-for the signed-in home page at p99 600 ms, no errors. Throughput scales with
+one local Node process and MongoDB): 220–350 requests/s on the account, game,
+feed, tasks, notifications and standings APIs with p99 at 90–180 ms, 96 pages/s
+for the signed-in home page at p99 520 ms, no errors. Throughput scales with
 instances; with more than one, set the Upstash keys so rate limits are shared.
 
 Two choices carry most of it: the account and game state are preloaded in the

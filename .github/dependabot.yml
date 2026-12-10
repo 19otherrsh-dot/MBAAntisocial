@@ -1,0 +1,23 @@
+# Weekly dependency updates, grouped so they arrive as a few reviewable pull
+# requests rather than dozens. Security fixes are raised as soon as they exist.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      framework:
+        patterns: ['next', 'react', 'react-dom', 'next-auth', '@auth/*']
+      runtime:
+        dependency-type: production
+        exclude-patterns: ['next', 'react', 'react-dom', 'next-auth', '@auth/*']
+      tooling:
+        dependency-type: development
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

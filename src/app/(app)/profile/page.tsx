@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { Award, ShieldCheck, Star, Lock, Download, Trash2 } from 'lucide-react';
 import Dialog from '@/components/ui/Dialog';
+import SecuritySettings from '@/components/security/SecuritySettings';
 import Button from '@/components/ui/Button';
 import { Input, Select, Switch, Textarea } from '@/components/ui/Field';
 import { Avatar, Banner, Chip, Stat } from '@/components/ui/Display';
@@ -385,6 +386,7 @@ function ProfileEditor({ me }: { me: Me }) {
         )}
       </section>
 
+      <SecuritySettings />
       <AccountData />
 
       {save.error && <div className={styles.errorBox}>{save.error}</div>}

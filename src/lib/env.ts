@@ -22,6 +22,13 @@ const envSchema = z.object({
     .string()
     .min(32, 'AUTH_SECRET must be at least 32 characters. Generate one with: npx auth secret'),
 
+  /**
+   * Key for secrets stored in the database (two-step verification). Optional:
+   * without it a key is derived from AUTH_SECRET — but then rotating
+   * AUTH_SECRET disables everyone's two-step codes. Set it in production.
+   */
+  DATA_ENCRYPTION_KEY: z.string().min(32, 'DATA_ENCRYPTION_KEY must be at least 32 characters.').optional(),
+
   /** Public origin, used to build absolute meeting/callback URLs. */
   APP_URL: z.string().url().default('http://localhost:3000'),
 

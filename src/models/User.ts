@@ -88,6 +88,20 @@ export interface IUser {
   passwordReset?: PendingToken;
   /** Sessions issued before this instant are refused — see `route()`. */
   passwordChangedAt?: Date;
+  /** "Sign out everywhere": sessions issued before this instant are refused. */
+  sessionsRevokedAt?: Date;
+  /**
+   * Two-step verification (TOTP). Secrets are encrypted at rest and recovery
+   * codes stored only as hashes; none of it is selected by default.
+   */
+  twoFactor?: {
+    enabledAt?: Date;
+    secret?: string;
+    pendingSecret?: string;
+    recoveryCodes?: string[];
+    /** The last 30-second step a code was accepted for, so a code works once. */
+    lastUsedStep?: number;
+  };
   /**
    * How many anonymous offer reports this person has filed. The reports
    * themselves carry no author, so this counter is the only thing that stops
@@ -196,6 +210,14 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
     emailVerification: { type: pendingTokenSchema, select: false },
     passwordReset: { type: pendingTokenSchema, select: false },
     passwordChangedAt: { type: Date },
+    sessionsRevokedAt: { type: Date },
+    twoFactor: {
+      enabledAt: { type: Date },
+      secret: { type: String, select: false },
+      pendingSecret: { type: String, select: false },
+      recoveryCodes: { type: [String], select: false, default: undefined },
+      lastUsedStep: { type: Number, select: false },
+    },
     offerReports: { type: Number, default: 0, min: 0 },
     linkedAccounts: [
       {

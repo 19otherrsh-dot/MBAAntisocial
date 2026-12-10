@@ -56,6 +56,7 @@ export const authConfig = {
         token.role = user.role ?? 'student';
         token.onboardedAt = user.onboardedAt ?? null;
         token.authAt = Date.now();
+        token.sid = crypto.randomUUID();
       }
 
       /*
@@ -78,6 +79,7 @@ export const authConfig = {
         session.user.role = token.role;
         session.user.onboardedAt = token.onboardedAt;
         session.user.authAt = token.authAt ?? 0;
+        session.user.sid = token.sid ?? '';
       }
       return session;
     },

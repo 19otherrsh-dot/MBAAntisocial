@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { signOut } from 'next-auth/react';
 import { useApiQuery } from './hooks';
 import type { SessionType, UserRole } from '@/lib/constants';
 
@@ -103,6 +104,19 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
    * effect.
    */
   const { data, loading, refetch } = useApiQuery<MeResponse>('/api/me');
+
+  // The session ended somewhere else — signed out everywhere, a password
+  // change, a suspension. Clear this device's cookie too and go to sign-in.
+  useEffect(() => {
+    let leaving = false;
+    const onUnauthorized = () => {
+      if (leaving) return;
+      leaving = true;
+      void signOut({ callbackUrl: '/login?error=session_ended' });
+    };
+    window.addEventListener('api:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('api:unauthorized', onUnauthorized);
+  }, []);
 
   const [overrides, setOverrides] = useState<Partial<Me>>({});
   const [unreadOverride, setUnreadOverride] = useState<number | null>(null);

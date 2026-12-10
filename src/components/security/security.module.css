@@ -1,0 +1,75 @@
+.qr {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto;
+  border-radius: var(--r-md, 12px);
+  background: #fff;
+  padding: 8px;
+}
+
+.key {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--t-sm);
+  letter-spacing: 0.06em;
+  text-align: center;
+  word-break: break-all;
+  user-select: all;
+  padding: 8px 12px;
+  border-radius: var(--r-sm, 8px);
+  background: var(--surface-sunken, var(--surface-2));
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+  padding: 12px 16px;
+  list-style: none;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--t-sm);
+  border-radius: var(--r-sm, 8px);
+  background: var(--surface-sunken, var(--surface-2));
+}
+
+.status {
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.status svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+
+.on { color: var(--success, #1a7f4b); font-weight: 600; margin-right: 4px; }
+
+.gate {
+  max-width: 420px;
+  margin: 48px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  align-items: center;
+}
+
+.gate form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+.gateIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent-soft, var(--surface-2));
+  color: var(--accent, currentColor);
+}
+
+.gateTitle { font-size: var(--t-lg, 1.25rem); font-weight: 650; }
+.gateBody { color: var(--text-secondary); line-height: 1.55; font-size: var(--t-sm); }

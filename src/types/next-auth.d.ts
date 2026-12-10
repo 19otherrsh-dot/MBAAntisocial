@@ -14,6 +14,8 @@ interface AppUserFields {
   onboardedAt: string | null;
   /** When this session was established, in epoch ms. */
   authAt: number;
+  /** Random id for this session, set at sign-in. Step-up grants are bound to it. */
+  sid: string;
 }
 
 declare module 'next-auth' {

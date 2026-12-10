@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import * as OTPAuth from 'otpauth';
 import { authFile, type AccountName } from './global-setup';
 
 export const PASSWORD = 'seedpassword123';
@@ -33,4 +34,9 @@ export async function dismissCelebrations(page: Page) {
 export async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** The current authenticator code for a setup key, as a phone app would show it. */
+export function totpNow(base32: string): string {
+  return new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(base32), digits: 6, period: 30, algorithm: 'SHA1' }).generate();
 }

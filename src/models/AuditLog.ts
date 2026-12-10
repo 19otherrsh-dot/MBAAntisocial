@@ -20,6 +20,10 @@ export const AUDIT_ACTIONS = [
   'comp.created',
   'comp.updated',
   'comp.archived',
+  'security.two_factor_enabled',
+  'security.two_factor_disabled',
+  'security.two_factor_reset',
+  'sessions.revoked',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

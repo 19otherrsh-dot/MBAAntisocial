@@ -55,6 +55,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     body: body ? JSON.stringify(body) : undefined,
   });
 
+  // A session that ended elsewhere (signed out everywhere, password changed,
+  // suspended): the app shell listens for this and returns to sign-in.
+  if (response.status === 401) window.dispatchEvent(new Event('api:unauthorized'));
+
   if (response.status === 204) return undefined as T;
 
   let payload: unknown;

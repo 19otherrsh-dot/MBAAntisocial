@@ -1,0 +1,91 @@
+import { test, expect, request, type APIRequestContext } from '@playwright/test';
+import { authFile, type AccountName } from './global-setup';
+
+/**
+ * The campus boundary, tested from outside it.
+ *
+ * Campus scoping lives in application code — every query filters by the
+ * caller's campus — so one missed filter would leak one institute's people to
+ * another. This signs in as the only IIM Bangalore account and checks that no
+ * IIM Ahmedabad person shows up in anything it can read, and that IIM
+ * Ahmedabad's records cannot be reached by id. A new endpoint belongs in
+ * READ_ENDPOINTS.
+ */
+
+const READ_ENDPOINTS = [
+  '/api/me',
+  '/api/me/impact',
+  '/api/me/export',
+  '/api/game',
+  '/api/feed',
+  '/api/sessions',
+  '/api/sessions?view=bookings',
+  '/api/sessions?view=hosting',
+  '/api/messages',
+  '/api/network',
+  '/api/notifications',
+  '/api/offers',
+  '/api/questions',
+  '/api/resources',
+  '/api/rooms',
+  '/api/tasks',
+  '/api/whispers',
+  '/api/leaderboard',
+  '/api/bounties',
+  '/api/campus/pulse',
+  '/api/comps',
+  '/api/jobs',
+  '/api/applications',
+];
+
+/** Anything that identifies an IIM Ahmedabad person in a response body. */
+const OTHER_CAMPUS = /@iima\.ac\.in|Sneha Kulkarni|Meera Nair|Tanvi Rao|Arjun Bhatia|Devansh Shah|Campus Admin/;
+
+const contexts: APIRequestContext[] = [];
+async function as(name: AccountName) {
+  const context = await request.newContext({ baseURL: test.info().project.use.baseURL, storageState: authFile(name) });
+  contexts.push(context);
+  return context;
+}
+test.afterAll(async () => Promise.all(contexts.map((context) => context.dispose())));
+
+test('another campus sees none of this campus’s people, on any endpoint', async () => {
+  const outsider = await as('rohan');
+  for (const path of READ_ENDPOINTS) {
+    const response = await outsider.get(path);
+    expect(response.status(), path).toBe(200);
+    const body = await response.text();
+    expect(body.match(OTHER_CAMPUS)?.[0] ?? null, `${path} leaked another campus`).toBeNull();
+  }
+});
+
+test('another campus cannot reach this campus’s records by id', async () => {
+  const insider = await as('sneha');
+  const outsider = await as('rohan');
+
+  const { posts } = await (await insider.get('/api/feed')).json();
+  const { slots } = await (await insider.get('/api/sessions')).json();
+  const rooms = await (await insider.get('/api/rooms')).json();
+  const { resources } = await (await insider.get('/api/resources')).json();
+  const { user } = await (await insider.get('/api/me')).json();
+  const openSlot = slots.find((slot: { status: string }) => slot.status === 'open') ?? slots[0];
+
+  const refused = (status: number) => status === 403 || status === 404;
+
+  const reaction = 'useful';
+  const attempts: Array<[string, () => Promise<{ status(): number }>]> = [
+    ['react to a post', () => outsider.patch('/api/feed', { data: { action: 'react', postId: posts[0]._id, reaction } })],
+    ['comment on a post', () => outsider.patch('/api/feed', { data: { action: 'comment', postId: posts[0]._id, content: 'Hello from elsewhere' } })],
+    ['book a slot', () => outsider.patch(`/api/sessions/${openSlot._id}`, { data: { action: 'book' } })],
+    ['read a study room', () => outsider.get(`/api/rooms/${rooms[0]._id}/messages`)],
+    ['upvote a resource', () => outsider.patch('/api/resources', { data: { action: 'upvote', resourceId: resources[0]._id } })],
+    ['download a resource', () => outsider.patch('/api/resources', { data: { action: 'download', resourceId: resources[0]._id } })],
+    ['message a person', () => outsider.post('/api/messages', { data: { receiverId: user.id ?? user._id, content: 'Hi' } })],
+    ['read a conversation', () => outsider.get(`/api/messages?peerId=${user.id ?? user._id}`)],
+  ];
+
+  for (const [what, attempt] of attempts) {
+    const status = (await attempt()).status();
+    expect(refused(status), `${what} returned ${status}`).toBe(true);
+  }
+});

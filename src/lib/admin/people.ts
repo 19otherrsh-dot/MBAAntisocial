@@ -3,6 +3,8 @@ import { ApiError } from '@/lib/api/errors';
 import { recordAudit } from '@/lib/audit';
 import { ADMIN_ROLES, MODERATOR_ROLES, STAFF_ROLES, type UserRole } from '@/lib/constants';
 import type { Actor } from '@/lib/api/handler';
+import { revokeAllSessions } from '@/lib/security/sessions';
+import { clear as clearTwoFactor } from '@/lib/security/two-factor';
 
 /**
  * People management for institute admins. Every rule that protects the campus
@@ -94,6 +96,37 @@ export async function restore(actor: Actor, userId: string, reason: string): Pro
   await recordAudit({
     actor: auditActor(actor),
     action: 'user.restored',
+    target: { type: 'user', id: userId, label: user.name },
+    detail: { reason },
+  });
+}
+
+/** Ends every session the person has — a lost laptop, a shared password. */
+export async function revokeSessions(actor: Actor, userId: string, reason: string): Promise<void> {
+  const user = await loadTarget(actor, userId);
+  await revokeAllSessions(userId);
+  await recordAudit({
+    actor: auditActor(actor),
+    action: 'sessions.revoked',
+    target: { type: 'user', id: userId, label: user.name },
+    detail: { by: 'admin', reason },
+  });
+}
+
+/**
+ * Removes someone's two-step verification so they can set it up again — the
+ * lost-phone case. Also signs them out, so whoever holds their old session has
+ * to get past sign-in again. Not on yourself: use your recovery codes.
+ */
+export async function resetTwoFactor(actor: Actor, userId: string, reason: string): Promise<void> {
+  if (userId === actor.id) throw ApiError.badRequest('Use a recovery code to reset your own two-step verification.');
+  if (!reason) throw ApiError.badRequest('Give a reason. It goes in the audit log.');
+  const user = await loadTarget(actor, userId);
+  await clearTwoFactor(userId);
+  await revokeAllSessions(userId);
+  await recordAudit({
+    actor: auditActor(actor),
+    action: 'security.two_factor_reset',
     target: { type: 'user', id: userId, label: user.name },
     detail: { reason },
   });

@@ -40,6 +40,8 @@ const BATCH = '2025-27';
 const PASSWORD = 'seedpassword123';
 const STAFF_EMAIL = 'placements@iima.ac.in';
 const ADMIN_EMAIL = 'admin@iima.ac.in';
+/** One person on another campus, to prove the campus boundary holds (e2e/isolation.spec.ts). */
+const OUTSIDER_EMAIL = 'rohan@iimb.ac.in';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -108,7 +110,7 @@ async function seed() {
   await connectDB();
   console.log(`Connected to ${mongoose.connection.name}`);
 
-  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL);
+  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL);
 
   // Scoped to the seeded campus so a shared database is not destroyed.
   const existing = await User.find({ email: { $in: emails } }).select('_id').lean();
@@ -242,6 +244,19 @@ async function seed() {
     role: 'admin',
     bio: 'Institute administrator.',
     leaderboardOptIn: false,
+    onboardedAt: new Date(),
+  });
+
+  await User.create({
+    name: 'Rohan Iyer',
+    email: OUTSIDER_EMAIL,
+    password: PASSWORD,
+    campus: 'IIM Bangalore',
+    batch: BATCH,
+    year: 1,
+    role: 'student',
+    leaderboardOptIn: true,
+    honorCodeAcceptedAt: new Date(),
     onboardedAt: new Date(),
   });
 
@@ -1064,6 +1079,7 @@ async function seed() {
   console.log(`Password: ${PASSWORD}   (every account)\n`);
   console.log(`Placement office:  ${STAFF_EMAIL}   (campus report)`);
   console.log(`Campus admin:      ${ADMIN_EMAIL}   (admin console)`);
+  console.log(`Another campus:    ${OUTSIDER_EMAIL}   (IIM Bangalore — sees none of the above)`);
   console.log(`Senior/moderator:  ${SENIORS[0].email}`);
   console.log(`Senior (mentor):   ${SENIORS[2].email}`);
   console.log(`Junior (busiest):  ${JUNIORS[0].email}`);

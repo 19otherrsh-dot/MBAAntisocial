@@ -257,7 +257,7 @@ it('admin rules: no self-changes, the last admin stays, campus-scoped, and every
   const elsewhere = await makeUser({ campus: 'IIM Kozhikode', email: `k${seq}@iimk.ac.in` });
   const actor = {
     id: String(admin._id), name: 'Admin', email: '', campus: 'IIM Lucknow', batch: '', year: 2 as const,
-    role: 'admin' as const, canMentor: true, canModerate: true, canReadReport: true, isAdmin: true,
+    role: 'admin' as const, canMentor: true, canModerate: true, canReadReport: true, isAdmin: true, twoFactorEnabled: true, sid: 'test',
   };
 
   await assert.rejects(changeRole(actor, actor.id, 'student', ''), /own role/);
@@ -285,4 +285,90 @@ it('the audit log refuses updates', async () => {
   const AuditLog = (await import('@/models/AuditLog')).default;
   const entry = await AuditLog.create({ actor: new Types.ObjectId(), campus: 'X', action: 'comp.created', targetType: 'comp' });
   await assert.rejects(AuditLog.updateOne({ _id: entry._id }, { $set: { action: 'comp.archived' } }), /append-only/);
+});
+
+it('two-step verification: enrol, codes work once, recovery codes are single-use', async () => {
+  const OTPAuth = await import('otpauth');
+  const { open } = await import('@/lib/security/secret-box');
+  const twoFactor = await import('@/lib/security/two-factor');
+  const user = await lib.User.create({
+    name: 'Two Step', email: 'twostep@iima.ac.in', password: 'password123', campus: 'IIM Ahmedabad', batch: '2025-27', year: 2, role: 'admin',
+  });
+  const id = String(user._id);
+
+  await twoFactor.beginEnrollment(id);
+  const pending = await lib.User.findById(id).select('+twoFactor.pendingSecret').lean();
+  const secret = open(pending!.twoFactor!.pendingSecret!)!;
+  const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(secret), digits: 6, period: 30, algorithm: 'SHA1' });
+
+  await assert.rejects(twoFactor.confirmEnrollment(id, '000000'), /did not match/);
+  const codes = await twoFactor.confirmEnrollment(id, totp.generate());
+  assert.equal(codes.length, 10);
+
+  const stored = await lib.User.findById(id).select('+twoFactor.secret +twoFactor.recoveryCodes').lean();
+  assert.ok(stored!.twoFactor!.secret!.startsWith('v1.'), 'secret is sealed at rest');
+  assert.ok(!stored!.twoFactor!.recoveryCodes!.includes(codes[0]), 'recovery codes are hashed');
+
+  // The code used to confirm cannot be replayed for a step-up.
+  assert.equal(await twoFactor.verifyCode(id, totp.generate()), false);
+
+  // A recovery code works once.
+  assert.equal(await twoFactor.verifyCode(id, codes[0].toUpperCase()), true);
+  assert.equal(await twoFactor.verifyCode(id, codes[0]), false);
+  assert.equal((await twoFactor.status(id)).recoveryCodesLeft, 9);
+
+  // A step-up is bound to the session it was granted for.
+  await twoFactor.grantStepUp(id, 'session-a', codes[1]);
+  assert.equal(await twoFactor.hasStepUp(id, 'session-a'), true);
+  assert.equal(await twoFactor.hasStepUp(id, 'session-b'), false);
+  assert.equal(await twoFactor.hasStepUp(id, undefined), false);
+
+  // Signing out everywhere drops step-ups and refuses older sessions.
+  const { revokeAllSessions } = await import('@/lib/security/sessions');
+  await revokeAllSessions(id);
+  assert.equal(await twoFactor.hasStepUp(id, 'session-a'), false);
+  assert.ok((await lib.User.findById(id).lean())!.sessionsRevokedAt);
+
+  // Turning it off needs a valid code.
+  await assert.rejects(twoFactor.disable(id, 'wrong-code'), /did not work/);
+  await twoFactor.disable(id, codes[2]);
+  assert.equal((await twoFactor.status(id)).enabled, false);
+});
+
+it('engagement counts active people per week, returners, and feature use — for one campus only', async () => {
+  const { campusEngagement } = await import('@/lib/admin/engagement');
+  const campus = 'IIM Shillong';
+  const now = new Date('2026-12-09T12:00:00Z');
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
+  const person = async (email: string, role: 'student' | 'placement_office' = 'student') =>
+    (await lib.User.create({ name: email, email, password: 'password123', campus, batch: '2025-27', year: 1, role }))._id;
+  const [a, b, c] = await Promise.all([person('a@iims.ac.in'), person('b@iims.ac.in'), person('c@iims.ac.in')]);
+  const staff = await person('staff@iimk.ac.in', 'placement_office');
+  const outsider = (await lib.User.create({ name: 'Out', email: 'out@iimb.ac.in', password: 'password123', campus: 'IIM Bangalore', batch: '2025-27', year: 1 }))._id;
+
+  type Action = 'daily_check_in' | 'task_completed' | 'mock_attended';
+  const entry = (user: Types.ObjectId, action: Action, when: Date) =>
+    lib.LedgerEntry.create({ user, action, track: 'points', amount: 1, day: when.toISOString().slice(0, 10), createdAt: when });
+  await Promise.all([
+    entry(a, 'daily_check_in', daysAgo(1)),
+    entry(a, 'task_completed', daysAgo(2)),
+    entry(a, 'daily_check_in', daysAgo(9)), // a came back
+    entry(b, 'daily_check_in', daysAgo(10)), // b did not
+    entry(c, 'mock_attended', daysAgo(40)), // outside 30 days
+    entry(staff, 'daily_check_in', daysAgo(1)), // staff are not members
+    entry(outsider, 'daily_check_in', daysAgo(1)), // another campus
+  ]);
+
+  const result = await campusEngagement(campus, now);
+  assert.equal(result.members, 3);
+  assert.equal(result.activeThisWeek, 1);
+  assert.equal(result.activeLast30Days, 2);
+  assert.equal(result.returningRate, 0.5);
+  assert.equal(result.weeks.length, 8);
+  assert.equal(result.weeks.at(-1)!.active, 1);
+  assert.equal(result.weeks.at(-2)!.active, 2);
+  assert.equal(result.weeks.at(-6)!.active, 1);
+  const checkins = result.features.find((feature) => feature.key === 'checkin')!;
+  assert.deepEqual([checkins.people, checkins.actions], [2, 3]);
+  assert.equal(result.features.find((feature) => feature.key === 'mocks')!.people, 0);
 });

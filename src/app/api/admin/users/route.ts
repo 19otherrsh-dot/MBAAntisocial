@@ -3,7 +3,7 @@ import type { QueryFilter } from 'mongoose';
 import { route, ok, paginate, pageMeta } from '@/lib/api/handler';
 import { objectId } from '@/lib/validation';
 import { USER_ROLES } from '@/lib/constants';
-import { changeRole, suspend, restore } from '@/lib/admin/people';
+import { changeRole, suspend, restore, revokeSessions, resetTwoFactor } from '@/lib/admin/people';
 import User, { type IUser } from '@/models/User';
 
 const querySchema = z.object({
@@ -35,7 +35,7 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .select('name email image role year batch suspendedAt suspensionReason createdAt lastCheckInAt linkedAccounts.provider')
+      .select('name email image role year batch suspendedAt suspensionReason createdAt lastCheckInAt linkedAccounts.provider twoFactor.enabledAt')
       .lean(),
     User.countDocuments(filter),
     User.aggregate<{ _id: string; count: number }>([
@@ -58,6 +58,7 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
       joinedAt: user.createdAt,
       lastActiveAt: user.lastCheckInAt ?? null,
       sso: (user.linkedAccounts ?? []).map((link) => link.provider),
+      twoFactor: Boolean(user.twoFactor?.enabledAt),
       isYou: String(user._id) === actor.id,
     })),
     roleCounts: Object.fromEntries(roleCounts.map((row) => [row._id, row.count])),
@@ -69,11 +70,15 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('set_role'), userId: objectId, role: z.enum(USER_ROLES), reason: z.string().trim().max(500).default('') }),
   z.object({ action: z.literal('suspend'), userId: objectId, reason: z.string().trim().max(500) }),
   z.object({ action: z.literal('restore'), userId: objectId, reason: z.string().trim().max(500).default('') }),
+  z.object({ action: z.literal('revoke_sessions'), userId: objectId, reason: z.string().trim().max(500).default('') }),
+  z.object({ action: z.literal('reset_two_factor'), userId: objectId, reason: z.string().trim().max(500) }),
 ]);
 
 export const PATCH = route({ body: actionSchema, requireAdmin: true, rateLimit: 'write' }, async ({ actor, body }) => {
   if (body.action === 'set_role') await changeRole(actor, body.userId, body.role, body.reason);
   else if (body.action === 'suspend') await suspend(actor, body.userId, body.reason);
-  else await restore(actor, body.userId, body.reason);
+  else if (body.action === 'restore') await restore(actor, body.userId, body.reason);
+  else if (body.action === 'revoke_sessions') await revokeSessions(actor, body.userId, body.reason);
+  else await resetTwoFactor(actor, body.userId, body.reason);
   return ok({ done: true });
 });

@@ -4,6 +4,7 @@ import { z, type ZodType } from 'zod';
 import { auth } from '@/lib/auth';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
+import { hasStepUp } from '@/lib/security/two-factor';
 import { ApiError, toErrorResponse } from './errors';
 import { consume, type RateLimitName, clientIdentifier } from './rate-limit';
 import { ADMIN_ROLES, MENTOR_ROLES, MODERATOR_ROLES, STAFF_ROLES, type UserRole } from '@/lib/constants';
@@ -21,6 +22,9 @@ export interface Actor {
   canModerate: boolean;
   canReadReport: boolean;
   isAdmin: boolean;
+  twoFactorEnabled: boolean;
+  /** This session's id, which step-up grants are bound to. */
+  sid: string;
 }
 
 export interface RouteContext<TBody, TQuery> {
@@ -47,6 +51,13 @@ interface RouteOptions<TBody, TQuery> {
   /** Restrict the route to institute administrators. */
   requireAdmin?: boolean;
 }
+
+/*
+ * Admin and moderator routes also require two-step verification, recently
+ * passed in this session. It is implied by `requireAdmin` and
+ * `requireModerator` rather than a separate flag, so a new privileged route
+ * cannot forget it.
+ */
 
 type Handler<TBody, TQuery> = (
   ctx: RouteContext<TBody, TQuery>
@@ -85,7 +96,7 @@ export function route<TBody = undefined, TQuery = undefined>(
 
       await connectDB();
 
-      const actor = await resolveActor(session.user.id, session.user.authAt);
+      const actor = await resolveActor(session.user.id, session.user.authAt, session.user.sid);
 
       if (options.requireMentor && !actor.canMentor) {
         throw ApiError.forbidden('Only seniors, alumni, and staff can do this.');
@@ -99,6 +110,7 @@ export function route<TBody = undefined, TQuery = undefined>(
       if (options.requireAdmin && !actor.isAdmin) {
         throw ApiError.forbidden('Admin access required.');
       }
+      if (options.requireAdmin || options.requireModerator) await assertStepUp(actor);
 
       const params = routeArgs ? await routeArgs.params : {};
 
@@ -118,9 +130,9 @@ export function route<TBody = undefined, TQuery = undefined>(
  * token could grant itself a role. The token now proves only *who* is calling;
  * what they may do is read fresh on every request, by primary key.
  */
-async function resolveActor(userId: string, authAt: number | undefined): Promise<Actor> {
+async function resolveActor(userId: string, authAt: number | undefined, sid: string | undefined): Promise<Actor> {
   const user = await User.findById(userId)
-    .select('name email campus batch year role suspendedAt passwordChangedAt')
+    .select('name email campus batch year role suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt')
     .lean();
 
   if (!user) throw ApiError.unauthorized();
@@ -132,6 +144,11 @@ async function resolveActor(userId: string, authAt: number | undefined): Promise
   // A password change signs out every session that existed before it.
   if (user.passwordChangedAt && (authAt ?? 0) < user.passwordChangedAt.getTime()) {
     throw ApiError.unauthorized('Your password changed. Sign in again.');
+  }
+
+  // So does "sign out everywhere", by the person or an admin.
+  if (user.sessionsRevokedAt && (authAt ?? 0) < user.sessionsRevokedAt.getTime()) {
+    throw ApiError.unauthorized('You were signed out. Sign in again.');
   }
 
   return {
@@ -146,7 +163,22 @@ async function resolveActor(userId: string, authAt: number | undefined): Promise
     canModerate: MODERATOR_ROLES.includes(user.role),
     canReadReport: STAFF_ROLES.includes(user.role),
     isAdmin: ADMIN_ROLES.includes(user.role),
+    twoFactorEnabled: Boolean(user.twoFactor?.enabledAt),
+    sid: sid ?? '',
   };
+}
+
+async function assertStepUp(actor: Actor): Promise<void> {
+  if (!actor.twoFactorEnabled) {
+    throw new ApiError(
+      403,
+      'two_factor_setup_required',
+      'Turn on two-step verification in your profile to use this.'
+    );
+  }
+  if (!(await hasStepUp(actor.id, actor.sid))) {
+    throw new ApiError(403, 'two_factor_required', 'Enter a code from your authenticator app to continue.');
+  }
 }
 
 /**

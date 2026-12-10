@@ -43,6 +43,11 @@ jobs:
 
       - run: npm ci
 
+      # Known vulnerabilities in what ships. Dev-only tools are left to
+      # Dependabot, so a dev advisory cannot block a release.
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Typecheck
         run: npm run typecheck
 

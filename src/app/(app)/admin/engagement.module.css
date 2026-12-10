@@ -1,0 +1,134 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+
+.panelTitle { font-size: var(--t-md); font-weight: 620; }
+.panelNote { font-size: var(--t-sm); color: var(--text-secondary); }
+
+.linkButton {
+  font-size: var(--t-sm);
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Weekly active: thin single-series bars on a recessive baseline. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  height: 180px;
+  align-items: end;
+  border-bottom: 1px solid var(--line);
+}
+
+.column {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  /* Hit target is the whole column, not just the bar. */
+  cursor: default;
+}
+
+.bar {
+  width: min(28px, 70%);
+  min-height: 2px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+  transition: height 400ms var(--ease-out, ease-out), opacity 150ms;
+}
+
+.column:hover .bar,
+.column:focus-visible .bar { opacity: 0.8; }
+
+.columnValue {
+  font-size: var(--t-xs, 0.75rem);
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 6px 8px;
+  font-size: var(--t-xs, 0.75rem);
+  color: var(--text);
+  background: var(--surface-raised, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 8px);
+  box-shadow: var(--shadow-sm, 0 2px 8px rgb(0 0 0 / 0.12));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+  z-index: 2;
+}
+
+.column:hover .tooltip,
+.column:focus-visible .tooltip { opacity: 1; }
+
+.axis span { white-space: nowrap; }
+
+.axis {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  font-size: var(--t-xs, 0.75rem);
+  color: var(--text-tertiary, var(--text-secondary));
+  text-align: center;
+}
+
+/* Feature use: horizontal bars, labels in text ink. */
+.features { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) 64px;
+  gap: var(--s-3);
+  align-items: center;
+  font-size: var(--t-sm);
+}
+
+.track {
+  height: 10px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  overflow: hidden;
+}
+.fill { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.count { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+
+.table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.table th, .table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+.table td:not(:first-child), .table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) {
+  .feature { grid-template-columns: minmax(0, 1fr) 56px; }
+  .feature .track { grid-column: 1 / -1; grid-row: 2; }
+  .columnValue { display: none; }
+  .feature { row-gap: 4px; }
+  /* Every other week label, so the dates never wrap; hover and the table have all of them. */
+  .axis span:nth-child(odd) { visibility: hidden; }
+}

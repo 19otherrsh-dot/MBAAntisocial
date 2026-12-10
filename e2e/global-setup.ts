@@ -7,6 +7,9 @@ export const ACCOUNTS = {
   meera: 'meera@iima.ac.in',
   priya: 'priya@iima.ac.in',
   admin: 'admin@iima.ac.in',
+  arjun: 'arjun@iima.ac.in',
+  /** IIM Bangalore: the one account on another campus. */
+  rohan: 'rohan@iimb.ac.in',
 } as const;
 
 export type AccountName = keyof typeof ACCOUNTS;

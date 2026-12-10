@@ -1,5 +1,6 @@
 'use client';
 
+import StepUpGate from '@/components/security/StepUpGate';
 import { useState } from 'react';
 import { ShieldCheck, EyeOff, Check, UserX } from 'lucide-react';
 import Button from '@/components/ui/Button';
@@ -61,6 +62,14 @@ interface Report {
  * rules does — the API enforces the role independently of this page rendering.
  */
 export default function ModerationPage() {
+  return (
+    <StepUpGate>
+      <Moderation />
+    </StepUpGate>
+  );
+}
+
+function Moderation() {
   const { me, loading: meLoading } = useMe();
   const toast = useToast();
 

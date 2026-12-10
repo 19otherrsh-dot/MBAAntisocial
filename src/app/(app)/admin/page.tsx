@@ -1,8 +1,10 @@
 'use client';
 
+import StepUpGate from '@/components/security/StepUpGate';
+import Engagement from './Engagement';
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Archive, Download, Pencil, Plus, Search, ShieldAlert, UserCheck, UserX } from 'lucide-react';
+import { Archive, Download, KeyRound, Pencil, Plus, Search, ShieldAlert, UserCheck, UserX } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/Field';
@@ -15,13 +17,15 @@ import { COMP_CATEGORIES, ROLE_META, USER_ROLES, type CompCategory, type UserRol
 import { cn, formatDate, formatDateTime, timeAgo, toDateTimeLocalValue } from '@/lib/utils';
 import styles from '../app.module.css';
 
-type Tab = 'people' | 'comps' | 'audit';
+type Tab = 'people' | 'engagement' | 'comps' | 'audit';
 
 export default function AdminPage() {
   return (
-    <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
-      <Admin />
-    </Suspense>
+    <StepUpGate>
+      <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
+        <Admin />
+      </Suspense>
+    </StepUpGate>
   );
 }
 
@@ -30,7 +34,8 @@ function Admin() {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get('tab');
-  const tab: Tab = requested === 'comps' || requested === 'audit' ? requested : 'people';
+  const tab: Tab =
+    requested === 'engagement' || requested === 'comps' || requested === 'audit' ? requested : 'people';
 
   if (me && me.role !== 'admin') {
     return (
@@ -59,12 +64,14 @@ function Admin() {
         onChange={(next) => router.replace(`/admin?tab=${next}`, { scroll: false })}
         options={[
           { value: 'people' as const, label: 'People' },
+          { value: 'engagement' as const, label: 'Engagement' },
           { value: 'comps' as const, label: 'Competitions' },
           { value: 'audit' as const, label: 'Audit log' },
         ]}
       />
 
       {tab === 'people' && <People />}
+      {tab === 'engagement' && <Engagement />}
       {tab === 'comps' && <Competitions />}
       {tab === 'audit' && <AuditTrail />}
     </>
@@ -86,10 +93,11 @@ interface Person {
   joinedAt: string;
   lastActiveAt: string | null;
   sso: string[];
+  twoFactor: boolean;
   isYou: boolean;
 }
 
-type PersonAction = { person: Person; kind: 'role' | 'suspend' | 'restore' };
+type PersonAction = { person: Person; kind: 'role' | 'suspend' | 'restore' | 'security' };
 
 function People() {
   const [search, setSearch] = useState('');
@@ -178,6 +186,7 @@ function People() {
                     </Chip>
                     {person.suspended && <Chip tone="rose">Suspended</Chip>}
                     {person.sso.length > 0 && <Chip outline>SSO</Chip>}
+                    {person.twoFactor && <Chip outline>2-step on</Chip>}
                     <span>{person.lastActiveAt ? `active ${timeAgo(person.lastActiveAt)}` : `joined ${formatDate(person.joinedAt)}`}</span>
                   </div>
                 </div>
@@ -191,6 +200,15 @@ function People() {
                     onClick={() => setActing({ person, kind: 'role' })}
                   >
                     Role
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={<KeyRound size={14} />}
+                    aria-label={`Sign-in security for ${person.name}`}
+                    onClick={() => setActing({ person, kind: 'security' })}
+                  >
+                    Sign-in
                   </Button>
                   {person.suspended ? (
                     <Button size="sm" variant="soft" icon={<UserCheck size={14} />} aria-label={`Restore ${person.name}`} onClick={() => setActing({ person, kind: 'restore' })}>
@@ -222,7 +240,17 @@ function People() {
         </div>
       )}
 
-      {acting && (
+      {acting?.kind === 'security' && (
+        <PersonSecurityDialog
+          person={acting.person}
+          onClose={() => setActing(null)}
+          onDone={() => {
+            setActing(null);
+            refetch();
+          }}
+        />
+      )}
+      {acting && acting.kind !== 'security' && (
         <PersonDialog
           action={acting}
           onClose={() => setActing(null)}
@@ -236,9 +264,77 @@ function People() {
   );
 }
 
+/**
+ * Sign-in security for someone else: end all their sessions, or clear their
+ * two-step verification when they have lost their phone.
+ */
+function PersonSecurityDialog({ person, onClose, onDone }: { person: Person; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const [reason, setReason] = useState('');
+  const submit = useAction(async (action: 'revoke_sessions' | 'reset_two_factor') => {
+    await api.patch('/api/admin/users', { userId: person._id, action, reason: reason.trim() });
+    toast.success(
+      action === 'revoke_sessions' ? 'Signed out everywhere' : 'Two-step verification reset',
+      'Recorded in the audit log.'
+    );
+    onDone();
+  });
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={`Sign-in security · ${person.name}`}
+      description={
+        person.twoFactor
+          ? 'Two-step verification is on for this account.'
+          : 'Two-step verification is off for this account.'
+      }
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={submit.pending}>
+            Cancel
+          </Button>
+          {person.twoFactor && (
+            <Button
+              variant="dangerGhost"
+              onClick={() => submit.run('reset_two_factor')}
+              loading={submit.pending}
+              disabled={!reason.trim()}
+            >
+              Reset two-step
+            </Button>
+          )}
+          <Button variant="danger" onClick={() => submit.run('revoke_sessions')} loading={submit.pending}>
+            Sign out everywhere
+          </Button>
+        </>
+      }
+    >
+      {submit.error && <Banner variant="danger">{submit.error}</Banner>}
+      <p className="dim" style={{ fontSize: 'var(--t-sm)', lineHeight: 1.55 }}>
+        <strong>Sign out everywhere</strong> ends every session they have, on every device — use it
+        for a lost laptop or a shared password. <strong>Reset two-step</strong> is for a lost phone: it
+        removes their authenticator so they can set it up again, and signs them out too. Check it is
+        really them first.
+      </p>
+      <Textarea
+        label="Reason"
+        placeholder="Why. Future admins will read it."
+        value={reason}
+        onChange={(event) => setReason(event.target.value)}
+        maxLength={500}
+        rows={2}
+        optional={!person.twoFactor}
+      />
+    </Dialog>
+  );
+}
+
 function PersonDialog({ action, onClose, onDone }: { action: PersonAction; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
-  const { person, kind } = action;
+  const { person } = action;
+  const kind = action.kind as 'role' | 'suspend' | 'restore';
   const [role, setRole] = useState<UserRole>(person.role);
   const [reason, setReason] = useState('');
 
@@ -499,6 +595,10 @@ const ACTION_LABEL: Record<string, string> = {
   'comp.created': 'Added a competition',
   'comp.updated': 'Edited a competition',
   'comp.archived': 'Archived a competition',
+  'security.two_factor_enabled': 'Turned on two-step verification',
+  'security.two_factor_disabled': 'Turned off two-step verification',
+  'security.two_factor_reset': 'Reset someone’s two-step verification',
+  'sessions.revoked': 'Signed out everywhere',
 };
 
 interface AuditEntry {

@@ -38,6 +38,8 @@ const SSO_ERRORS: Record<string, string> = {
   sso_suspended: 'This account is suspended. Contact your campus moderator.',
   sso_no_email: 'Your provider did not share an email address, so we could not sign you in.',
   AccessDenied: 'That sign-in was not allowed.',
+  session_ended: 'You were signed out. Sign in again to continue.',
+  signed_out_everywhere: 'You are signed out on every device. Sign in again here when you’re ready.',
   OAuthAccountNotLinked: 'That email is already registered. Sign in with your password once, then single sign-on links automatically.',
 };
 
