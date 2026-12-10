@@ -9,28 +9,16 @@
  */
 import './load-env';
 import mongoose from 'mongoose';
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import connectDB from '../src/lib/mongodb';
-import '../src/models/User';
-import '../src/models/Application';
-import '../src/models/Bounty';
-import '../src/models/CaseComp';
-import '../src/models/Contact';
-import '../src/models/InterviewQuestion';
-import '../src/models/InterviewSlot';
-import '../src/models/Job';
-import '../src/models/LedgerEntry';
-import '../src/models/Message';
-import '../src/models/Notification';
-import '../src/models/Offer';
-import '../src/models/Post';
-import '../src/models/Report';
-import '../src/models/Resource';
-import '../src/models/RoomMessage';
-import '../src/models/StudyRoom';
-import '../src/models/Task';
-import '../src/models/Whisper';
 
 (async () => {
+  // Every model in src/models, so a new one cannot be left out by accident.
+  const dir = path.join(__dirname, '../src/models');
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.ts')).sort()) {
+    await import(path.join(dir, file));
+  }
   await connectDB();
   for (const model of Object.values(mongoose.models)) {
     const dropped = await model.syncIndexes();
