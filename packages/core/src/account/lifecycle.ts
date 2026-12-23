@@ -72,7 +72,7 @@ export async function exportAccount(userId: string) {
     PushSubscription.find({ user: id }).select('label createdAt').lean(),
   ]);
 
-  const person = { id, email: user?.email ?? '' };
+  const person = { id, email: user?.emailVerifiedAt ? user.email : '' };
   const others = await Promise.all(AREAS.map((area) => area.collect(person)));
 
   return {
@@ -111,7 +111,8 @@ export async function exportAccount(userId: string) {
  */
 export async function deleteAccount(userId: string, options: EraseOptions = {}): Promise<void> {
   const id = new Types.ObjectId(userId);
-  const email = (await User.findById(id).select('email').lean())?.email ?? '';
+  const user = await User.findById(id).select('email emailVerifiedAt').lean();
+  const email = user?.emailVerifiedAt ? user.email : '';
   for (const area of AREAS) await area.erase({ id, email }, options);
 
   // Sessions: open slots go, and live bookings are released for the other side.

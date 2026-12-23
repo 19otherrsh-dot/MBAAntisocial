@@ -1,6 +1,6 @@
-import type { AuditAction } from '@campus/core/models/AuditLog';
+import type { AuditAction } from '../models/AuditLog';
 
-/** What the alumni office's log covers, and how each reads. The rest of the college's log is its admins' business. */
+/** What the alumni office's log covers, and how each reads. The rest of the college's log is its admins' business, and theirs shows these too. */
 export const OFFICE_ACTION_LABELS = {
   'records.imported': 'Imported a list',
   'records.import_undone': 'Undid an import',

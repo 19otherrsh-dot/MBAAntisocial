@@ -89,7 +89,7 @@ export async function requestToJoin(slug: string, details: Details): Promise<{ e
   const request = await save(institute.key, details);
   const expires = Math.floor(Date.now() / 1000) + CONFIRM_DAYS * 86_400;
   const token = signLink('join-request', [String(request._id), String(expires)], request.email);
-  await sendConfirmRequest(institute, details.email, details.name, `${env.APP_URL}/claim?request=${token}`);
+  await sendConfirmRequest(institute, details.email, `${env.APP_URL}/claim?request=${token}`);
   return { emailed: true };
 }
 

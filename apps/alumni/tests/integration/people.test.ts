@@ -148,3 +148,14 @@ it('someone can take everything with them, and leaving removes them without eras
   await lib.records.deleteRecord(by, String(record._id));
   assert.equal((await lib.Audit.findOne({ campus, action: 'record.deleted' }).lean())!.targetLabel, '', 'nor does the log name them');
 });
+
+it('an address someone never confirmed gives them nothing about its real owner', async () => {
+  const campus = await college('People H');
+  const email = 'real-owner@x.edu';
+  await lib.JoinRequest.create({ campus, name: 'Real Owner', email, gradYear: 2015, note: 'Hostel 4, room 12' });
+  const impostor = await lib.User.create({ name: 'Impostor', email, password: 'password1234', campus, batch: '2013-15', year: 2, role: 'student' });
+
+  assert.ok(!JSON.stringify(await lib.lifecycle.exportAccount(String(impostor._id))).includes('Hostel 4'));
+  await lib.lifecycle.deleteAccount(String(impostor._id));
+  assert.equal(await lib.JoinRequest.countDocuments({ email }), 1, 'nor can they withdraw it');
+});

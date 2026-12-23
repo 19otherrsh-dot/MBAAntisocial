@@ -7,6 +7,7 @@ import type { Types } from 'mongoose';
  */
 export interface Person {
   id: Types.ObjectId;
+  /** Empty unless they have shown it is theirs: anyone can sign up as someone else's address. */
   email: string;
 }
 

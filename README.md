@@ -64,6 +64,8 @@ Every account uses the password `seedpassword123`.
 | `sneha@iima.ac.in` | Junior — has bookings, tasks, a pipeline, and an overdue item |
 | `meera@iima.ac.in` | Junior — has a completed session and an open message thread |
 | `kabir@iima.ac.in` | Alum nobody has confirmed — cannot post referrals until an admin does |
+| `alumni@iima.ac.in` | Alumni app: the alumni office (sets up two-step verification on first visit) |
+| `nandini@example.com` | Alumni app: a member, batch of 2015 |
 | `rohan@iimb.ac.in` | Junior at IIM Bangalore — another campus, which must see none of the above |
 
 ### Scripts
@@ -81,8 +83,10 @@ Every account uses the password `seedpassword123`.
 | `npm run db:rehearse` | Try pending migrations on a copy of the database, and check nothing is lost |
 | `npm run platform:grant -- <email>` | Make someone a platform operator (`platform:revoke` undoes it) |
 | `npm run worker` | Work through background jobs continuously (optional; the scheduled call does the same in bursts) |
+| `npm run worker:alumni` | The same for the alumni app: imports and bulk email |
 | `npm run db:indexes` | Build every declared index (run once per production deploy) |
 | `npm run test:e2e` / `test:e2e:alumni` | Playwright, desktop and phone, against a production build (reseeds the database) |
+| `npm run test:import -- <url>` | Import 50,000 rows while members use the alumni app (freshly seeded database) |
 | `npm run load-test` | Signed-in load test of the busiest reads; fails over a p99 budget |
 | `npm run verify` | typecheck → lint → test → build |
 
@@ -100,7 +104,8 @@ apps/
     src/components/  Its own interface: shell, game, security, season
     src/lib/         Its own rules: gamification, scheduling, company pages, jobs
     tests/  e2e/     Unit, integration and browser tests
-  alumni/            The alumni app. Accounts, invitations and home so far
+  alumni/            The alumni app: importing a list, joining, directory, news,
+                     and the alumni office's tools, laid out the same way
 packages/
   core/              What both apps share: sign-in, permissions, colleges,
                      memberships, invitations, limits, jobs, audit, models
@@ -247,6 +252,26 @@ visit go only to people tracking that company.
 **Referrals** can be posted only by alumni an admin has confirmed
 (`packages/core/src/alumni.ts`). Ticking "alumni" at sign-up is a claim, not proof.
 
+## The alumni app
+
+**A record is not an account.** The college's list lives in `AlumniRecord`; a person who
+joins gets an `AlumniProfile` linked to their record. Staff correct records, people own
+their profiles, and leaving deletes the profile and cuts the link.
+
+**Importing** happens in steps that can each stop and resume: the browser reads the file,
+sends rows a thousand at a time, a background job checks them against the list, staff look at
+a preview, and a second job applies it. Every change is kept, so an import can be undone.
+
+**Joining** rests on one distinction (`packages/core/src/alumni/matching.ts`): *proof* is
+reading mail at the address the college has; *likely* is details that agree, which anyone who
+knows the person could type. Only proof lets someone in without a human.
+
+**Hidden means hidden.** Reads go through `redact()` and searches through
+`readableWhere()`, so a hidden phone number can neither be read nor guessed at by searching.
+
+**Bulk email** picks people by *kind*, and the kind carries its own rule about who may be
+written to, so nobody can send news to people who never agreed to it.
+
 ## Running an institute
 
 The pieces an institute's IT and placement office need, each behind one seam.
@@ -358,7 +383,7 @@ declared on the models and are built by `npm run db:indexes`.
 `apps/student`, set the environment variables from `.env.example`, and deploy. The
 alumni app is a second project from the same repository with the root
 `apps/alumni`, the same `MONGODB_URI`, `AUTH_SECRET` and `DATA_ENCRYPTION_KEY`, and
-its own `APP_URL`. `vercel.json` schedules the weekly digest and
+its own `APP_URL`; see `HANDOFF.md` §4 for the rest. `vercel.json` schedules the weekly digest and
 a daily reminder run. Use MongoDB Atlas for the database. On each deploy that
 changes the schema, run against the production database:
 

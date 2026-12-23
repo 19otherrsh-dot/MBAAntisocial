@@ -6,6 +6,7 @@
 # both repository secrets are set: Settings → Secrets and variables → Actions →
 #   APP_URL      e.g. https://your-app.vercel.app
 #   CRON_SECRET  the same value as the app's CRON_SECRET
+#   ALUMNI_APP_URL  only once the alumni app is live: its address
 name: Reminders
 
 on:
@@ -23,6 +24,7 @@ jobs:
       - name: Call the scheduled jobs
         env:
           APP_URL: ${{ secrets.APP_URL }}
+          ALUMNI_APP_URL: ${{ secrets.ALUMNI_APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
@@ -30,9 +32,8 @@ jobs:
             exit 0
           fi
           failed=0
-          for job in reminders jobs; do
+          for url in "$APP_URL/api/cron/reminders" "$APP_URL/api/cron/jobs" ${ALUMNI_APP_URL:+"$ALUMNI_APP_URL/api/cron/jobs"}; do
             curl --fail --silent --show-error --max-time 90 \
-              -H "Authorization: Bearer $CRON_SECRET" \
-              "$APP_URL/api/cron/$job" || failed=1
+              -H "Authorization: Bearer $CRON_SECRET" "$url" || failed=1
           done
           exit $failed

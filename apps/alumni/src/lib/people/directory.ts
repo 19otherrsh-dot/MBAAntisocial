@@ -17,6 +17,8 @@ import type { Member } from '../member';
  * a hidden field can neither be read nor guessed at.
  */
 export const directoryQuery = paginationSchema.extend({
+  /** One screenful, so copying the whole directory is slow and shows up as such. */
+  limit: z.coerce.number().int().min(1).max(24).default(24),
   ...criteriaSchema.shape,
   q: z.string().trim().max(80).optional(),
   helpWith: z.enum(HELP_TOPIC_IDS).optional(),

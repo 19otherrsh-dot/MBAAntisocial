@@ -106,7 +106,8 @@ The alumni app is separate. In a second terminal:
 npm run dev:alumni
 ```
 
-Open **http://localhost:3001** and sign in as `kabir@iima.ac.in`.
+Open **http://localhost:3001** and sign in as `nandini@example.com`, or as
+`alumni@iima.ac.in` to see the alumni office's side.
 
 If you seeded, every account's password is `seedpassword123`:
 
@@ -116,7 +117,8 @@ If you seeded, every account's password is `seedpassword123`:
 | `priya@iima.ac.in` | Senior mentor: completed session with feedback |
 | `ananya@iima.ac.in` | Senior moderator: moderation queue |
 | `placements@iima.ac.in` | Institute staff: campus report |
-| `kabir@iima.ac.in` | Alum: can also use the alumni app |
+| `nandini@example.com` | Alumni app: a member |
+| `alumni@iima.ac.in` | Alumni app: the alumni office; asks for two-step setup first |
 
 ---
 

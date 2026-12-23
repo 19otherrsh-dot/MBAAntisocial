@@ -66,7 +66,7 @@ export const RATE_LIMITS = {
   ai: { limit: 40, windowSeconds: 3600 },
   /** Uploading a long list, a thousand rows at a time. */
   importRows: { limit: 400, windowSeconds: 600 },
-  /** Reading the directory page by page. Enough to browse, not to copy it. */
+  /** Reading the directory page by page. Enough to browse, and slow going for anyone copying it. */
   directory: { limit: 120, windowSeconds: 600 },
   /** Page views, reported by the browser. */
   analytics: { limit: 120, windowSeconds: 300 },

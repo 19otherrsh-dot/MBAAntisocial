@@ -16,6 +16,7 @@ import { useToast } from '@campus/ui/Toast';
 import { useApiQuery, useAction, useDebounced } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
+import { OFFICE_ACTION_LABELS } from '@campus/core/alumni/audit-labels';
 import { COMP_CATEGORIES, ROLE_META, USER_ROLES, type CompCategory, type UserRole } from '@campus/core/constants';
 import { cn, formatDate, formatDateTime, timeAgo, toDateTimeLocalValue } from '@campus/core/utils';
 import styles from '../app.module.css';
@@ -629,6 +630,7 @@ function CompDialog({ comp, onClose, onDone }: { comp: Comp | null; onClose: () 
 /* ───────────────────────── Audit log ───────────────────────── */
 
 const ACTION_LABEL: Record<string, string> = {
+  ...OFFICE_ACTION_LABELS,
   'account.provisioned_sso': 'Joined via single sign-on',
   'account.password_reset': 'Reset their password',
   'account.deleted': 'Deleted their account',

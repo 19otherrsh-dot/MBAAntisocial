@@ -8,7 +8,7 @@ import { Banner, EmptyState } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
-import { OFFICE_ACTION_LABELS } from '@/lib/records/audit';
+import { OFFICE_ACTION_LABELS } from '@campus/core/alumni/audit-labels';
 import styles from '@/app/(app)/app.module.css';
 import Head from './Head';
 

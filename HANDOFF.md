@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 23 December 2026 · **Version:** 0.5.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 23 December 2026 · **Version:** 0.6.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -12,8 +12,7 @@ for a fresh Windows machine.
 ## 1. What it is
 
 Two apps on one set of accounts: a campus-only platform for MBA students, built
-around placement prep, and an alumni app, which so far has sign-in, invitations and a
-home page.
+around placement prep, and an alumni network that a college fills from its own records.
 
 In the student app, each institute is a closed
 campus: students sign in with their institute email and only ever see
@@ -27,8 +26,18 @@ their own campus. The main areas:
 | **Institute** | Campus report for the placement office; moderation queue; the admin console |
 | **Game layer** | XP, levels, a daily goal, three daily quests and a chest, streaks with shields, achievements, a season path, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
 
+In the alumni app:
+
+| Area | What people do there |
+| --- | --- |
+| **Joining** | Follow a personal link from the college, or scan its QR code and ask. An address on the college's list gets in by itself; otherwise batchmates vouch, or staff decide |
+| **News** | Posts to the whole college, a batch or a chapter; likes, replies, reports |
+| **Directory** | Find people by name, batch, city, employer, skill, or what they will help with. Each person decides who sees their email, phone and employer |
+| **You** | Profile, privacy, the record of what they agreed to, a copy of their data, leaving |
+| **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; chapters; reported posts; activity log |
+
 Roles: `student` (first-year), `mentor` (shown as Senior — can host mocks), `alumni`,
-`moderator`, `placement_office`, `admin`. A role belongs to a membership, so one person
+`moderator`, `placement_office`, `alumni_office` (runs the alumni app; admins can too), `admin`. A role belongs to a membership, so one person
 can be an alum at one college and an admin at another. Separately, an **operator** runs
 the platform across colleges.
 
@@ -40,16 +49,18 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 114 passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 27 student, 8 alumni, passing |
+| Unit and integration tests | 114 student, 45 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 27 student, 40 alumni, passing |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
+| 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
 | Load test (version 0.3.0, not repeated since), 25 signed-in clients, one local server | 220–350 req/s on the main APIs, p99 90–180 ms; home page 96/s, p99 520 ms; 0 errors |
 | Lighthouse (version 0.3.0) | Accessibility and best practices 100; performance 92–100 (75 on the slowest phone profile) |
 
 **Built but not yet tried for real:** push on a physical Android phone and iPhone; a live
 PostHog project; live Gemini calls through the new AI limits. Tests cover each with
-stand-ins. Try all three on staging before students do.
+stand-ins. Try all three on staging before students do. The same goes for the alumni
+app's bulk email and its bounce reports, which need a Resend account.
 
 A college's own web address shows its look before sign-in (tested on a local address);
 not yet tried with a real domain. Logo uploads need Cloudinary keys and have not been
@@ -107,7 +118,10 @@ Demo accounts:
 | `ananya@iima.ac.in` | Senior and moderator |
 | `placements@iima.ac.in` | Placement office — campus report |
 | `admin@iima.ac.in` | Admin — asks for two-step setup on first visit to `/admin` |
-| `kabir@iima.ac.in` | Alum waiting to be confirmed by an admin; can use the alumni app |
+| `kabir@iima.ac.in` | Says they are an alum; nobody has confirmed it. In the alumni app, sees only how to get confirmed |
+| `alumni@iima.ac.in` | Alumni office — asks for two-step setup on first visit |
+| `nandini@example.com` | Alum, batch of 2015 |
+| `alumni@iimb.ac.in`, `leela@example.com` | Another college's alumni office and alum — see none of the above |
 | `rohan@iimb.ac.in` | Another campus (IIM Bangalore) — sees none of the above |
 
 ## 4. Ship it to production
@@ -152,7 +166,16 @@ image and `docker-compose.yml` exist for any other host.
 9. **Alumni app, when wanted.** A second Vercel project from the same repository with
    Root Directory `apps/alumni`, the same `MONGODB_URI`, `AUTH_SECRET` and
    `DATA_ENCRYPTION_KEY`, and its own `APP_URL`. Set `STUDENT_APP_URL` and
-   `ALUMNI_APP_URL` on both. Then switch on **Alumni app** for a college on `/platform`.
+   `ALUMNI_APP_URL` on both. Then switch on **Alumni app** for a college on `/platform`,
+   and give someone there the **Alumni office** role. Also:
+   - Run `npm run db:indexes` first. Version 0.6.0 adds collections and indexes, and no
+     data migration.
+   - **Bounces.** In Resend → Webhooks, add `https://<alumni address>/api/webhooks/resend`
+     for `email.bounced` and `email.complained`, and set its signing secret as
+     `RESEND_WEBHOOK_SECRET`. Without it, dead addresses keep being written to, which
+     harms delivery for every college.
+   - **Hourly work.** Add `ALUMNI_APP_URL` to the GitHub Actions secrets, so long mailings
+     and imports carry on every hour instead of once a day.
 10. **A college's own address, when wanted.** Add the domain to the Vercel project, point
     its DNS there, and enter it on `/platform` under **Web address**. For Google or
     Microsoft sign-in, add that address's redirect URI with the provider too.
@@ -199,6 +222,8 @@ which fails with a readable message.
 | `ALLOWED_EMAIL_DOMAINS` | Recommended | Who may register at all |
 | `APP_TIME_ZONE` | Recommended | Default `Asia/Kolkata`; when "today" rolls over |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Recommended | Email; turns on address confirmation |
+| `RESEND_WEBHOOK_SECRET` | With the alumni app | Proves bounce reports come from Resend |
+| `MAIL_DAILY_LIMIT_PER_COLLEGE` | Optional | Bulk emails a college may send in 24 hours. Default 2,000 |
 | `CRON_SECRET` | Recommended | Authenticates the digest and reminder jobs |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Recommended | Error tracking (server, browser) |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional | Readable stack traces (source maps at build) |
@@ -228,11 +253,17 @@ apps/student/        the student app
   src/components/    layout, game, security, season, college, …
   src/lib/           its own rules: game, companies, season, scheduling, jobs
   tests/  e2e/       unit + integration (node:test); Playwright
-apps/alumni/         the alumni app: sign-in, invitations, home
+apps/alumni/         the alumni app
+  src/lib/imports/   reading, checking, importing and undoing a list
+  src/lib/joining/   personal links, requests, vouching, the queue
+  src/lib/people/    directory, profile, chapters
+  src/lib/feed/      posts and who they are for
+  src/lib/mail/      who may be emailed, sending, bounces, unsubscribing
 packages/core/src/   shared by both; never imports from an app
   api/handler.ts     route() — auth, membership, roles, two-step, validation, limits
   apps.ts            which app is running, and who may use each
   auth.ts            Auth.js: providers, SSO sign-in rules, token refresh
+  alumni/            matching people to records, who sees what, consent, leaving
   institutes/        colleges: lookup by key, host or email; who may sign up
   membership/        who belongs where; the only code that changes it
   invitations/       inviting people, and accepting
@@ -267,6 +298,12 @@ scripts/             seed, index sync, rehearsal, platform access, load test
 | `JOB_HANDLERS` in `apps/student/src/lib/jobs/handlers.ts` | What background work exists |
 | `APPS` in `packages/core/src/apps.ts` | Each app's name, who may use it, whether anyone can sign up |
 | `PLANS` and `METRICS` in `packages/core/src/plans/registry.ts` | What is counted and allowed |
+| `memberRoute()` in `apps/alumni/src/lib/member.ts` | Every alumni request: turns away anyone not confirmed |
+| `redact()` and `readableWhere()` in `packages/core/src/alumni/visibility.ts` | Who sees a hidden field, and who can search by it |
+| `AUDIENCES` in `apps/alumni/src/lib/feed/audiences.ts` | Who a post can be for |
+| `MAIL_KINDS` in `apps/alumni/src/lib/mail/recipients.ts` | Which kinds of bulk email exist, and who each may reach |
+| `PURPOSES` in `packages/core/src/alumni/purposes.ts` | What people are asked to agree to. Raise the version when the wording changes |
+| `AREAS` in `packages/core/src/account/lifecycle.ts` | What a data export and an account deletion cover |
 | `REMINDER_RULES` in `apps/student/src/lib/jobs/reminders.ts` | What reminders exist |
 
 **Data model, briefly:** `Institute` (a college: name, domains, look, apps, plan),
@@ -277,6 +314,11 @@ rounds), `InterviewQuestion`, `Offer`, `Post`, `Message`, `StudyRoom` and
 `Report`, `Notification`, `LedgerEntry` (every point earned — also the activity
 history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 `AiQuotaCounter`, `PushSubscription`, `AuditLog`, `ReminderLog`, `StepUp`.
+
+For the alumni app: `AlumniRecord` (the college's line about someone, account or not),
+`AlumniProfile` (what a member says about themselves, and their privacy), `AlumniImport`,
+`JoinRequest`, `ConsentRecord`, `Chapter`, `AlumniPost`, `Segment`, `Campaign`,
+`MailDelivery`, `MailSuppression`.
 
 ## 7. Security model
 
@@ -291,12 +333,12 @@ history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 - **Authority comes from the database, not the token.** The session token proves who
   you are; your role, suspension and campus are read fresh on every request.
 - **Two-step verification** (authenticator app + 10 recovery codes). Required for
-  admins and moderators: their routes need a code entered in this session within 12
+  admins, the alumni office and moderators: their routes need a code entered in this session within 12
   hours. The grant is stored server-side against the session's id, so it cannot be
   forged from the browser. Secrets are encrypted at rest; codes work once.
 - **Sessions.** 30-day signed tokens. "Sign out everywhere", a password change, or a
   suspension refuses every older token at once.
-- **Sign-in.** Rate-limited per IP; one error message for wrong email or password (no
+- **Sign-in.** Rate-limited per account and per IP; one error message for wrong email or password (no
   account probing); email confirmation when Resend is set; SSO only for verified
   emails on campus-bound domains.
 - **Headers.** Strict Content Security Policy, HSTS over HTTPS, frame and referrer
@@ -311,6 +353,18 @@ history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 - **Push addresses** are accepted only on the browser makers' own hosts, so nobody can
   make the server call an address of their choosing.
 - **Referrals.** Only alumni an admin has confirmed can post them.
+- **Hidden details.** An email, phone or employer someone hides is left out on the server,
+  for members and staff alike, and cannot be found by searching for it. The alumni office
+  still sees whatever the college itself uploaded.
+- **Joining.** Only opening a link sent to the address on the college's list proves who
+  someone is. Matching details help a person decide and never let anyone in alone. The join
+  page gives the same answer whether or not someone is on the list. Someone who got in on
+  batchmates' word cannot vouch for others.
+- **Uploaded lists** are read in the browser; the server takes only plain rows, a thousand at
+  a time, and checks each. Cells that a spreadsheet would run as a formula are disarmed on
+  the way out.
+- **Bulk email** reaches people who agreed to it, or, for invitations, people on the list who
+  have not joined. Everyone gets an unsubscribe link, and at most four emails in 30 days.
 - **Supply chain.** CI fails on a high-severity advisory in production
   dependencies; Dependabot opens grouped weekly updates; CodeQL scans each pull
   request and weekly.
@@ -338,12 +392,16 @@ history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 | Is the batch using it? | `/admin` → Engagement |
 | Placement season begins | Placement office: **Season** → **Season dates**, then **Add a visit** for each company |
 | An alum cannot post a referral | `/admin` → People → **Unconfirmed alumni** → **Confirm** |
+| An alum's link does not work | Alumni app → Records → find them → copy a fresh link. If someone else has taken their place, the record says so |
+| A wrong list was imported | Alumni app → Import → open it → **Undo**. People who have joined since keep their accounts |
+| A mailing says it is paused | It gives the reason: today's or this month's limit, or email not set up. It carries on by itself |
+| Someone asks the college to delete their record | Leaving with "ask my college" marks the record; delete it under Records |
 | "Used today's AI replies" | Resets at midnight campus time. `/admin` → AI usage shows the month; raise the limits in the environment |
 | A college must stop using it for now | `/platform` → **Pause**. Nobody there gets in; nothing is deleted |
 | A college reaches a limit | `/platform` → **Edit** → **Limits** |
 | The weekly digest did not go out | `/platform` → Background work: read the error, then **Try again**. It carries on from where it stopped |
 | Reminders not arriving | Check the GitHub "Reminders" workflow runs and its secrets; call `/api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>` and read the JSON counts; check Resend's log |
-| "Too many attempts" at sign-in | The per-IP limit (10 per 15 min). Waits out; with several servers, set the Upstash keys |
+| "Too many attempts" at sign-in | Ten tries per account per 15 min, or 150 from one network. Waits out; with several servers, set the Upstash keys |
 | Rotate `AUTH_SECRET` | Everyone is signed out; nothing else changes (as long as `DATA_ENCRYPTION_KEY` is set) |
 
 **Where to look when something breaks:** Sentry; the host's logs (every server error is
@@ -368,6 +426,10 @@ npm run build:alumni && npm run test:e2e:alumni
 ```
 
 ```bash
+npm run test:import -- http://localhost:3001   # 50,000 rows, on a freshly seeded database
+```
+
+```bash
 npm run load-test                    # against a running build; fails over budget
 ```
 
@@ -382,8 +444,13 @@ each time; against a long-running local server, restart it between runs or the
 
 ## 10. Known limits and what is not built
 
-- **The alumni app is a shell.** Events, mentoring, memberships and chapters are not built.
-  Its name, "Alumni Network", and its look are placeholders.
+- **The alumni app** has no events, mentoring, memberships, chapter leads, fundraising or
+  notifications yet. Its name, "Alumni Network", is a placeholder.
+- **Alumni limits on the pilot plan:** 5,000 members, 100,000 records, 20,000 bulk emails a
+  month. Raise them per college on `/platform`.
+- **The directory can be copied slowly.** A member can read about 2,900 people in ten
+  minutes, minus what those people hide. That is slowed down, not prevented.
+- **Alumni privacy and terms pages** are drafts and need a lawyer.
 - **Years are first or second only.** A college can list programmes and their lengths, but
   the student app still works in two years.
 - **Points and karma belong to the person,** not to each college. Someone at two colleges has
@@ -394,8 +461,6 @@ each time; against a long-running local server, restart it between runs or the
   provider (Razorpay suits Indian institutes; Stripe otherwise) and pricing model
   (per campus per year is the norm).
 - **Push on iPhone** needs the app added to the Home Screen first; that is Apple's rule.
-- **Alumni confirmation is manual,** one person at a time. Matching against an uploaded
-  register is not built.
 - **SAML and SCIM.** SSO is Google and Microsoft (OIDC). A SAML-only institute needs an
   OIDC bridge; accounts are created at first sign-in, not pushed from a directory.
 - **Meeting links.** Seniors paste a standing room link; no Meet/Zoom API integration.

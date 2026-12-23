@@ -27,12 +27,13 @@ export async function sendClaimLink(institute: Institute, record: Pick<IAlumniRe
   return { delivered, url: delivered ? null : claimUrl(record, 'hand' satisfies Handed) };
 }
 
-export const sendConfirmRequest = (institute: Institute, to: string, name: string, url: string) =>
+/** Goes to an address a stranger typed, so it repeats nothing else they typed: a name can be a web address. */
+export const sendConfirmRequest = (institute: Institute, to: string, url: string) =>
   sendEmail({
     to,
     from: letterhead(institute),
     subject: `Confirm your request to join ${institute.name} alumni`,
-    intro: `Hi ${first(name)}, confirm this is your address and we will pass your request on.`,
+    intro: 'Hi, confirm this is your address and we will pass your request on.',
     action: { label: 'Confirm my address', url },
     footnote: 'This link works for 7 days. If you did not ask to join, ignore this email.',
   });
