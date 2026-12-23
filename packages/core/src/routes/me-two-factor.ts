@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { route, ok } from '../api/handler';
 import { recordAudit } from '../audit';
-import { ADMIN_ROLES, MODERATOR_ROLES } from '../constants';
+import { PRIVILEGED_ROLES } from '../constants';
 import * as twoFactor from '../security/two-factor';
 
 /**
@@ -28,7 +28,7 @@ export const GET = route({}, async ({ actor }) => {
   const current = await twoFactor.status(actor.id);
   return ok({
     ...current,
-    required: Boolean(actor.isOperator) || MODERATOR_ROLES.includes(actor.role) || ADMIN_ROLES.includes(actor.role),
+    required: Boolean(actor.isOperator) || PRIVILEGED_ROLES.includes(actor.role),
     verified: current.enabled && (await twoFactor.hasStepUp(actor.id, actor.sid)),
     stepUpHours: twoFactor.STEP_UP_HOURS,
   });

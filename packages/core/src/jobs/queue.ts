@@ -20,7 +20,10 @@ export interface JobContext {
   shouldStop(): boolean;
 }
 
-export type JobOutcome = { done: true; result?: unknown } | { done: false };
+export type JobOutcome =
+  | { done: true; result?: unknown }
+  /** Not finished. Carries on as soon as someone is free, or not before `resumeAt`. */
+  | { done: false; resumeAt?: Date };
 
 export interface JobHandler<P = unknown> {
   type: string;
@@ -92,7 +95,7 @@ async function work(job: IBackgroundJob, handler: JobHandler, deadline: number):
       mine,
       outcome.done
         ? { $set: { status: 'done', result: outcome.result, error: '', finishedAt: new Date() }, ...release }
-        : { $set: { status: 'queued', runAt: new Date() }, ...release }
+        : { $set: { status: 'queued', runAt: outcome.resumeAt ?? new Date() }, ...release }
     );
     return outcome.done ? 'done' : 'paused';
   } catch (error) {

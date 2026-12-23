@@ -13,6 +13,8 @@ export const USER_ROLES = [
   'moderator',
   /** Institute staff: reads the campus report, moderates nothing. */
   'placement_office',
+  /** Institute staff who run the alumni app, and nothing else. */
+  'alumni_office',
   'admin',
 ] as const;
 export type UserRole = (typeof USER_ROLES)[number];
@@ -38,12 +40,19 @@ export const STAFF_ROLES: readonly UserRole[] = ['placement_office', 'admin'];
  */
 export const ADMIN_ROLES: readonly UserRole[] = ['admin'];
 
+/** Roles that keep the college's alumni records, approve people, and email them. */
+export const OFFICE_ROLES: readonly UserRole[] = ['alumni_office', 'admin'];
+
+/** Roles with tools that need two-step verification. */
+export const PRIVILEGED_ROLES: readonly UserRole[] = [...new Set([...MODERATOR_ROLES, ...ADMIN_ROLES, ...OFFICE_ROLES])];
+
 export const ROLE_META: Record<UserRole, { label: string; blurb: string }> = {
   student: { label: 'Student', blurb: 'First-year: books mocks, tracks a pipeline.' },
   mentor: { label: 'Senior', blurb: 'Can host mock sessions.' },
   alumni: { label: 'Alumni', blurb: 'Graduated; can host and post referrals.' },
   moderator: { label: 'Moderator', blurb: 'Hosts, and acts on reports.' },
   placement_office: { label: 'Placement office', blurb: 'Reads the campus report. Moderates nothing.' },
+  alumni_office: { label: 'Alumni office', blurb: 'Runs the alumni app: records, approvals, and email.' },
   admin: { label: 'Admin', blurb: 'Manages people, roles, and the competition calendar.' },
 };
 

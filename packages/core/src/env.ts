@@ -68,6 +68,10 @@ const envSchema = z.object({
 
   /** Transactional email (verification, password reset, digest). Optional. */
   RESEND_API_KEY: z.string().min(1).optional(),
+  /** Signs the provider's notices of bounces and spam complaints. Set it before sending to a list. */
+  RESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
+  /** Most emails to alumni one college may send in a day. New senders who start fast end up in spam. */
+  MAIL_DAILY_LIMIT_PER_COLLEGE: z.coerce.number().int().min(1).default(2_000),
   EMAIL_FROM: z.string().min(3).default('MBAAntisocial <noreply@mbaantisocial.com>'),
 
   /**

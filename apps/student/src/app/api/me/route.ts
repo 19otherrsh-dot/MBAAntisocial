@@ -1,7 +1,5 @@
-import { z } from 'zod';
 import { route, ok } from '@campus/core/api/handler';
-import { deleteAccount } from '@campus/core/account/lifecycle';
-import { recordAudit } from '@campus/core/audit';
+import { carryName } from '@campus/core/account/rename';
 import { ApiError } from '@campus/core/api/errors';
 import { updateProfileSchema } from '@/lib/validation';
 import { recordCheckIn } from '@/lib/gamification';
@@ -155,33 +153,11 @@ export const PATCH = route(
       .lean();
 
     if (!user) throw ApiError.notFound('Your account could not be loaded.');
+    if (body.name !== undefined) await carryName(actor.id, body.name);
     if (firstTime) await track(actor.id, { name: 'onboarding_finished', props: {} });
 
     return ok({ user });
   }
 );
 
-const deleteSchema = z.object({
-  password: z.string().min(1, 'Enter your password to confirm.'),
-  confirm: z.literal('DELETE', { message: 'Type DELETE to confirm.' }),
-});
-
-/**
- * Deletes the caller's account. Needs the password, so an unattended laptop
- * or a stolen session cannot do it.
- */
-export const DELETE = route({ body: deleteSchema, rateLimit: 'account' }, async ({ actor, body }) => {
-  const user = await User.findById(actor.id).select('+password');
-  if (!user || !(await user.comparePassword(body.password))) {
-    throw ApiError.unprocessable('Some fields need fixing.', { password: 'That password is not right.' });
-  }
-  await deleteAccount(actor.id);
-  // Recorded without the person's name: the account is gone, the fact that it
-  // was deleted (and when) is what the institute may need to show.
-  await recordAudit({
-    actor: { id: actor.id, campus: actor.campus, role: actor.role },
-    action: 'account.deleted',
-    target: { type: 'user', id: actor.id },
-  });
-  return ok({ deleted: true });
-});
+export { deleteMe as DELETE } from '@campus/core/routes/me-account';

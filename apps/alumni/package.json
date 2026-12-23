@@ -6,7 +6,9 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
+    "worker": "tsx src/worker.ts",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --import @campus/core/testing/setup-env --test \"tests/**/*.test.ts\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -14,9 +16,14 @@
     "@campus/ui": "*",
     "@sentry/nextjs": "11.11.0",
     "lucide-react": "^1.31.0",
+    "mongoose": "^9.13.6",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
+    "qrcode": "^1.5.4",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "read-excel-file": "^9.3.32",
+    "resend": "^6.20.0",
+    "zod": "^4.6.7"
   }
 }

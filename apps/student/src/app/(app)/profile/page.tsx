@@ -6,7 +6,7 @@ import { leave } from '@/lib/client/leave';
 import { Award, ShieldCheck, Star, Lock, Download, Trash2 } from 'lucide-react';
 import Dialog from '@campus/ui/Dialog';
 import PushSettings from '@/components/push/PushSettings';
-import SecuritySettings from '@/components/security/SecuritySettings';
+import SecuritySettings from '@campus/ui/security/SecuritySettings';
 import Button from '@campus/ui/Button';
 import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, Stat } from '@campus/ui/Display';
@@ -409,7 +409,7 @@ function ProfileEditor({ me }: { me: Me }) {
         )}
       </section>
 
-      <SecuritySettings />
+      <SecuritySettings leave={(to) => leave(to, { sessionAlive: false })} />
       <AccountData />
 
       {save.error && <div className={styles.errorBox}>{save.error}</div>}

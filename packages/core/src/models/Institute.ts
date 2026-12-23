@@ -32,6 +32,8 @@ export interface IInstitute {
   programmes: Programme[];
   departments: string[];
   apps: Record<AppId, boolean>;
+  /** How the alumni office wants to work. */
+  alumniOffice: { replyTo: string; joinOpen: boolean };
   plan: string;
   /** Limits agreed for this college alone, over the plan's. */
   limits: Map<string, number> | Record<string, number>;
@@ -62,6 +64,10 @@ const InstituteSchema = new Schema<IInstitute>(
     ],
     departments: [{ type: String, trim: true, maxlength: 80 }],
     apps: { student: { type: Boolean, default: true }, alumni: { type: Boolean, default: false } },
+    alumniOffice: {
+      replyTo: { type: String, default: '', lowercase: true, trim: true, maxlength: 200 },
+      joinOpen: { type: Boolean, default: true },
+    },
     plan: { type: String, default: 'pilot', maxlength: 40 },
     limits: { type: Map, of: Number, default: () => new Map() },
     status: { type: String, enum: ['active', 'paused'], default: 'active' },

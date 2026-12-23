@@ -24,6 +24,7 @@
     "platform:grant": "tsx scripts/platform-operator.ts grant",
     "platform:revoke": "tsx scripts/platform-operator.ts revoke",
     "worker": "npm run worker -w @campus/student",
+    "worker:alumni": "npm run worker -w @campus/alumni",
     "db:indexes": "tsx scripts/sync-indexes.ts",
     "db:migrate": "migrate-mongo up -f migrate-mongo-config.cjs",
     "db:rehearse": "tsx scripts/rehearse-migration.ts",

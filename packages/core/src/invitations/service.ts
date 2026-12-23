@@ -3,7 +3,7 @@ import Invitation, { type IInvitation } from '../models/Invitation';
 import User from '../models/User';
 import { ApiError } from '../api/errors';
 import { recordAudit } from '../audit';
-import { getBatchOptions, ROLE_META, STAFF_ROLES, type UserRole } from '../constants';
+import { getBatchOptions, OFFICE_ROLES, ROLE_META, STAFF_ROLES, type UserRole } from '../constants';
 import { sendEmail, sendVerificationEmail } from '../email';
 import { CURRENT_APP, mayUse } from '../apps';
 import { env } from '../env';
@@ -127,7 +127,7 @@ export interface Standing {
 
 /** Staff have no batch of their own; everyone else gives theirs, or keeps what is on their account. */
 function standingOf(invitation: IInvitation, given: Standing, account?: { batch: string; year: 1 | 2 }) {
-  const staff = STAFF_ROLES.includes(invitation.role);
+  const staff = STAFF_ROLES.includes(invitation.role) || OFFICE_ROLES.includes(invitation.role);
   return {
     batch: given.batch ?? (staff ? 'Staff' : (account?.batch ?? getBatchOptions()[1])),
     year: given.year ?? (invitation.role === 'student' ? (account?.year ?? 1) : 2),

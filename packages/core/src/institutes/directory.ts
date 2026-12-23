@@ -15,6 +15,8 @@ export interface Institute {
   programmes: Programme[];
   departments: string[];
   apps: Record<AppId, boolean>;
+  /** Where replies to college email go, and whether its join page takes requests. */
+  alumniOffice: { replyTo: string; joinOpen: boolean };
   plan: string;
   limits: Record<string, number>;
   status: 'active' | 'paused';
@@ -38,7 +40,7 @@ export function defaultInstitute(key: string): Institute {
   return {
     id: null, key, name: key, slug: slugify(key), emailDomains: [], openSignup: true, hosts: [],
     branding: { logoUrl: '', colour: '' }, programmes: [], departments: [],
-    apps: { student: true, alumni: false }, plan: 'pilot', limits: {}, status: 'active',
+    apps: { student: true, alumni: false }, alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, status: 'active',
   };
 }
 
@@ -76,6 +78,7 @@ function toInstitute(doc: IInstitute): Institute {
     programmes: (doc.programmes ?? []).map(({ name, durationYears }) => ({ name, durationYears })),
     departments: doc.departments ?? [],
     apps: { student: doc.apps?.student ?? true, alumni: doc.apps?.alumni ?? false },
+    alumniOffice: { replyTo: doc.alumniOffice?.replyTo ?? '', joinOpen: doc.alumniOffice?.joinOpen ?? true },
     plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, status: doc.status,
   };
 }

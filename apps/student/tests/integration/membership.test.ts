@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import mongoose, { Types } from 'mongoose';
-import { isolatedDatabase, it } from '../support/db';
+import { isolatedDatabase, it } from '@campus/core/testing/db';
 
 const load = async () => ({
   User: (await import('@campus/core/models/User')).default,

@@ -1,4 +1,4 @@
-import '../setup-env';
+import '@campus/core/testing/setup-env';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandCss, contrast, shadesOf } from '@campus/core/branding/palette';

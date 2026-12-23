@@ -5,7 +5,7 @@ import { changeMembership } from '../membership/service';
 import { notify } from '../notifications';
 import { ApiError } from '../api/errors';
 import { recordAudit } from '../audit';
-import { ADMIN_ROLES, MODERATOR_ROLES, STAFF_ROLES, type UserRole } from '../constants';
+import { ADMIN_ROLES, MODERATOR_ROLES, PRIVILEGED_ROLES, STAFF_ROLES, type UserRole } from '../constants';
 import type { Actor } from '../api/handler';
 import { revokeAllSessions } from '../security/sessions';
 import { clear as clearTwoFactor } from '../security/two-factor';
@@ -27,7 +27,7 @@ async function loadTarget(actor: Actor, userId: string) {
   const membership = user && membershipAt(user, actor.campus);
   if (!user || !membership) throw ApiError.notFound('That person is not on your campus.');
   const privilegedElsewhere = membershipsOf(user).some(
-    (other) => other.campus !== actor.campus && MODERATOR_ROLES.includes(other.role)
+    (other) => other.campus !== actor.campus && PRIVILEGED_ROLES.includes(other.role)
   );
   return { ...membership, name: user.name, privilegedElsewhere };
 }

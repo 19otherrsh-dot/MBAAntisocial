@@ -1,3 +1,4 @@
+import AlumniRecord from '../models/AlumniRecord';
 import AiQuotaCounter from '../models/AiQuotaCounter';
 import UsageCounter from '../models/UsageCounter';
 import User from '../models/User';
@@ -18,6 +19,7 @@ const counter = (metric: Counted) => async (campus: string, now: Date) =>
 /** Where each figure comes from. */
 const SOURCES: Record<Metric, (campus: string, now: Date) => Promise<number>> = {
   members: (campus) => User.countDocuments(membersOf(campus, { active: true })),
+  records: (campus) => AlumniRecord.countDocuments({ campus }),
   ai: async (campus, now) => (await AiQuotaCounter.findOne({ key: `campus:${campus}:${monthKey(now)}` }).lean())?.used ?? 0,
   emails: counter('emails'),
   storageMb: async (campus, now) => Math.round((await counter('storageMb')(campus, now)) * 10) / 10,

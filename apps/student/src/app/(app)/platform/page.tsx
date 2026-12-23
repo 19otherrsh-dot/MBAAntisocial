@@ -13,7 +13,7 @@ import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
 import InviteDialog, { type InviteResult } from '@/components/college/InviteDialog';
 import UsageBars from '@/components/college/UsageBars';
-import StepUpGate from '@/components/security/StepUpGate';
+import StepUpGate from '@campus/ui/security/StepUpGate';
 import { useMe } from '@/lib/client/me';
 import styles from '../app.module.css';
 import CollegeDialog from './CollegeDialog';

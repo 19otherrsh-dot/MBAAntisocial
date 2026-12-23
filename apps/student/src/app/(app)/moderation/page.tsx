@@ -1,6 +1,6 @@
 'use client';
 
-import StepUpGate from '@/components/security/StepUpGate';
+import StepUpGate from '@campus/ui/security/StepUpGate';
 import { useState } from 'react';
 import { ShieldCheck, EyeOff, Check, UserX } from 'lucide-react';
 import Button from '@campus/ui/Button';

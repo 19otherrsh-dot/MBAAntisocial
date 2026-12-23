@@ -12,7 +12,7 @@ import { adoptMemberships } from '../membership/service';
 import { hasStepUp } from '../security/two-factor';
 import { ApiError, toErrorResponse } from './errors';
 import { consume, type RateLimitName, clientIdentifier } from './rate-limit';
-import { ADMIN_ROLES, MENTOR_ROLES, MODERATOR_ROLES, STAFF_ROLES, type UserRole } from '../constants';
+import { ADMIN_ROLES, MENTOR_ROLES, MODERATOR_ROLES, OFFICE_ROLES, STAFF_ROLES, type UserRole } from '../constants';
 
 /** The authenticated caller, resolved once per request. */
 export interface Actor {
@@ -27,6 +27,10 @@ export interface Actor {
   canModerate: boolean;
   canReadReport: boolean;
   isAdmin: boolean;
+  /** Runs the college's alumni office. */
+  isAlumniOffice?: boolean;
+  /** Not merely someone who says they graduated from here. */
+  isVerified?: boolean;
   canPostReferrals: boolean;
   twoFactorEnabled: boolean;
   /** This session's id, which step-up grants are bound to. */
@@ -69,15 +73,16 @@ interface RouteOptions<TBody, TQuery> {
   requireStaff?: boolean;
   /** Restrict the route to institute administrators. */
   requireAdmin?: boolean;
+  /** Restrict the route to the college's alumni office. */
+  requireAlumniOffice?: boolean;
   /** Restrict the route to the people who run the platform. */
   requireOperator?: boolean;
 }
 
 /*
- * Operator, admin and moderator routes also require two-step verification,
- * recently passed in this session. It is implied by `requireOperator`,
- * `requireAdmin` and `requireModerator` rather than a separate flag, so a new privileged route
- * cannot forget it.
+ * Operator, admin, alumni office and moderator routes also require two-step verification,
+ * recently passed in this session. It is implied by those options rather than
+ * a separate flag, so a new privileged route cannot forget it.
  */
 
 type Handler<TBody, TQuery> = (
@@ -137,10 +142,13 @@ export function route<TBody = undefined, TQuery = undefined>(
       if (options.requireAdmin && !actor.isAdmin) {
         throw ApiError.forbidden('Admin access required.');
       }
+      if (options.requireAlumniOffice && !actor.isAlumniOffice) {
+        throw ApiError.forbidden('This is for your college’s alumni office.');
+      }
       if (options.requireOperator && !actor.isOperator) {
         throw ApiError.forbidden('This page is for the platform team.');
       }
-      if (options.requireOperator || options.requireAdmin || options.requireModerator) await assertStepUp(actor);
+      if (options.requireOperator || options.requireAdmin || options.requireAlumniOffice || options.requireModerator) await assertStepUp(actor);
 
       const params = routeArgs ? await routeArgs.params : {};
 
@@ -218,6 +226,8 @@ export async function resolveActor(
     canModerate: MODERATOR_ROLES.includes(membership.role),
     canReadReport: STAFF_ROLES.includes(membership.role),
     isAdmin: ADMIN_ROLES.includes(membership.role),
+    isAlumniOffice: OFFICE_ROLES.includes(membership.role),
+    isVerified: membership.role !== 'alumni' || Boolean(membership.alumniConfirmedAt),
     canPostReferrals: canPostReferrals(membership),
     twoFactorEnabled: Boolean(user.twoFactor?.enabledAt),
     sid: sid ?? '',
@@ -242,7 +252,7 @@ async function assertStepUp(actor: Actor): Promise<void> {
  * Throttling keys on client IP since there is no user yet.
  */
 export function publicRoute<TBody = undefined, TQuery = undefined>(
-  options: Omit<RouteOptions<TBody, TQuery>, 'anyCollege' | 'requireMentor' | 'requireModerator' | 'requireStaff' | 'requireAdmin' | 'requireOperator'>,
+  options: Omit<RouteOptions<TBody, TQuery>, 'anyCollege' | 'requireMentor' | 'requireModerator' | 'requireStaff' | 'requireAdmin' | 'requireAlumniOffice' | 'requireOperator'>,
   handler: (ctx: Omit<RouteContext<TBody, TQuery>, 'actor'>) => Promise<NextResponse | Response>
 ) {
   return async (request: NextRequest, routeArgs?: NextRouteArgs): Promise<Response> => {

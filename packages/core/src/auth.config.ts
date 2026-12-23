@@ -18,6 +18,8 @@ const PUBLIC_PATHS = [
   '/reset-password',
   '/verify-email',
   '/invite',
+  '/claim',
+  '/unsubscribe',
   '/offline',
 ];
 
@@ -26,7 +28,7 @@ const SIGNED_OUT_ONLY = ['/login', '/register', '/forgot-password'];
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.includes(pathname)) return true;
-  return pathname.startsWith('/legal/');
+  return pathname.startsWith('/legal/') || pathname.startsWith('/join/');
 }
 
 export const authConfig = {

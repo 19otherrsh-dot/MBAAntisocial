@@ -1,0 +1,109 @@
+import { Types } from 'mongoose';
+import { z } from 'zod';
+import { containing, criteriaSchema, profilesWhere } from '@campus/core/alumni/criteria';
+import { HELP_TOPIC_IDS } from '@campus/core/alumni/topics';
+import { mayRead, readableWhere, redact } from '@campus/core/alumni/visibility';
+import { ApiError } from '@campus/core/api/errors';
+import { pageMeta, paginate, paginationSchema } from '@campus/core/api/handler';
+import { membersOf } from '@campus/core/membership/access';
+import AlumniProfile, { type IAlumniProfile } from '@campus/core/models/AlumniProfile';
+import Chapter from '@campus/core/models/Chapter';
+import User from '@campus/core/models/User';
+import type { Member } from '../member';
+
+/**
+ * Finding people. Everyone here agreed to be listed. Everything returned goes
+ * through `present`, and everything searched goes through `readableWhere`, so
+ * a hidden field can neither be read nor guessed at.
+ */
+export const directoryQuery = paginationSchema.extend({
+  ...criteriaSchema.shape,
+  q: z.string().trim().max(80).optional(),
+  helpWith: z.enum(HELP_TOPIC_IDS).optional(),
+  chapter: z.string().regex(/^[0-9a-f]{24}$/i).optional(),
+});
+type DirectoryQuery = z.infer<typeof directoryQuery>;
+
+/** Suspended people keep their profile and drop out of sight. */
+const outOfSight = (campus: string) => User.find(membersOf(campus, { active: false })).distinct('_id');
+
+/** Each word has to appear somewhere the viewer may look. */
+function matching(member: Member, q: string) {
+  const mayReadEmployer = readableWhere(member.viewer, 'employer', new Types.ObjectId(member.actor.id));
+  return q.split(/\s+/).filter(Boolean).slice(0, 6).map((word) => {
+    const like = containing(word);
+    return {
+      $or: [
+        ...['name', 'programme', 'department', 'city', 'industry', 'skills'].map((field) => ({ [field]: like })),
+        { $and: [mayReadEmployer, { $or: [{ employer: like }, { jobTitle: like }] }] },
+      ],
+    };
+  });
+}
+
+async function emailsOf(member: Member, profiles: IAlumniProfile[]): Promise<Map<string, string>> {
+  const open = profiles.filter((profile) => mayRead(member.viewer, profile, 'email')).map((profile) => profile.user);
+  const users = open.length ? await User.find({ _id: { $in: open } }).select('email').lean() : [];
+  return new Map(users.map((user) => [String(user._id), user.email]));
+}
+
+async function present(member: Member, profiles: IAlumniProfile[]) {
+  const emails = await emailsOf(member, profiles);
+  return profiles.map((profile) => {
+    // Named one by one, so a field added to the model later is not shown by accident.
+    const { user, name, programme, department, gradYear, employer, jobTitle, industry, city, phone, about, skills, helpWith, chapters } =
+      redact(member.viewer, profile) as Partial<IAlumniProfile> & Pick<IAlumniProfile, 'user' | 'name' | 'gradYear' | 'chapters'>;
+    return {
+      id: String(user), name, programme, department, gradYear, employer, jobTitle, industry, city, phone, about, skills, helpWith,
+      chapters: chapters.map(String), email: emails.get(String(user)),
+    };
+  });
+}
+export type Person = Awaited<ReturnType<typeof present>>[number];
+
+export async function searchDirectory(member: Member, query: DirectoryQuery) {
+  const { campus } = member.actor;
+  const { q, helpWith, chapter, page, limit, ...criteria } = query;
+  const where = profilesWhere(
+    member.viewer,
+    criteria,
+    [
+      { listed: true, user: { $nin: await outOfSight(campus) } },
+      ...(q ? matching(member, q) : []),
+      ...(helpWith ? [{ helpWith }] : []),
+      ...(chapter ? [{ chapters: new Types.ObjectId(chapter) }] : []),
+    ],
+    new Types.ObjectId(member.actor.id)
+  );
+  const { skip } = paginate({ page, limit });
+  const [profiles, total] = await Promise.all([
+    AlumniProfile.find(where).sort({ name: 1, _id: 1 }).skip(skip).limit(limit).lean<IAlumniProfile[]>(),
+    AlumniProfile.countDocuments(where),
+  ]);
+  return { people: await present(member, profiles), pagination: pageMeta({ page, limit }, total) };
+}
+
+/** What the filters offer: only what is there to be found, and nothing anyone hides. */
+export async function directoryOptions(member: Member) {
+  const where = { campus: member.actor.campus, listed: true };
+  const [years, programmes, cities] = await Promise.all([
+    AlumniProfile.distinct('gradYear', where),
+    AlumniProfile.distinct('programme', where),
+    AlumniProfile.distinct('city', where),
+  ]);
+  return { years: years.sort((a, b) => b - a), programmes: programmes.filter(Boolean).sort(), cities: cities.filter(Boolean).sort().slice(0, 300) };
+}
+
+export async function personPage(member: Member, id: string) {
+  const { campus } = member.actor;
+  const isMe = id === member.actor.id;
+  const profile = await AlumniProfile.findOne({ campus, user: id, ...(isMe ? {} : { listed: true }) }).lean<IAlumniProfile>();
+  const hidden = !profile || (!isMe && (await outOfSight(campus)).some((user) => String(user) === id));
+  if (hidden) throw ApiError.notFound('There is no one here by that link, or they have left the directory.');
+  const [[person], chapters] = await Promise.all([
+    present(member, [profile]),
+    Chapter.find({ campus, _id: { $in: profile.chapters }, archivedAt: { $exists: false } }).select('name').lean(),
+  ]);
+  return { ...person, isMe, listed: profile.listed, chapters: chapters.map(({ _id, name }) => ({ id: String(_id), name })) };
+}
+export type PersonPage = Awaited<ReturnType<typeof personPage>>;

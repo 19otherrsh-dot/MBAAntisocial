@@ -1,7 +1,7 @@
 /** Creating colleges, inviting people, limits, and the background queue. */
 import assert from 'node:assert/strict';
 import { Types } from 'mongoose';
-import { isolatedDatabase, it } from '../support/db';
+import { isolatedDatabase, it } from '@campus/core/testing/db';
 import type { CollegeFields } from '@campus/core/platform/schemas';
 import type { JobHandler } from '@campus/core/jobs/queue';
 

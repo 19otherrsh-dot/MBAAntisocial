@@ -41,11 +41,19 @@ export interface RateLimitRule {
 
 export const RATE_LIMITS = {
   register: { limit: 5, windowSeconds: 3600 },
+  /** Guesses at one account from one network. */
   login: { limit: 10, windowSeconds: 900 },
+  /** Guesses at any account from one network. Loose, because a whole campus or reunion may share one. */
+  loginNetwork: { limit: 150, windowSeconds: 900 },
   /** Six-digit codes: tight, so guessing one is hopeless inside its window. */
   twoFactor: { limit: 8, windowSeconds: 900 },
   /** Anything that sends an email to an address the caller typed. */
   authEmail: { limit: 5, windowSeconds: 3600 },
+  /**
+   * Joining the alumni app, counted per network. A whole reunion may be on one
+   * Wi-Fi, so this is loose; what an address can be sent is limited by `authEmail`.
+   */
+  join: { limit: 300, windowSeconds: 3600 },
   write: { limit: 60, windowSeconds: 60 },
   post: { limit: 12, windowSeconds: 300 },
   upload: { limit: 20, windowSeconds: 3600 },
@@ -56,6 +64,10 @@ export const RATE_LIMITS = {
    * because the failure mode is a bill rather than a slow page.
    */
   ai: { limit: 40, windowSeconds: 3600 },
+  /** Uploading a long list, a thousand rows at a time. */
+  importRows: { limit: 400, windowSeconds: 600 },
+  /** Reading the directory page by page. Enough to browse, not to copy it. */
+  directory: { limit: 120, windowSeconds: 600 },
   /** Page views, reported by the browser. */
   analytics: { limit: 120, windowSeconds: 300 },
   pushTest: { limit: 5, windowSeconds: 600 },

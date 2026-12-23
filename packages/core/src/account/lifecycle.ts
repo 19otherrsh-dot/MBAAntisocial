@@ -19,11 +19,16 @@ import InterviewSlot from '../models/InterviewSlot';
 import CaseComp from '../models/CaseComp';
 import AiUsage from '../models/AiUsage';
 import PushSubscription from '../models/PushSubscription';
+import { ALUMNI_DATA } from '../alumni/personal-data';
+import type { EraseOptions, PersonalData } from './personal-data';
 
 /**
  * Account export and deletion — the data-subject rights a commercial product
  * owes its users (India's DPDP Act, and GDPR for anyone abroad).
  */
+
+/** Areas that look after their own part. Add a new one here. */
+const AREAS: readonly PersonalData[] = [ALUMNI_DATA];
 
 /** Everything stored about one person, as plain JSON. Secrets are excluded. */
 export async function exportAccount(userId: string) {
@@ -67,6 +72,9 @@ export async function exportAccount(userId: string) {
     PushSubscription.find({ user: id }).select('label createdAt').lean(),
   ]);
 
+  const person = { id, email: user?.email ?? '' };
+  const others = await Promise.all(AREAS.map((area) => area.collect(person)));
+
   return {
     exportedAt: new Date().toISOString(),
     // The password hash and pending email tokens are `select: false`, so they
@@ -88,6 +96,7 @@ export async function exportAccount(userId: string) {
     reportsFiled: reports,
     aiUsage,
     notificationDevices: devices,
+    ...Object.assign({}, ...others),
   };
 }
 
@@ -100,8 +109,10 @@ export async function exportAccount(userId: string) {
  * anonymous; anonymous offer reports were never linked to the account at all.
  * Everything else that names the person is deleted or detached.
  */
-export async function deleteAccount(userId: string): Promise<void> {
+export async function deleteAccount(userId: string, options: EraseOptions = {}): Promise<void> {
   const id = new Types.ObjectId(userId);
+  const email = (await User.findById(id).select('email').lean())?.email ?? '';
+  for (const area of AREAS) await area.erase({ id, email }, options);
 
   // Sessions: open slots go, and live bookings are released for the other side.
   const now = new Date();

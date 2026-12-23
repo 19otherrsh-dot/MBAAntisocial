@@ -1,6 +1,6 @@
 'use client';
 
-import StepUpGate from '@/components/security/StepUpGate';
+import StepUpGate from '@campus/ui/security/StepUpGate';
 import AiUsage from './AiUsage';
 import College from './College';
 import Invitations from './Invitations';

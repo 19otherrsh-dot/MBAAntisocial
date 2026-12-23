@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import mongoose, { Types } from 'mongoose';
-import { it, isolatedDatabase } from '../support/db';
+import { it, isolatedDatabase } from '@campus/core/testing/db';
 import type { Actor } from '@campus/core/api/handler';
 import type { UserRole } from '@campus/core/constants';
 
