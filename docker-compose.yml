@@ -25,5 +25,26 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # The alumni app, on the same accounts and database. Off unless asked for:
+  #   docker compose --profile alumni up -d --build
+  alumni:
+    profiles: [alumni]
+    build:
+      context: .
+      args:
+        APP: alumni
+    ports:
+      - '3001:3000'
+    env_file: .env.production
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/mba-antisocial
+      # Its own public address, not the student app's.
+      APP_URL: ${ALUMNI_APP_URL:-http://localhost:3001}
+      AUTH_URL: ${ALUMNI_APP_URL:-http://localhost:3001}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   mongo-data:

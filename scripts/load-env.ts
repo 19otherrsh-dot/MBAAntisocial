@@ -8,7 +8,7 @@
  * wins, `.env` fills gaps, and anything already exported in the shell beats
  * both.
  *
- * Imported first, as a side effect, so it runs before `src/lib/env.ts`
+ * Imported first, as a side effect, so it runs before `packages/core/src/env.ts`
  * validates `process.env` at import time.
  */
 import path from 'node:path';

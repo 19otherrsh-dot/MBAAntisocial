@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 23 December 2026 · **Version:** 0.4.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 23 December 2026 · **Version:** 0.5.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -11,8 +11,12 @@ for a fresh Windows machine.
 
 ## 1. What it is
 
-A campus-only platform for MBA students, built around placement prep. Each institute
-is a closed campus: students sign in with their institute email and only ever see
+Two apps on one set of accounts: a campus-only platform for MBA students, built
+around placement prep, and an alumni app, which so far has sign-in, invitations and a
+home page.
+
+In the student app, each institute is a closed
+campus: students sign in with their institute email and only ever see
 their own campus. The main areas:
 
 | Area | What people do there |
@@ -24,7 +28,9 @@ their own campus. The main areas:
 | **Game layer** | XP, levels, a daily goal, three daily quests and a chest, streaks with shields, achievements, a season path, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
 
 Roles: `student` (first-year), `mentor` (shown as Senior — can host mocks), `alumni`,
-`moderator`, `placement_office`, `admin`.
+`moderator`, `placement_office`, `admin`. A role belongs to a membership, so one person
+can be an alum at one college and an admin at another. Separately, an **operator** runs
+the platform across colleges.
 
 ## 2. State at handoff
 
@@ -34,15 +40,20 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 89 passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 25 passing |
+| Unit and integration tests | 114 passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 27 student, 8 alumni, passing |
+| Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | Production dependency audit | 0 known vulnerabilities |
-| Load test (version 0.3.0), 25 signed-in clients, one local server | 220–350 req/s on the main APIs, p99 90–180 ms; home page 96/s, p99 520 ms; 0 errors |
+| Load test (version 0.3.0, not repeated since), 25 signed-in clients, one local server | 220–350 req/s on the main APIs, p99 90–180 ms; home page 96/s, p99 520 ms; 0 errors |
 | Lighthouse (version 0.3.0) | Accessibility and best practices 100; performance 92–100 (75 on the slowest phone profile) |
 
 **Built but not yet tried for real:** push on a physical Android phone and iPhone; a live
 PostHog project; live Gemini calls through the new AI limits. Tests cover each with
 stand-ins. Try all three on staging before students do.
+
+A college's own web address shows its look before sign-in (tested on a local address);
+not yet tried with a real domain. Logo uploads need Cloudinary keys and have not been
+tried live.
 
 **Not yet proven in the real world:** it has not run in production with real students,
 had an outside security test, or been load-tested on the production deployment.
@@ -65,11 +76,26 @@ npm install
 ```
 
 ```bash
+npm run db:migrate
+```
+
+```bash
 npm run seed    # demo campus; every account's password is seedpassword123
 ```
 
 ```bash
-npm run dev     # http://localhost:3000
+npm run dev     # the student app, http://localhost:3000
+```
+
+```bash
+npm run dev:alumni   # the alumni app, http://localhost:3001
+```
+
+To open the Platform page locally, make a seeded account an operator, then go to
+`/platform` and set up two-step verification:
+
+```bash
+npm run platform:grant -- devansh@iima.ac.in
 ```
 
 Demo accounts:
@@ -81,10 +107,14 @@ Demo accounts:
 | `ananya@iima.ac.in` | Senior and moderator |
 | `placements@iima.ac.in` | Placement office — campus report |
 | `admin@iima.ac.in` | Admin — asks for two-step setup on first visit to `/admin` |
-| `kabir@iima.ac.in` | Alum waiting to be confirmed by an admin |
+| `kabir@iima.ac.in` | Alum waiting to be confirmed by an admin; can use the alumni app |
 | `rohan@iimb.ac.in` | Another campus (IIM Bangalore) — sees none of the above |
 
 ## 4. Ship it to production
+
+> **Upgrading an existing Vercel project to 0.5.0:** the code moved into `apps/`. Before
+> deploying, set Settings → Build and Deployment → **Root Directory** to `apps/student`,
+> or the build fails.
 
 Recommended: **Vercel** for the app, **MongoDB Atlas** for the database. A Docker
 image and `docker-compose.yml` exist for any other host.
@@ -92,17 +122,24 @@ image and `docker-compose.yml` exist for any other host.
 1. **Database.** Create an Atlas cluster (a paid tier, for backups), a database user,
    and allow Vercel's IPs (or `0.0.0.0/0` with a strong password). Copy the
    `mongodb+srv://` string.
-2. **App.** Import the GitHub repository into Vercel and set the environment
-   variables (§5). Deploy.
-3. **Schema.** From your machine, with `MONGODB_URI` pointing at production:
+2. **App.** Import the GitHub repository into Vercel, set **Root Directory** to
+   `apps/student`, and set the environment variables (§5). Deploy.
+3. **Schema.** First rehearse on a copy (§4a), then, from your machine with
+   `MONGODB_URI` pointing at production:
    ```bash
    npm run db:migrate && npm run db:indexes
    ```
-   Repeat on every deploy that adds a migration or index. Version 0.4.0 adds two.
-   Afterwards, alumni who only ticked the box at sign-up cannot post referrals until
-   you confirm them: `/admin` → People → **Unconfirmed alumni**.
-4. **First admin.** Register your own account, then in Atlas set `role: "admin"` on
-   your user document. From then on, manage roles in `/admin`.
+   Repeat on every deploy that adds a migration or index. Version 0.5.0 adds one: it
+   turns colleges into records and gives every account a membership. The previous
+   release keeps working on a migrated database, so migrate first, then deploy **straight
+   after**. Do not change roles or suspend anyone in between: the old release does not
+   write to memberships, so the new one would not see it.
+4. **First operator and admins.** Register your own account, then:
+   ```bash
+   npm run platform:grant -- you@example.com
+   ```
+   Open `/platform`, set up two-step verification, set the college's email domain, and
+   **Invite** its first admin.
 5. **Domain.** Add your domain in Vercel; set `APP_URL` to `https://your-domain`.
 6. **Email.** In Resend, verify your domain (SPF and DKIM records) so mail is not
    flagged as spam; set `RESEND_API_KEY` and `EMAIL_FROM`.
@@ -112,9 +149,42 @@ image and `docker-compose.yml` exist for any other host.
 8. **Monitoring.** Point an uptime monitor at `https://your-domain/api/health`; set the
    Sentry DSNs and route alerts to a person.
 
+9. **Alumni app, when wanted.** A second Vercel project from the same repository with
+   Root Directory `apps/alumni`, the same `MONGODB_URI`, `AUTH_SECRET` and
+   `DATA_ENCRYPTION_KEY`, and its own `APP_URL`. Set `STUDENT_APP_URL` and
+   `ALUMNI_APP_URL` on both. Then switch on **Alumni app** for a college on `/platform`.
+10. **A college's own address, when wanted.** Add the domain to the Vercel project, point
+    its DNS there, and enter it on `/platform` under **Web address**. For Google or
+    Microsoft sign-in, add that address's redirect URI with the provider too.
+
+### 4a. Staging, and trying database changes on real data
+
+A staging site is a second copy where mistakes cost nothing.
+
+1. Create a **separate** Atlas database for it.
+2. Create a second Vercel project (Root Directory `apps/student`) with its own
+   `AUTH_SECRET`, `APP_URL` and `MONGODB_URI`, plus `APP_ENV=staging` and
+   `STAGING_EMAIL_ALLOW=<your address>`. Leave the Pusher, VAPID and PostHog keys empty.
+3. Check that every page says "Staging" at the top.
+
+`APP_ENV=staging` labels every page, hides the site from search engines, and holds back
+all email except to the addresses listed, so real people on a copied database get
+nothing.
+
+Before migrating production, rehearse on a copy of its data. Restore an Atlas backup
+into the staging database, point `MONGODB_URI` at that, and run:
+
+```bash
+npm run db:rehearse
+```
+
+It copies the database beside itself (`<name>-rehearsal`), applies the pending changes,
+undoes the last, applies it again, checks that every account and membership is as it
+was, and drops the copy. It never writes to the database it copies.
+
 ## 5. Environment variables
 
-Full list with comments in `.env.example`. Validated at boot by `src/lib/env.ts`,
+Full list with comments in `.env.example`. Validated at boot by `packages/core/src/env.ts`,
 which fails with a readable message.
 
 | Variable | Needed | Purpose |
@@ -123,7 +193,9 @@ which fails with a readable message.
 | `AUTH_SECRET` | **Required** | Signs sessions. 32+ chars. Rotating it signs everyone out |
 | `DATA_ENCRYPTION_KEY` | **Set in production** | Encrypts two-step secrets. Keep separate from `AUTH_SECRET`; never rotate without a re-encryption plan |
 | `APP_URL` | **Set in production** | Public `https://` origin |
-| `CAMPUS_EMAIL_DOMAINS` | **Set in production** | `iima.ac.in=IIM Ahmedabad,…` — binds a domain to its campus. Required for single sign-on |
+| `STUDENT_APP_URL`, `ALUMNI_APP_URL` | With both apps | Where each lives, so an invitation points to the right one |
+| `APP_ENV`, `STAGING_EMAIL_ALLOW` | Staging only | See §4a. `APP_ENV` must be set when building |
+| `CAMPUS_EMAIL_DOMAINS` | Older way | `iima.ac.in=IIM Ahmedabad,…`. Still works for the original colleges; set domains on `/platform` instead. A college needs one for single sign-on |
 | `ALLOWED_EMAIL_DOMAINS` | Recommended | Who may register at all |
 | `APP_TIME_ZONE` | Recommended | Default `Asia/Kolkata`; when "today" rolls over |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Recommended | Email; turns on address confirmation |
@@ -151,52 +223,55 @@ Pusher, Cloudinary, web-push, Sentry, Playwright, migrate-mongo.
 > `node_modules/next/dist/docs/`.
 
 ```
-src/
-  app/(auth)/        sign-in, register, password reset, email confirmation
-  app/(app)/         the signed-in app, one folder per page (38 pages in all)
-  app/api/           59 API routes, all through one wrapper
-  components/        ui/ (primitives), layout/, game/, security/, auth/, …
-  lib/
-    api/handler.ts   route() — auth, roles, two-step, validation, rate limits, errors
-    auth.ts          Auth.js: providers, SSO sign-in rules, token refresh
-    auth.config.ts   edge-safe half: session shape, page protection
-    security/        two-factor.ts, secret-box.ts, sessions.ts
-    admin/           people, competitions, engagement — the admin rules
-    notify/          notification channels (realtime, email, push)
-    push/            devices, and sending to them
-    ai-usage/        AI limits and the usage report
-    analytics/       what is counted, and where it goes
-    companies/       the company page and directory
-    season/          season dates, visits, and today's plan
-    jobs/            reminder rules
-    game/            XP, levels, quests, achievements, season path
-    observability/   Sentry setup and reportError()
-  models/            27 Mongoose models
-  proxy.ts           page protection; session cookie renewal on page loads only
+apps/student/        the student app
+  src/app/           pages, and API routes through one wrapper
+  src/components/    layout, game, security, season, college, …
+  src/lib/           its own rules: game, companies, season, scheduling, jobs
+  tests/  e2e/       unit + integration (node:test); Playwright
+apps/alumni/         the alumni app: sign-in, invitations, home
+packages/core/src/   shared by both; never imports from an app
+  api/handler.ts     route() — auth, membership, roles, two-step, validation, limits
+  apps.ts            which app is running, and who may use each
+  auth.ts            Auth.js: providers, SSO sign-in rules, token refresh
+  institutes/        colleges: lookup by key, host or email; who may sign up
+  membership/        who belongs where; the only code that changes it
+  invitations/       inviting people, and accepting
+  platform/          creating and changing colleges; operators
+  plans/             what is counted, and what each plan allows
+  branding/          a college's colour turned into readable shades
+  jobs/queue.ts      background work
+  notify/ push/      notification channels
+  ai-usage/          AI limits and the usage report
+  analytics/         what is counted, and where it goes
+  admin/ security/   the admin rules; two-factor, sessions
+  models/            Mongoose models
+packages/ui/src/     design tokens, primitives, and the sign-in pages both apps use
 migrations/          data migrations (migrate-mongo)
-scripts/             seed, index sync, load test
-tests/               unit + integration (node:test)
-e2e/                 Playwright
+scripts/             seed, index sync, rehearsal, platform access, load test
 ```
 
 **The seams that matter** — each is the one place to change a whole behaviour:
 
 | Seam | What it owns |
 | --- | --- |
-| `route()` in `src/lib/api/handler.ts` | Every API request: session → the caller rebuilt from the database (never trusted from the token) → role checks → two-step step-up for admin/moderator routes → input validation → rate limit → uniform JSON errors |
-| `notify()` in `src/lib/notifications.ts` | Every notification: preferences, the in-app record, then each channel in `CHANNELS` |
-| `award()` in `src/lib/gamification.ts` | Every point and XP grant, idempotent per entity via a unique index |
-| `recordAudit()` in `src/lib/audit.ts` | The append-only audit log; never throws |
-| `reportError()` in `src/lib/observability/report.ts` | Errors to logs and Sentry |
-| `REGISTRY` in `src/lib/sso.ts` | Sign-in providers |
-| `aiMeter.run()` in `src/lib/ai-usage/meter.ts` | Every AI call: limits before, usage after |
-| `COMPANY_SOURCES` in `src/lib/companies/sources.ts` | What a company page shows |
-| `PLAN_RULES` in `src/lib/season/plan.ts` | What today's plan can suggest |
-| `track()` in `src/lib/analytics/track.ts` | Every analytics event, opt-out included |
-| `REMINDER_RULES` in `src/lib/jobs/reminders.ts` | What reminders exist |
+| `route()` in `packages/core/src/api/handler.ts` | Every API request: session → the caller rebuilt from the database (never trusted from the token) → role checks → two-step step-up for admin/moderator routes → input validation → rate limit → uniform JSON errors |
+| `notify()` in `packages/core/src/notifications.ts` | Every notification: preferences, the in-app record, then each channel in `CHANNELS` |
+| `award()` in `apps/student/src/lib/gamification.ts` | Every point and XP grant, idempotent per entity via a unique index |
+| `recordAudit()` in `packages/core/src/audit.ts` | The append-only audit log; never throws |
+| `reportError()` in `packages/core/src/observability/report.ts` | Errors to logs and Sentry |
+| `REGISTRY` in `packages/core/src/sso.ts` | Sign-in providers |
+| `aiMeter.run()` in `packages/core/src/ai-usage/meter.ts` | Every AI call: limits before, usage after |
+| `COMPANY_SOURCES` in `apps/student/src/lib/companies/sources.ts` | What a company page shows |
+| `PLAN_RULES` in `apps/student/src/lib/season/plan.ts` | What today's plan can suggest |
+| `track()` in `packages/core/src/analytics/track.ts` | Every analytics event, opt-out included |
+| `JOB_HANDLERS` in `apps/student/src/lib/jobs/handlers.ts` | What background work exists |
+| `APPS` in `packages/core/src/apps.ts` | Each app's name, who may use it, whether anyone can sign up |
+| `PLANS` and `METRICS` in `packages/core/src/plans/registry.ts` | What is counted and allowed |
+| `REMINDER_RULES` in `apps/student/src/lib/jobs/reminders.ts` | What reminders exist |
 
-**Data model, briefly:** `User` (profile, role, campus, preferences, game state,
-two-step), `InterviewSlot` (mock sessions and feedback), `Application` (pipeline and
+**Data model, briefly:** `Institute` (a college: name, domains, look, apps, plan),
+`User` (profile, memberships, preferences, game state, two-step), `Invitation`,
+`UsageCounter`, `BackgroundJob`, `InterviewSlot` (mock sessions and feedback), `Application` (pipeline and
 rounds), `InterviewQuestion`, `Offer`, `Post`, `Message`, `StudyRoom` and
 `RoomMessage`, `Resource`, `Task`, `CaseComp`, `Job`, `Bounty`, `Whisper`, `Contact`,
 `Report`, `Notification`, `LedgerEntry` (every point earned — also the activity
@@ -206,9 +281,13 @@ history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 ## 7. Security model
 
 - **Campus isolation.** Every query is filtered by the caller's campus. This is
-  application code, so it is tested from outside: `e2e/isolation.spec.ts` signs in as
+  application code, so it is tested from outside: `apps/student/e2e/isolation.spec.ts` signs in as
   another campus, reads every endpoint looking for this campus's people, and tries to
   reach this campus's records by id. **Add every new read endpoint to its list.**
+- **Two colleges, one person.** Each request acts as one membership, chosen among the
+  person's own. Colleagues at one college are never shown that someone belongs to another.
+- **Operators** are named from the command line only, and `/platform` always needs two-step
+  verification. What they do to a college appears in that college's audit log.
 - **Authority comes from the database, not the token.** The session token proves who
   you are; your role, suspension and campus are read fresh on every request.
 - **Two-step verification** (authenticator app + 10 recovery codes). Required for
@@ -244,7 +323,7 @@ history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 | --- | --- |
 | Every deploy with schema changes | `npm run db:migrate && npm run db:indexes` |
 | Weekly | Merge Dependabot updates after CI passes; glance at Sentry and Engagement |
-| Each new campus | Add its domain to `CAMPUS_EMAIL_DOMAINS` (and `ALLOWED_EMAIL_DOMAINS`); make one person its admin |
+| Each new college | `/platform` → **Add a college**, then **Invite** its first admin. If `ALLOWED_EMAIL_DOMAINS` is set, add its domain there too |
 | Quarterly | Test a backup restore into a scratch cluster |
 
 **Common requests**
@@ -260,6 +339,9 @@ history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 | Placement season begins | Placement office: **Season** → **Season dates**, then **Add a visit** for each company |
 | An alum cannot post a referral | `/admin` → People → **Unconfirmed alumni** → **Confirm** |
 | "Used today's AI replies" | Resets at midnight campus time. `/admin` → AI usage shows the month; raise the limits in the environment |
+| A college must stop using it for now | `/platform` → **Pause**. Nobody there gets in; nothing is deleted |
+| A college reaches a limit | `/platform` → **Edit** → **Limits** |
+| The weekly digest did not go out | `/platform` → Background work: read the error, then **Try again**. It carries on from where it stopped |
 | Reminders not arriving | Check the GitHub "Reminders" workflow runs and its secrets; call `/api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>` and read the JSON counts; check Resend's log |
 | "Too many attempts" at sign-in | The per-IP limit (10 per 15 min). Waits out; with several servers, set the Upstash keys |
 | Rotate `AUTH_SECRET` | Everyone is signed out; nothing else changes (as long as `DATA_ENCRYPTION_KEY` is set) |
@@ -282,20 +364,33 @@ npm run build && npm run test:e2e    # reseeds the database in MONGODB_URI
 ```
 
 ```bash
+npm run build:alumni && npm run test:e2e:alumni
+```
+
+```bash
 npm run load-test                    # against a running build; fails over budget
 ```
 
-GitHub Actions on every push: **verify** (audit, typecheck, lint, all tests, build)
-and **e2e** (migrations, build, Playwright on desktop and phone). Plus CodeQL, an
+GitHub Actions on every push: **verify** (audit, typecheck, lint, all tests, a migration
+rehearsal), **e2e** for each app (migrations, build, Playwright on desktop and phone), and
+**image** (builds and starts the Docker image of each app). Plus CodeQL, an
 hourly reminders job, and Dependabot.
 
-E2E tips: tests reuse sessions saved by `e2e/global-setup.ts` rather than signing in
+E2E tips: tests reuse sessions saved by `apps/student/e2e/global-setup.ts` rather than signing in
 each time; against a long-running local server, restart it between runs or the
 (correct) sign-in rate limit will trip.
 
 ## 10. Known limits and what is not built
 
-- **Billing.** There is no way to charge an institute yet. Needs a decision on
+- **The alumni app is a shell.** Events, mentoring, memberships and chapters are not built.
+  Its name, "Alumni Network", and its look are placeholders.
+- **Years are first or second only.** A college can list programmes and their lengths, but
+  the student app still works in two years.
+- **Points and karma belong to the person,** not to each college. Someone at two colleges has
+  one total, and their activity counts in both colleges' engagement figures.
+- **The member limit is checked, not reserved.** Two people joining in the same instant can
+  both take the last place.
+- **Billing.** Limits are enforced, but there is no way to charge an institute yet. Needs a decision on
   provider (Razorpay suits Indian institutes; Stripe otherwise) and pricing model
   (per campus per year is the norm).
 - **Push on iPhone** needs the app added to the Home Screen first; that is Apple's rule.
@@ -327,8 +422,7 @@ In order:
    person.
 4. **During the pilot:** an outside penetration test; a load test against the
    production deployment; billing.
-5. **Then:** the remaining SSO protocols if an institute needs them, and
-   institute-level branding.
+5. **Then:** the remaining SSO protocols if an institute needs them.
 
 ## 12. Accounts the owner holds
 
@@ -338,7 +432,7 @@ account.
 | Service | Used for | Where it is set |
 | --- | --- | --- |
 | GitHub | Code, CI, reminders schedule, Dependabot, CodeQL | Repository settings and Actions secrets |
-| Vercel | Hosting, daily crons | Project → Environment Variables |
+| Vercel | Hosting (one project per app, plus staging), daily crons | Project → Environment Variables |
 | MongoDB Atlas | Database, backups | Connection string in `MONGODB_URI` |
 | Resend | Email | `RESEND_API_KEY`, verified domain |
 | Sentry | Error tracking | DSNs, auth token |

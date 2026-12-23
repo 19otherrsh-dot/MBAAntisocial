@@ -83,6 +83,7 @@ docker run -d -p 27017:27017 --name mba-mongo -v mba-mongo-data:/data/db --resta
 Copy-Item .env.example .env.local    # skip if you brought .env.local from the zip
 npx auth secret                      # then make sure AUTH_SECRET in .env.local is set
 npm ci
+npm run db:migrate                   # prepares the database
 npm run seed                         # optional
 npm run verify                       # optional
 ```
@@ -99,6 +100,14 @@ npm run dev
 
 Open **http://localhost:3000**.
 
+The alumni app is separate. In a second terminal:
+
+```powershell
+npm run dev:alumni
+```
+
+Open **http://localhost:3001** and sign in as `kabir@iima.ac.in`.
+
 If you seeded, every account's password is `seedpassword123`:
 
 | Account | Role |
@@ -107,6 +116,7 @@ If you seeded, every account's password is `seedpassword123`:
 | `priya@iima.ac.in` | Senior mentor: completed session with feedback |
 | `ananya@iima.ac.in` | Senior moderator: moderation queue |
 | `placements@iima.ac.in` | Institute staff: campus report |
+| `kabir@iima.ac.in` | Alum: can also use the alumni app |
 
 ---
 

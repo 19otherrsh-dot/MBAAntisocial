@@ -1,6 +1,6 @@
 /**
  * Environment for the test run, set before any application module loads —
- * `src/lib/env.ts` validates `process.env` at import time.
+ * `packages/core/src/env.ts` validates `process.env` at import time.
  *
  * Integration tests use `TEST_MONGODB_URI` (a throwaway database; it is
  * dropped) and are skipped when it is unset, so `npm test` works on a laptop

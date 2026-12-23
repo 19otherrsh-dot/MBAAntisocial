@@ -17,7 +17,9 @@ RUN npm ci --no-audit --no-fund
 #   docker build --build-arg APP_URL=https://app.example.com .
 ARG APP=student
 ARG APP_URL=http://localhost:3000
-RUN APP_URL=$APP_URL MONGODB_URI=mongodb://build-placeholder:27017/x \
+# `staging` for the rehearsal copy. Built in, because its label is part of every page.
+ARG APP_ENV=production
+RUN APP_URL=$APP_URL APP_ENV=$APP_ENV MONGODB_URI=mongodb://build-placeholder:27017/x \
     AUTH_SECRET=build-placeholder-build-placeholder-0000 \
     npm run build -w @campus/$APP
 # One fixed place to copy from, whichever app was built.
@@ -26,7 +28,8 @@ RUN mkdir -p apps/$APP/public && mv apps/$APP/.next/static /static && mv apps/$A
 FROM node:22-alpine AS run
 WORKDIR /app
 ARG APP=student
-ENV APP=$APP NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+ARG APP_ENV=production
+ENV APP=$APP APP_ENV=$APP_ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /repo/apps/$APP/.next/standalone ./
 COPY --from=build --chown=app:app /static ./apps/$APP/.next/static

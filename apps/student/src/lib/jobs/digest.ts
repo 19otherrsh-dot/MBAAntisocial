@@ -7,7 +7,7 @@ import { env } from '@campus/core/env';
 import { instituteFor, institutes } from '@campus/core/institutes/directory';
 import { enqueue, type JobHandler } from '@campus/core/jobs/queue';
 import { membersOf } from '@campus/core/membership/access';
-import { takeUsage } from '@campus/core/plans/usage';
+import { giveBackUsage, takeUsage } from '@campus/core/plans/usage';
 import { dayKey, startOfWeek } from '@campus/core/time';
 import { pluralise } from '@campus/core/utils';
 
@@ -76,6 +76,7 @@ export const digestHandler = (send: Send = sendEmail): JobHandler<DigestPayload>
           footnote: 'You asked for this weekly summary. Turn it off in your profile, under Notifications.',
         });
         if (delivered) sent += 1;
+        else await giveBackUsage(campus, 'emails', 1);
       }
     }
   },

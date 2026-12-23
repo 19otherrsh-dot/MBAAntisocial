@@ -21,8 +21,10 @@ scratch: see [INSTALL.md](INSTALL.md).
 ```bash
 npm install
 cp .env.example .env.local     # then fill in MONGODB_URI and AUTH_SECRET
+npm run db:migrate             # prepares the database
 npm run seed                   # optional, but the app is hard to judge empty
-npm run dev
+npm run dev                    # the student app, http://localhost:3000
+npm run dev:alumni             # the alumni app, http://localhost:3001
 ```
 
 A local MongoDB via Docker:
@@ -39,7 +41,7 @@ container when the URI is local), and `npm ci`. Add `-Seed` and/or `-Verify`:
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Seed -Verify
 ```
 
-Generate a session secret with `npx auth secret`. `src/lib/env.ts` validates the
+Generate a session secret with `npx auth secret`. `packages/core/src/env.ts` validates the
 environment at boot and fails with a readable message rather than surfacing
 `undefined` deep inside a request.
 
@@ -68,16 +70,19 @@ Every account uses the password `seedpassword123`.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build and serve |
+| `npm run dev` / `npm run dev:alumni` | Development server for the student app / the alumni app |
+| `npm run build` / `npm start` | Production build and serve; `build:alumni` / `start:alumni` for the other app |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, including the React Compiler rules |
 | `npm run seed` | Rebuild the seeded campus (reads `.env.local`) |
 | `npm test` | Unit tests; add `TEST_MONGODB_URI` to run the database tests too |
 | `npm run db:migrate` | Apply pending data migrations (`migrations/`); `db:migrate:status` lists them |
 | `npm run db:migrate:create -- <name>` | Start a new migration |
+| `npm run db:rehearse` | Try pending migrations on a copy of the database, and check nothing is lost |
+| `npm run platform:grant -- <email>` | Make someone a platform operator (`platform:revoke` undoes it) |
+| `npm run worker` | Work through background jobs continuously (optional; the scheduled call does the same in bursts) |
 | `npm run db:indexes` | Build every declared index (run once per production deploy) |
-| `npm run test:e2e` | Playwright, desktop and phone, against a production build (reseeds the database) |
+| `npm run test:e2e` / `test:e2e:alumni` | Playwright, desktop and phone, against a production build (reseeds the database) |
 | `npm run load-test` | Signed-in load test of the busiest reads; fails over a p99 budget |
 | `npm run verify` | typecheck → lint → test → build |
 
@@ -89,26 +94,44 @@ Next.js 16 (App Router, Turbopack) · React 19 · MongoDB via Mongoose 9 ·
 Auth.js v5 · zod · CSS Modules.
 
 ```
-src/
-  app/
-    (auth)/          Sign in and registration
-    (app)/           Everything behind a session, wrapped in the app shell
-    legal/           Sharing policy and privacy — readable signed out
-    api/             Route handlers
-  components/
-    ui/              Design-system primitives
-    layout/          Shell, sidebar, top bar, notifications
-    brand/           Logo mark and wordmark
-  lib/
-    api/             Route wrapper, typed errors, rate limiting
-    client/          Browser data layer and hooks
-    *.ts             Domain services: gamification, scheduling, recurrence, notifications
-  models/            Mongoose schemas
+apps/
+  student/           The student app
+    src/app/         Pages and API routes
+    src/components/  Its own interface: shell, game, security, season
+    src/lib/         Its own rules: gamification, scheduling, company pages, jobs
+    tests/  e2e/     Unit, integration and browser tests
+  alumni/            The alumni app. Accounts, invitations and home so far
+packages/
+  core/              What both apps share: sign-in, permissions, colleges,
+                     memberships, invitations, limits, jobs, audit, models
+  ui/                Shared interface: design tokens, primitives, sign-in pages
+migrations/          Data migrations
+scripts/             Seed, indexes, rehearsal, platform access, load test
 ```
+
+Dependencies point one way: apps use packages, packages never import an app, and
+lint fails if one does.
+
+### Colleges and people
+
+A college is a record (`Institute`), created on the Platform page. Its `key` is
+the name stored on all of its data and never changes; its display name can. A
+person has one account and a *membership* at each college, with a role, batch and
+standing of their own there. Four rules keep that safe:
+
+- `resolveActor()` picks the membership a request acts as. A cookie remembers the
+  choice, and only ever selects among the person's own memberships.
+- `membersOf(campus)` is the only way to list a college's people.
+- `seenFrom(campus, record)` shows someone as that college knows them, and drops
+  the list of where else they belong.
+- `changeMembership()` and `joinCollege()` are the only writers.
+
+The older `campus`, `role`, `batch` and `year` fields on `User` are kept as a copy
+of the home membership, so the previous release still works on a migrated database.
 
 ### The route wrapper
 
-Every API route goes through `route()` in `src/lib/api/handler.ts`, which
+Every API route goes through `route()` in `packages/core/src/api/handler.ts`, which
 resolves the session, validates the body and query against a zod schema, applies
 rate limiting, connects to the database, loads the caller, gates on role, and
 serialises any thrown `ApiError` into a consistent JSON envelope. Handlers below
@@ -140,7 +163,7 @@ frozen at whatever it was that day.
 ### Time
 
 Every "which day is it" question — streaks, habit due dates, "due today",
-notification copy — is answered in `APP_TIME_ZONE` through `src/lib/time.ts`,
+notification copy — is answered in `APP_TIME_ZONE` through `packages/core/src/time.ts`,
 never the host's clock. Hosts run in UTC, where an Indian campus's day rolls
 over at half past five in the morning.
 
@@ -153,7 +176,7 @@ everything still arrives on the next load.
 
 ### AI
 
-`src/lib/ai.ts` wraps the model calls. Replies stream to the browser as plain
+`apps/student/src/lib/ai.ts` wraps the model calls. Replies stream to the browser as plain
 text, and a model failure before the first word becomes a real error status
 instead of an empty reply. The interviewer is grounded in the campus's own
 Interview Intel for the company being practised, and finishes with a scorecard
@@ -161,7 +184,7 @@ on the same rubric seniors use. The resume roast reads the PDF in memory and
 keeps nothing.
 
 **What it costs is bounded.** Every model call goes through `aiMeter.run()`
-(`src/lib/ai-usage/`), which takes one request from each `AiQuota` before the
+(`packages/core/src/ai-usage/`), which takes one request from each `AiQuota` before the
 model is called: a daily one per person and a monthly one per campus. The take
 is a single conditional update, so parallel requests cannot slip past, and it
 is handed back if the call fails. Over the limit, the model is never called and
@@ -170,7 +193,7 @@ feature and without names, under AI usage.
 
 ### The game layer
 
-`src/lib/game/` holds the rules as pure functions — levels, daily quests,
+`apps/student/src/lib/game/` holds the rules as pure functions — levels, daily quests,
 achievements, the season path — and `loadGameState()` assembles them from the
 points ledger. Nothing is a second source of truth: a quest's progress *is*
 today's ledger rows, an achievement *is* a lifetime count. Claims
@@ -190,9 +213,9 @@ showing up — never bought. All motion respects `prefers-reduced-motion`, and
 sound effects are synthesised (no files) and switchable from the Path page.
 
 
-`tests/unit` covers the rules that are easy to get subtly wrong — time zones,
+`apps/student/tests/unit` covers the rules that are easy to get subtly wrong — time zones,
 streaks, banding, channel names, name normalisation, Markdown escaping, and the
-session-update escalation. `tests/integration` runs against a throwaway MongoDB
+session-update escalation. `apps/student/tests/integration` runs against a throwaway MongoDB
 (`TEST_MONGODB_URI`): one-payout ledger awards, daily caps, milestone payouts,
 mentor capacity, atomic split claims, the campus boundary on messaging,
 once-only reminders, admin rules, the append-only audit log, two-step
@@ -210,30 +233,52 @@ rest. CI
 **Company pages** (`/companies/<key>`) gather what the campus knows about one
 employer: questions, offers, mock hosts, visits, open opportunities, and — for
 the viewer only — their own process and contacts. Each section is a
-`CompanySource` in `src/lib/companies/sources.ts`; a new kind of information is
-a new entry. They meet on `companyKeyOf()` (`src/lib/company.ts`), which reads
+`CompanySource` in `apps/student/src/lib/companies/sources.ts`; a new kind of information is
+a new entry. They meet on `companyKeyOf()` (`packages/core/src/company.ts`), which reads
 "Bain", "Bain & Company" and "BAIN & CO." as one employer. Changing its rules
 needs a migration to re-key stored rows.
 
 **Season mode** (`/season`). The placement office sets the dates and adds
 company visits; students get a countdown, their shortlists, the week's visits,
 and a plan of at most four things for today. Each suggestion is a pure
-`PlanRule` (`src/lib/season/plan.ts`), ordered by priority. Reminders about a
+`PlanRule` (`apps/student/src/lib/season/plan.ts`), ordered by priority. Reminders about a
 visit go only to people tracking that company.
 
 **Referrals** can be posted only by alumni an admin has confirmed
-(`src/lib/alumni.ts`). Ticking "alumni" at sign-up is a claim, not proof.
+(`packages/core/src/alumni.ts`). Ticking "alumni" at sign-up is a claim, not proof.
 
 ## Running an institute
 
 The pieces an institute's IT and placement office need, each behind one seam.
 
+**Platform console** (`/platform`, operators only, two-step verification
+required). Create, edit, pause and resume colleges; invite a college's first
+admin; see what each uses against its limits; retry background work that gave
+up. Operators are named with `npm run platform:grant`, never from a screen.
+
+**Invitations.** An admin invites an address to a role. The link works once, for
+14 days. Someone with an account joins with it; someone new creates one.
+
+**Branding.** A college sets a logo and one colour (`/admin` → College).
+`shadesOf()` derives the shades the interface needs and adjusts them until text
+is readable (WCAG AA) in light and dark. The look follows the college being
+viewed, and on a college's own web address it shows before sign-in.
+
+**Limits.** `packages/core/src/plans/registry.ts` lists what is counted (members,
+AI requests, bulk emails, uploads) and what each plan allows. There are no prices
+and nobody is charged.
+
+**Background jobs.** `enqueue()` writes a job down; `drain()` works through it in
+slices, from a scheduled call or `npm run worker`. A handler saves a cursor as it
+goes, so a server that stops part way costs only time. A new kind of job is one
+`JobHandler`.
+
 **Single sign-on.** Google and Microsoft Entra ID through Auth.js, alongside
 email and password. A provider appears on the sign-in page only when its keys
-are set (`src/lib/sso.ts` is the registry; adding Okta or SAML via an OIDC
+are set (`packages/core/src/sso.ts` is the registry; adding Okta or SAML via an OIDC
 bridge is one entry). Sign-in is decided by one pure function,
 `decideSsoSignIn`: the provider must vouch for the email, and its domain must
-be bound to a campus in `CAMPUS_EMAIL_DOMAINS` — so SSO can never place someone
+belong to a college (set on the Platform page, or in `CAMPUS_EMAIL_DOMAINS`) — so SSO can never place someone
 in a campus their address does not prove. A matching account is linked; a new
 one is created as a first-year and asked their year in onboarding.
 
@@ -242,12 +287,12 @@ role, suspend or restore, sign someone out everywhere, reset a lost
 authenticator, each with a reason; Engagement — members, weekly active people,
 how many come back, and which features they use (aggregates only, from the
 activity ledger); Competitions — add, edit, archive the campus calendar; Audit
-log — every privileged action, filterable and exportable as CSV. Rules live in `src/lib/admin/*` (no changing your own
+log — every privileged action, filterable and exportable as CSV. Rules live in `packages/core/src/admin/*` (no changing your own
 role, never removing the last admin, everything campus-scoped), and the API
 routes stay thin.
 
 **Two-step verification.** TOTP with any authenticator app, plus ten
-single-use recovery codes (`src/lib/security/two-factor.ts`). Optional for
+single-use recovery codes (`packages/core/src/security/two-factor.ts`). Optional for
 everyone; required for admins and moderators, whose routes also need a recent
 *step-up* — a code entered in this session within 12 hours. The step-up is a
 server-side grant bound to the session's id (`StepUp`), so nothing the browser
@@ -267,7 +312,7 @@ password resets, SSO provisioning, competition edits, and account deletions are
 recorded with who, what, when, and why.
 
 **Notifications.** `notify()` writes the in-app item, then hands it to every
-channel that accepts it (`src/lib/notify/channels.ts`): realtime via Pusher,
+channel that accepts it (`packages/core/src/notify/channels.ts`): realtime via Pusher,
 and email via Resend for the kinds that matter — bookings, cancellations,
 reschedules, reminders, deadlines, moderation. Each person can turn email off
 in Profile. A new channel implements one interface.
@@ -281,7 +326,7 @@ service says it is gone. On iPhone, push works only once the site has been
 added to the Home Screen.
 
 **Product analytics.** Off unless `POSTHOG_KEY` is set. Events are a closed,
-typed list (`src/lib/analytics/events.ts`) sent from our server under a keyed
+typed list (`packages/core/src/analytics/events.ts`) sent from our server under a keyed
 pseudonym, never from the browser: no names, emails, companies, or typed text,
 and anyone can opt out in Profile. `AnalyticsSink` is the one interface to
 implement for another provider.
@@ -290,7 +335,7 @@ implement for another provider.
 per session) to both sides; a reschedule updates the same event and a cancel
 removes it, in Google, Outlook and Apple Calendar alike.
 
-**Reminders.** `src/lib/jobs/reminders.ts` is a list of rules — a session in
+**Reminders.** `apps/student/src/lib/jobs/reminders.ts` is a list of rules — a session in
 24 hours and in 1 hour, a task due soon, a saved competition's deadline, an
 interview round tomorrow, a tracked company's visit. Each send is claimed in `ReminderLog` first, so a
 reminder goes out once however often the job runs. `/api/cron/reminders` runs
@@ -298,7 +343,7 @@ them; `.github/workflows/reminders.yml` calls it hourly (Vercel's free plan
 runs crons only daily, which `vercel.json` keeps as a fallback).
 
 **Error tracking.** Every server error is logged as one JSON line
-(`src/instrumentation.ts`) and, with `SENTRY_DSN` set, sent to Sentry —
+(`apps/student/src/instrumentation.ts`) and, with `SENTRY_DSN` set, sent to Sentry —
 browser errors too with `NEXT_PUBLIC_SENTRY_DSN`. Nothing personal is sent: no
 cookies, bodies, query strings, or user details. Application code reports
 through `reportError()` only, so the vendor is swappable.
@@ -309,8 +354,11 @@ declared on the models and are built by `npm run db:indexes`.
 
 ## Deploying
 
-**Vercel (recommended).** Import the repository, set the environment variables
-from `.env.example`, and deploy. `vercel.json` schedules the weekly digest and
+**Vercel (recommended).** Import the repository, set **Root Directory** to
+`apps/student`, set the environment variables from `.env.example`, and deploy. The
+alumni app is a second project from the same repository with the root
+`apps/alumni`, the same `MONGODB_URI`, `AUTH_SECRET` and `DATA_ENCRYPTION_KEY`, and
+its own `APP_URL`. `vercel.json` schedules the weekly digest and
 a daily reminder run. Use MongoDB Atlas for the database. On each deploy that
 changes the schema, run against the production database:
 
@@ -324,7 +372,8 @@ For hourly reminders, add `APP_URL` and `CRON_SECRET` as GitHub Actions secrets.
 
 ```bash
 cp .env.example .env.production   # set AUTH_SECRET, APP_URL, and the integrations you use
-docker compose up -d --build      # the app plus MongoDB with a persistent volume
+docker compose up -d --build      # the student app plus MongoDB with a persistent volume
+docker compose --profile alumni up -d --build   # the alumni app too
 ```
 
 The image is a standalone Next.js server running as a non-root user, with a
@@ -334,14 +383,14 @@ HTTPS-only headers (HSTS, upgrade-insecure-requests) are emitted.
 **Before launch**
 
 - [ ] `AUTH_SECRET` is fresh and long; `APP_URL` is the real `https://` origin
-- [ ] `CAMPUS_EMAIL_DOMAINS` binds each campus to its email domain
+- [ ] Each college has its email domain set on the Platform page
 - [ ] `RESEND_API_KEY` and `EMAIL_FROM` set (turns on email confirmation)
 - [ ] `UPSTASH_REDIS_REST_URL` / `_TOKEN` set if more than one instance runs
 - [ ] `GOOGLE_GENERATIVE_AI_API_KEY` set and `GEMINI_MODEL` pinned to a stable id
 - [ ] Pusher keys set for realtime (optional)
 - [ ] `npm run db:migrate && npm run db:indexes` run against the production database
 - [ ] `DATA_ENCRYPTION_KEY` set (separate from `AUTH_SECRET`)
-- [ ] An admin account exists (set `role: "admin"` on one user in Atlas; after that, manage roles in `/admin`)
+- [ ] An operator exists (`npm run platform:grant -- <email>`) and has invited each college's first admin
 - [ ] SSO keys set if the institute signs in with Google or Microsoft (redirect URIs in `.env.example`)
 - [ ] `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` set, and alerts routed to someone
 - [ ] `CRON_SECRET` set, plus the `APP_URL` / `CRON_SECRET` GitHub secrets for hourly reminders
@@ -349,7 +398,7 @@ HTTPS-only headers (HSTS, upgrade-insecure-requests) are emitted.
 - [ ] `/legal/terms` and `/legal/privacy` reviewed by counsel for your jurisdiction
 
 **What is in place:** a strict Content Security Policy and the usual security
-headers, HSTS over HTTPS, an error hook (`src/instrumentation.ts`) that logs one
+headers, HSTS over HTTPS, an error hook (`apps/student/src/instrumentation.ts`) that logs one
 JSON line per server error for any log drain, a global error screen, robots and
 sitemap, password reset and email confirmation, account export and deletion
 (Profile → Your data), and CI that runs everything on each push.
@@ -537,7 +586,7 @@ Hidden content stays reviewable, including when the call was wrong.
 ### Known limitation
 
 Without the Upstash keys, rate limiting is in-process
-(`src/lib/api/rate-limit.ts`): each instance keeps its own counters, so the
+(`packages/core/src/api/rate-limit.ts`): each instance keeps its own counters, so the
 effective limit scales with instance count. Set `UPSTASH_REDIS_REST_URL` and
 `_TOKEN` when running more than one instance.
 

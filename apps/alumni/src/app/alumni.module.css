@@ -19,9 +19,10 @@
   padding: var(--s-6) var(--s-5) var(--s-8);
 }
 
-.hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); max-width: 34ch; padding: var(--s-7) 0; }
+.hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); max-width: 640px; padding: var(--s-7) 0; }
 .hero h1 { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.4rem); line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
-.hero p { font-size: var(--t-md); line-height: 1.6; color: var(--text-secondary); }
+
+.hero p { max-width: 48ch; font-size: var(--t-md); line-height: 1.6; color: var(--text-secondary); }
 
 .greeting { display: flex; flex-direction: column; gap: var(--s-2); }
 .greeting h1 { font-size: var(--t-2xl); letter-spacing: -0.025em; }

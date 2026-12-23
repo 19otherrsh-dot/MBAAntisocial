@@ -25,7 +25,7 @@ jobs:
           --health-retries 12
 
     env:
-      # Validated at import by src/lib/env.ts, including during `next build`.
+      # Validated at import by packages/core/src/env.ts, including during `next build`.
       # Placeholders only — nothing here is a real secret.
       MONGODB_URI: mongodb://127.0.0.1:27017/mba-antisocial-ci
       AUTH_SECRET: ci-only-secret-ci-only-secret-0123456789
@@ -130,3 +130,26 @@ jobs:
             apps/*/playwright-report/
             apps/*/test-results/
           retention-days: 7
+
+  image:
+    # The self-hosted image, built and started for each app.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [student, alumni]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t campus --build-arg APP=${{ matrix.app }} .
+      - name: It starts and serves the sign-in page
+        run: |
+          docker run -d --name campus -p 3000:3000 \
+            -e MONGODB_URI=mongodb://127.0.0.1:27017/none \
+            -e AUTH_SECRET=ci-only-secret-ci-only-secret-0123456789 \
+            -e APP_URL=http://localhost:3000 campus
+          for attempt in $(seq 20); do
+            curl -fs -o /dev/null http://localhost:3000/api/auth/csrf && break
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/login | grep -q 'Sign in' || { docker logs campus; exit 1; }

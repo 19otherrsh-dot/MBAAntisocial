@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Globe, Pause, Pencil, Play, Plus, RotateCw, ShieldAlert, UserPlus } from 'lucide-react';
+import { Globe, Pause, Pencil, Play, Plus, RotateCw, Search, ShieldAlert, UserPlus } from 'lucide-react';
 import { PLANS, type PlanId } from '@campus/core/plans/registry';
 import { pluralise, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState, Stat } from '@campus/ui/Display';
-import { Textarea } from '@campus/ui/Field';
+import { Input, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
@@ -45,7 +45,10 @@ export default function PlatformPage() {
 function Platform() {
   const { data, error, refetch } = useApiQuery<PlatformData>('/api/platform');
   const [open, setOpen] = useState<Open>(null);
+  const [search, setSearch] = useState('');
   const toast = useToast();
+  const wanted = search.trim().toLowerCase();
+  const shown = data?.colleges.filter((college) => [college.name, ...college.emailDomains, ...college.hosts].some((text) => text.toLowerCase().includes(wanted))) ?? [];
   const close = () => setOpen(null);
   const done = () => {
     close();
@@ -79,9 +82,11 @@ function Platform() {
         !error && <div className="skeleton" style={{ height: 420 }} />
       ) : (
         <>
+          <BackgroundWork jobs={data.jobs} onRetry={(id) => change({ action: 'retry_job', id }, 'Back in the queue')} />
+          <Input aria-label="Search colleges" placeholder={`Search ${pluralise(data.colleges.length, 'college')}`} icon={<Search size={15} />} value={search} onChange={(event) => setSearch(event.target.value)} />
           <div className={styles.cardList}>
-            {data.colleges.length === 0 && <EmptyState art={<Globe size={40} strokeWidth={1.4} />} title="No colleges yet" body="Add the first one to get started." />}
-            {data.colleges.map((college) => (
+            {shown.length === 0 && <EmptyState art={<Globe size={40} strokeWidth={1.4} />} title="No college matches" body="Try part of its name or its email domain." />}
+            {shown.map((college) => (
               <CollegeCard
                 key={college.key}
                 college={college}
@@ -90,7 +95,6 @@ function Platform() {
               />
             ))}
           </div>
-          <BackgroundWork jobs={data.jobs} onRetry={(id) => change({ action: 'retry_job', id }, 'Back in the queue')} />
         </>
       )}
 

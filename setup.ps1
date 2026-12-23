@@ -151,6 +151,8 @@ Ok 'node_modules installed'
 
 if ($Seed) {
   Step 'Seeding sample campus'
+  & npm run db:migrate
+  if ($LASTEXITCODE -ne 0) { Fail 'Preparing the database failed.' }
   & npm run seed
   if ($LASTEXITCODE -ne 0) { Fail 'Seed failed.' } else { Ok 'Seeded. Log in as sneha@iima.ac.in / seedpassword123' }
 }
@@ -175,4 +177,5 @@ if ($warnings.Count -gt 0) {
 } else {
   Write-Host 'Setup complete.' -ForegroundColor Green
 }
-Write-Host "`nStart the app with:  npm run dev   ->  http://localhost:3000"
+Write-Host "`nStart the student app with:  npm run dev          ->  http://localhost:3000"
+Write-Host "Start the alumni app with:   npm run dev:alumni   ->  http://localhost:3001"
