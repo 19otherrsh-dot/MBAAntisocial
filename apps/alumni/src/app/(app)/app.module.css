@@ -72,5 +72,7 @@
   .cards tr:last-child { border-bottom: 0; }
   .cards td { padding: 0; border: 0; }
   .cards td:empty { display: none; }
+  /* The headings are gone here, so what would puzzle someone says what it is. */
+  .cards td[data-label]::before { content: attr(data-label) ' '; color: var(--text-secondary); }
   .cards .rowActions { justify-content: flex-start; margin-top: var(--s-2); }
 }

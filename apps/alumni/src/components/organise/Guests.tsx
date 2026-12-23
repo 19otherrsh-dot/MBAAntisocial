@@ -51,8 +51,8 @@ export default function Guests({ id, paid, canRemove, onChanged }: { id: string;
                 <tr key={booking.id}>
                   <td><strong>{booking.name}</strong> {booking.people.some((person) => person.inAt) && <Chip tone="teal">Came in</Chip>}</td>
                   <td>{booking.people.map((person) => (person.guest ? `${person.name} (${person.type})` : person.type)).join(', ')}</td>
-                  {paid && <td>{inRupees(booking.amount)}</td>}
-                  <td>{timeAgo(booking.bookedAt)}{booking.heldUntil && status === 'held' ? `, until ${formatDateTime(booking.heldUntil)}` : ''}</td>
+                  {paid && <td data-label="To pay">{inRupees(booking.amount)}</td>}
+                  <td data-label="Booked">{timeAgo(booking.bookedAt)}{booking.heldUntil && status === 'held' ? `, until ${formatDateTime(booking.heldUntil)}` : ''}</td>
                   <td><div className={styles.rowActions}>{canRemove && status !== 'cancelled' && <Button size="sm" variant="ghost" aria-label={`Cancel ${booking.name}’s booking`} onClick={() => remove(booking)}>Cancel</Button>}</div></td>
                 </tr>
               ))}

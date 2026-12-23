@@ -116,6 +116,9 @@ test('a post reaches the college, can be answered, and can be taken back', async
 
 test('people can join a chapter and take a copy of their data', async ({ browser }) => {
   const page = await another(browser, 'nandini');
+  // Another test makes Nandini its lead for a while, which also has them join.
+  const { chapters } = (await (await page.request.get('/api/chapters')).json()) as { chapters: Array<{ id: string; name: string }> };
+  await page.request.post('/api/chapters', { data: { id: chapters.find(({ name }) => name === 'Fintech')!.id, joined: false } });
   await page.goto('/chapters');
   await page.getByRole('button', { name: 'Join Fintech' }).click();
   await expect(page.getByRole('button', { name: 'Leave Fintech' })).toBeVisible();

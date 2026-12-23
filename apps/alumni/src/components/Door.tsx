@@ -16,7 +16,7 @@ import KeepOffline from './KeepOffline';
 
 type Answer = { tone: 'in' | 'again' | 'no'; title: string; detail: string; guest?: Guest };
 const MOST_SHOWN = 60;
-const about = (guest: Guest) => [guest.type, guest.with && `guest of ${guest.with}`].filter(Boolean).join(', ');
+const about = ({ type, with: host }: Guest) => (!host ? type : /^guest$/i.test(type) ? `Guest of ${host}` : `${type}, guest of ${host}`);
 
 /** Checking people in. Everything here works with no signal, once the list has been on this phone. */
 export default function Door({ eventId }: { eventId: string }) {

@@ -111,8 +111,8 @@ function Members() {
               {data.members.map((member) => (
                 <tr key={member.id}>
                   <td><strong>{member.name || 'Someone who has left'}</strong>{member.gradYear && <span className={styles.hint}> {member.gradYear}</span>}</td>
-                  <td>{member.number}</td>
-                  <td>{member.lifetime ? 'For life' : formatDate(member.endsAt!)} {!member.current && <Chip tone="amber">Ended</Chip>}</td>
+                  <td data-label="Number">{member.number}</td>
+                  <td data-label={member.lifetime ? undefined : 'Until'}>{member.lifetime ? 'For life' : formatDate(member.endsAt!)} {!member.current && <Chip tone="amber">Ended</Chip>}</td>
                   <td>{member.terms.map((term) => (
                     <span key={term.id} style={{ display: 'block' }}>
                       {term.plan}, from {formatDate(term.from)}{term.note && `. ${term.note}`} {!term.paid && <Button size="sm" variant="ghost" aria-label={`Take back ${member.name}’s ${term.plan}`} onClick={() => takeBack(member, term)}>Take back</Button>}

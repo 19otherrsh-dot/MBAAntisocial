@@ -26,7 +26,8 @@
 
 /* Tickets are read by a camera, in the dark, at arm's length. */
 .ticket { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-5); text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
-.ticket svg { width: min(100%, 260px); height: auto; padding: var(--s-3); background: #fff; border-radius: var(--r-md); }
+.ticket > [role='img'] { width: min(100%, 260px); }
+.ticket svg { display: block; width: 100%; height: auto; padding: var(--s-3); background: #fff; border-radius: var(--r-md); }
 .ticket strong { font-size: var(--t-lg); }
 
 .types { display: flex; flex-direction: column; gap: var(--s-4); margin: 0; padding: 0; border: 0; min-width: 0; }
