@@ -66,6 +66,7 @@ Every account uses the password `seedpassword123`.
 | `kabir@iima.ac.in` | Alum nobody has confirmed — cannot post referrals until an admin does |
 | `alumni@iima.ac.in` | Alumni app: the alumni office (sets up two-step verification on first visit) |
 | `nandini@example.com` | Alumni app: a member, batch of 2015 |
+| `devansh@iima.ac.in` | Junior — three weeks into a mentoring programme with Nandini |
 | `rohan@iimb.ac.in` | Junior at IIM Bangalore — another campus, which must see none of the above |
 
 ### Scripts
@@ -86,6 +87,7 @@ Every account uses the password `seedpassword123`.
 | `npm run worker:alumni` | The same for the alumni app: imports and bulk email |
 | `npm run db:indexes` | Build every declared index (run once per production deploy) |
 | `npm run test:e2e` / `test:e2e:alumni` | Playwright, desktop and phone, against a production build (reseeds the database) |
+| `npm run test:e2e:both` | The same with both apps running, for what happens between them. Build both first |
 | `npm run test:import -- <url>` | Import 50,000 rows while members use the alumni app (freshly seeded database) |
 | `npm run load-test` | Signed-in load test of the busiest reads; fails over a p99 budget |
 | `npm run verify` | typecheck → lint → test → build |
@@ -108,8 +110,12 @@ apps/
                      and the alumni office's tools, laid out the same way
 packages/
   core/              What both apps share: sign-in, permissions, colleges,
-                     memberships, invitations, limits, jobs, audit, models
-  ui/                Shared interface: design tokens, primitives, sign-in pages
+                     memberships, invitations, limits, jobs, audit, models,
+                     and help between students and alumni: sessions, mentoring,
+                     referrals, calendars
+  ui/                Shared interface: design tokens, primitives, sign-in pages,
+                     session cards, mentoring programmes
+e2e/                 Browser tests with both apps running
 migrations/          Data migrations
 scripts/             Seed, indexes, rehearsal, platform access, load test
 ```
@@ -271,6 +277,28 @@ knows the person could type. Only proof lets someone in without a human.
 
 **Bulk email** picks people by *kind*, and the kind carries its own rule about who may be
 written to, so nobody can send news to people who never agreed to it.
+
+## Help between students and alumni
+
+**An offer is not a profile.** An alumni profile says which *alumni* may see what. Students
+are not alumni, so they see `MentorOffer`, which the alum writes for them, and nothing else.
+
+**A limit that holds.** A mentor sets how many requests they take in a month. The place is
+taken with one conditional update before anything is booked, so many students pressing at
+once cannot get past it. A student who cancels gives the place back; a mentor who declines
+does not, since reading a request also takes their time.
+
+**No double booking.** A booked session records the quarter hours it holds, and a unique index
+on mentor and quarter hour lets only one session have each. Office hours are kept on the
+mentor's own clock, so they do not move when summer time does.
+
+**Calendars are a copy, never the source.** Each change queues a job that makes both calendars
+match the session, however many times it runs. If Google is slow or refuses, the booking
+stands. We ask only for permission to see *when* someone is busy and to manage entries in
+calendars they own.
+
+**A CV is lent.** An alum can open it only while that request is open. It is always sent as a
+download, never shown on our own address.
 
 ## Running an institute
 

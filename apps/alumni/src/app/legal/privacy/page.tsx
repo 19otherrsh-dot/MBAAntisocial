@@ -22,6 +22,14 @@ export default function PrivacyPage() {
         <li><strong>Your posts</strong> are seen by the audience you choose: the college, your batch or a chapter. The alumni office can also read a post that someone reports.</li>
       </ul>
 
+      <h2>If you help students</h2>
+      <ul>
+        <li><strong>Students see nothing of yours by default.</strong> If you take requests, students of your college see what you write under Help, with your name, photo, batch and programme. Your email and phone are never shown to them.</li>
+        <li><strong>Sessions and programmes</strong> are between you and the student, including what each of you says about how it went. Students can see your average rating.</li>
+        <li><strong>Openings you post</strong> are seen by students and the alumni office. You can read a student’s CV only while their request is open.</li>
+        <li><strong>If you connect a calendar</strong>, we store permission to see when you are busy and to add sessions to it. We never read what is in it, and you can disconnect it at any time.</li>
+      </ul>
+
       <h2>If you are not on the list</h2>
       <p>When you ask to join, your name, batch, programme and note are shown to members from your batch, who can say whether they know you. Your email and roll number are shown only to the alumni office.</p>
 
@@ -44,7 +52,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Database and web hosting</strong> store everything above.</li>
         <li><strong>Resend</strong> sends emails, and tells us which addresses do not work.</li>
-        <li><strong>Google or Microsoft</strong>, only if you choose to sign in with them.</li>
+        <li><strong>Google or Microsoft</strong>, only if you choose to sign in with them, or connect your calendar. A connected calendar receives your sessions: the time, the kind of session and the student’s name.</li>
       </ul>
       <p>There is no advertising, no tracking by other companies, and nothing about you is sold.</p>
 

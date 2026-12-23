@@ -4,6 +4,9 @@ import { ApiError } from '@campus/core/api/errors';
 import { updateProfileSchema } from '@/lib/validation';
 import { recordCheckIn } from '@/lib/gamification';
 import { unreadCount } from '@campus/core/notifications';
+import { instituteFor } from '@campus/core/institutes/directory';
+import { mayAsk } from '@campus/core/mentoring/find';
+import { helpGivenBy } from '@campus/core/reputation/help';
 import User, { averageRating } from '@campus/core/models/User';
 import Message from '@campus/core/models/Message';
 import { analyticsEnabled, track } from '@campus/core/analytics/track';
@@ -23,7 +26,7 @@ import { changeMembership, type MembershipChange } from '@campus/core/membership
 export const GET = route({}, async ({ actor }) => {
   const checkIn = await recordCheckIn(actor.id);
 
-  const [user, unread, unreadMessages] = await Promise.all([
+  const [user, unread, unreadMessages, institute, help] = await Promise.all([
     User.findById(actor.id)
       .select(
         'name email image campus batch year role memberships bio specializations mentorProfile ' +
@@ -34,6 +37,8 @@ export const GET = route({}, async ({ actor }) => {
       .lean(),
     unreadCount(actor.id),
     Message.countDocuments({ receiver: actor.id, read: false }),
+    instituteFor(actor.campus),
+    helpGivenBy(actor.campus, [actor.id]),
   ]);
 
   if (!user) throw ApiError.notFound('Your account could not be loaded.');
@@ -54,7 +59,11 @@ export const GET = route({}, async ({ actor }) => {
       specializations: user.specializations ?? [],
       mentorProfile: user.mentorProfile,
       canMentor: actor.canMentor,
-      canPostReferrals: actor.canPostReferrals,
+      // Once the college's alumni app is open, referrals are posted there.
+      canPostReferrals: actor.canPostReferrals && !institute.apps.alumni,
+      referralsMoved: institute.apps.alumni,
+      canAskAlumni: institute.apps.alumni && mayAsk(actor.role),
+      help: help.get(actor.id)!,
       analyticsAvailable: analyticsEnabled,
       analyticsOptOut: user.analyticsOptOut ?? false,
       points: user.points,

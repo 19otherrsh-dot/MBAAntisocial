@@ -41,10 +41,16 @@ const READ_ENDPOINTS = [
   '/api/season/visits',
   '/api/ai/usage',
   '/api/me/push',
+  '/api/mentors',
+  '/api/programmes',
+  '/api/referrals',
+  '/api/referrals/mine',
+  '/api/cvs',
+  '/api/calendar',
 ];
 
 /** Anything that identifies an IIM Ahmedabad person in a response body. */
-const OTHER_CAMPUS = /@iima\.ac\.in|Sneha Kulkarni|Meera Nair|Tanvi Rao|Arjun Bhatia|Devansh Shah|Campus Admin|Kabir Anand/;
+const OTHER_CAMPUS = /@iima\.ac\.in|Sneha Kulkarni|Meera Nair|Tanvi Rao|Arjun Bhatia|Devansh Shah|Campus Admin|Kabir Anand|Nandini Rao|Farhan Ali/;
 
 const contexts: APIRequestContext[] = [];
 async function as(name: AccountName) {
@@ -85,6 +91,11 @@ test('another campus cannot reach this campus’s records by id', async () => {
   const rooms = await (await insider.get('/api/rooms')).json();
   const { resources } = await (await insider.get('/api/resources')).json();
   const { user } = await (await insider.get('/api/me')).json();
+  const { mentors } = await (await insider.get('/api/mentors')).json();
+  const { openings } = await (await insider.get('/api/referrals')).json();
+  const { programmes } = await (await (await as('devansh')).get('/api/programmes')).json();
+  // A CV of their own, so what is refused is the opening and not the file.
+  const { cv } = await (await outsider.post('/api/cvs', { multipart: { file: { name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 mine') } } })).json();
   const openSlot = slots.find((slot: { status: string }) => slot.status === 'open') ?? slots[0];
 
   const refused = (status: number) => status === 403 || status === 404;
@@ -99,6 +110,11 @@ test('another campus cannot reach this campus’s records by id', async () => {
     ['download a resource', () => outsider.patch('/api/resources', { data: { action: 'download', resourceId: resources[0]._id } })],
     ['message a person', () => outsider.post('/api/messages', { data: { receiverId: user.id ?? user._id, content: 'Hi' } })],
     ['read a company page', () => outsider.get('/api/companies/bain')],
+    ['see a mentor’s times', () => outsider.get(`/api/mentors/${mentors[0]._id}`)],
+    ['ask a mentor', () => outsider.post(`/api/mentors/${mentors[0]._id}`, { data: { ask: 'programme', message: 'I would like to be mentored by someone at another college.', goals: ['Get in'], months: 1 } })],
+    ['read a mentoring programme', () => outsider.get(`/api/programmes/${programmes[0]._id}`)],
+    ['ask for a referral', () => outsider.post('/api/referrals', { data: { opening: openings[0]._id, cv: cv._id, note: 'I would be very good at this job, although I am at another college.' } })],
+    ['read someone else’s CV', () => insider.get(`/api/cvs/${cv._id}`)],
     ['read a conversation', () => outsider.get(`/api/messages?peerId=${user.id ?? user._id}`)],
   ];
 

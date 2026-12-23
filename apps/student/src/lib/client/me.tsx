@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { leave } from '@/lib/client/leave';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { SessionType, UserRole } from '@campus/core/constants';
+import type { HelpGiven } from '@campus/core/reputation/levels';
 
 /**
  * The signed-in user's live figures.
@@ -47,6 +48,11 @@ export interface Me {
   mentorProfile: MentorProfile;
   canMentor: boolean;
   canPostReferrals: boolean;
+  /** Referrals are posted in the college's alumni app instead of here. */
+  referralsMoved: boolean;
+  /** Whether this person can ask the college's alumni for help here. */
+  canAskAlumni: boolean;
+  help: HelpGiven;
   analyticsAvailable: boolean;
   analyticsOptOut: boolean;
   points: number;

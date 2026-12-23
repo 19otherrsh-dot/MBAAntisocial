@@ -264,7 +264,7 @@ function CreateJobDialog({ onClose, onCreated }: { onClose: () => void; onCreate
 
   const meta = OPPORTUNITY_KIND_META[form.kind];
   const canPostReferral = me?.canPostReferrals ?? false;
-  const awaitingConfirmation = me?.role === 'alumni' && !canPostReferral;
+  const awaitingConfirmation = me?.role === 'alumni' && !canPostReferral && !me.referralsMoved;
 
   return (
     <Dialog
@@ -298,6 +298,7 @@ function CreateJobDialog({ onClose, onCreated }: { onClose: () => void; onCreate
         ).map((value) => ({ value, label: OPPORTUNITY_KIND_META[value].label }))}
         hint={meta.blurb}
       />
+      {me?.role === 'alumni' && me.referralsMoved && <Banner variant="info">Referrals have a board of their own now. Post one in the alumni app, under Help.</Banner>}
       {awaitingConfirmation && (
         <Banner variant="info">
           Referrals open up once your campus confirms you as an alum. An admin can do that from the admin console.

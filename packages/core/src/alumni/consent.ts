@@ -31,6 +31,11 @@ async function welcomeBack(userId: string, campus: string): Promise<void> {
 
 export const switches = (choices: Choices) => Object.fromEntries(CHOICE_IDS.map((id) => [SWITCH[id], choices[id]]));
 
+/** Puts a yes or no on record, for things whose switch is kept somewhere other than the profile. */
+export async function recordChoice(user: string, campus: string, purpose: Exclude<Purpose, 'terms' | Choice>, granted: boolean): Promise<void> {
+  await ConsentRecord.create(entry(user, campus, purpose, granted, 'settings'));
+}
+
 /** Someone changing their mind. The switch and the record of it are always written together. */
 export async function choose(user: string, campus: string, choice: Choice, granted: boolean, source: Source): Promise<void> {
   const changed = await AlumniProfile.updateOne(

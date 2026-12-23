@@ -247,20 +247,6 @@
 
 .slotStat { display: inline-flex; align-items: center; gap: 4px; }
 
-/* Rubric form */
-.rubric { display: flex; flex-direction: column; gap: var(--s-4); }
-
-.rubricRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  flex-wrap: wrap;
-}
-
-.rubricLabel { font-size: var(--t-base); font-weight: 550; }
-.rubricHelp { font-size: var(--t-xs); color: var(--text-muted); margin-top: 1px; max-width: 44ch; }
-
 .feedbackBlock {
   padding: var(--s-3);
   border-radius: var(--r-md);
@@ -269,22 +255,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
-}
-
-.feedbackScores { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-
-.feedbackScore {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: var(--t-xs);
-  color: var(--text-secondary);
-}
-
-.feedbackScoreValue {
-  font-weight: 650;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
 }
 
 .feedbackComment { font-size: var(--t-sm); line-height: 1.6; }

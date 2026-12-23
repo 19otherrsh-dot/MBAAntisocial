@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   SESSION_TYPES,
+  PUBLISHED_SESSION_TYPES,
   TASK_TYPES,
   TASK_STATUSES,
   TASK_PRIORITIES,
@@ -23,10 +24,6 @@ import {
   MAX_POST_LENGTH,
   MAX_COMMENT_LENGTH,
   MAX_SLOT_LEAD_DAYS,
-  RATING_MIN,
-  RATING_MAX,
-  MENTOR_RUBRIC,
-  MENTEE_RUBRIC,
 } from '@campus/core/constants';
 
 /** Request-body schemas. Every mutating route parses through one of these. */
@@ -100,7 +97,7 @@ export const updateProfileSchema = z.object({
   mentorProfile: z
     .object({
       acceptingBookings: z.boolean(),
-      offers: z.array(z.enum(SESSION_TYPES)).max(SESSION_TYPES.length),
+      offers: z.array(z.enum(PUBLISHED_SESSION_TYPES)).max(PUBLISHED_SESSION_TYPES.length),
       weeklyCapacity: z.coerce.number().int().min(0).max(20),
       headline: trimmed(160),
       companies: z.array(trimmed(60)).max(6),
@@ -123,7 +120,7 @@ export const createSlotSchema = z
   .object({
     startAt: isoDate.refine(futureWindow, `Pick a time in the future, within ${MAX_SLOT_LEAD_DAYS} days.`),
     endAt: isoDate,
-    sessionType: z.enum(SESSION_TYPES),
+    sessionType: z.enum(PUBLISHED_SESSION_TYPES),
     notes: trimmed(500).default(''),
     meetingLink: z.union([httpsUrl, z.literal('')]).default(''),
   })
@@ -132,41 +129,6 @@ export const createSlotSchema = z
     message: 'Keep a slot under four hours.',
     path: ['endAt'],
   });
-
-/** Actions on an existing slot, dispatched by `PATCH /api/sessions/[id]`. */
-export const slotActionSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('book'), bookingNote: trimmed(500).default('') }),
-  z.object({ action: z.literal('cancel'), reason: trimmed(500).default('') }),
-  z.object({
-    action: z.literal('reschedule'),
-    startAt: isoDate.refine(futureWindow, 'Pick a time in the future.'),
-    endAt: isoDate,
-  }),
-  z.object({ action: z.literal('complete'), noShow: z.boolean().default(false) }),
-]);
-
-/**
- * One feedback schema for both directions. Which rubric applies is decided by
- * the caller's role on the slot, resolved server-side — never sent by the client.
- */
-export const feedbackSchema = z.object({
-  scores: z.record(z.string(), z.coerce.number().int().min(RATING_MIN).max(RATING_MAX)),
-  comments: requiredText(10, 2000, 'Feedback'),
-});
-
-export const MENTOR_RUBRIC_KEYS = MENTOR_RUBRIC.map((c) => c.key);
-export const MENTEE_RUBRIC_KEYS = MENTEE_RUBRIC.map((c) => c.key);
-
-/** Ensures every criterion for the applicable rubric was answered. */
-export function assertCompleteRubric(
-  scores: Record<string, number>,
-  keys: string[]
-): void {
-  const missing = keys.filter((key) => typeof scores[key] !== 'number');
-  if (missing.length > 0) {
-    throw new Error(`Rate every criterion — missing: ${missing.join(', ')}.`);
-  }
-}
 
 export const slotQuerySchema = z.object({
   view: z.enum(['open', 'bookings', 'hosting']).default('open'),
@@ -414,11 +376,6 @@ export const resolveReportSchema = z.object({
 });
 
 // ───────────────────────── Notifications ─────────────────────────
-
-export const notificationActionSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('mark_read'), notificationId: objectId }),
-  z.object({ action: z.literal('mark_all_read') }),
-]);
 
 // ───────────────────────── Jobs & Referrals ─────────────────────────
 

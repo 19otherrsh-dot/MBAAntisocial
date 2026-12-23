@@ -32,6 +32,7 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
     isStaff: me ? STAFF_ROLES.includes(me.role) : false,
     isAdmin: me?.role === 'admin',
     isOperator: me?.isOperator,
+    canAsk: me?.canAskAlumni,
   };
   const section = sectionForPath(pathname);
 

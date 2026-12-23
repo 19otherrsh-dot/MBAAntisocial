@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, CircleUserRound, Compass, Newspaper, UsersRound } from 'lucide-react';
+import { Building2, CircleUserRound, Compass, HandHeart, Newspaper, UsersRound } from 'lucide-react';
 import College, { type CollegeChoice } from '@campus/ui/College';
 import { cn } from '@campus/core/utils';
 import { useViewer, type ViewerInfo } from '@/lib/client/viewer';
+import Bell from './Bell';
 import { LogoMark, Wordmark } from './Logo';
 import SignOutButton from './SignOut';
 import styles from './shell.module.css';
@@ -15,6 +16,7 @@ const PLACES: ReadonlyArray<{ href: string; label: string; icon: typeof Newspape
   { href: '/home', label: 'News', icon: Newspaper },
   { href: '/directory', label: 'Directory', icon: UsersRound },
   { href: '/chapters', label: 'Chapters', icon: Compass },
+  { href: '/help', label: 'Help', icon: HandHeart, for: (viewer) => viewer.isAlum },
   { href: '/office', label: 'Office', icon: Building2, for: (viewer) => viewer.isOffice },
   { href: '/me', label: 'You', icon: CircleUserRound },
 ];
@@ -48,6 +50,7 @@ export default function Shell({ brand, colleges, children }: {
           <nav className={styles.top} aria-label="Main">{links}</nav>
           <div className={styles.end}>
             <College brand={brand} colleges={colleges} />
+            <Bell />
             <div className={styles.wide}><SignOutButton /></div>
           </div>
         </div>

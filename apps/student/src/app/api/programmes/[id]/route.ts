@@ -1,0 +1,4 @@
+import { programmeRoutes } from '@campus/core/routes/programmes';
+import { admitAsker } from '@/lib/help';
+
+export const { GET, PATCH } = programmeRoutes(admitAsker);

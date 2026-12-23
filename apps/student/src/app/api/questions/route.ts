@@ -3,6 +3,7 @@ import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler
 import { ApiError } from '@campus/core/api/errors';
 import { createQuestionSchema, questionQuerySchema, questionActionSchema } from '@/lib/validation';
 import { award, revoke, grantBadge } from '@/lib/gamification';
+import { helpGivenBy } from '@campus/core/reputation/help';
 import { notify } from '@campus/core/notifications';
 import InterviewQuestion from '@campus/core/models/InterviewQuestion';
 import Application from '@campus/core/models/Application';
@@ -61,8 +62,13 @@ export const GET = route({ query: questionQuerySchema }, async ({ actor, query }
   const staleBefore = new Date();
   staleBefore.setMonth(staleBefore.getMonth() - QUESTION_FRESHNESS_MONTHS);
 
+  const shown = questions.map((question) => serialiseQuestion(seenFrom(question.campus, question), actor.id, staleBefore));
+  // Only for people who are named, so an anonymous post cannot be told apart by its author's standing.
+  const idOf = (person: unknown) => String((person as { _id: unknown })._id);
+  const help = await helpGivenBy(actor.campus, shown.flatMap(({ contributor }) => (contributor ? [idOf(contributor)] : [])));
+
   return ok({
-    questions: questions.map((question) => serialiseQuestion(seenFrom(question.campus, question), actor.id, staleBefore)),
+    questions: shown.map((question) => ({ ...question, help: question.contributor ? help.get(idOf(question.contributor)) : undefined })),
     companies: companies.map((row) => ({ key: row._id, company: row.company, count: row.count })),
     pagination: pageMeta(query, total),
   });

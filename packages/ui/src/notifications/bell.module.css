@@ -1,0 +1,95 @@
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  color: var(--text-secondary);
+  position: relative;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.button:hover { background: var(--surface-hover); color: var(--text); }
+
+.count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--r-full);
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg);
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(370px, calc(100vw - 2rem));
+  max-height: 460px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  animation: rise var(--dur) var(--ease) both;
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.heading { font-size: var(--t-sm); font-weight: 620; }
+
+.list { overflow-y: auto; flex: 1; }
+
+.item {
+  display: flex;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease);
+}
+.item:last-child { border-bottom: none; }
+.item:hover { background: var(--surface-hover); }
+
+.unread { background: var(--accent-soft); }
+.unread:hover { background: color-mix(in srgb, var(--accent-soft) 80%, var(--accent) 8%); }
+
+.text { min-width: 0; flex: 1; }
+.title { font-size: var(--t-sm); font-weight: 550; line-height: 1.4; }
+.body { font-size: var(--t-xs); color: var(--text-secondary); line-height: 1.45; margin-top: 1px; }
+.time { font-size: var(--t-xs); color: var(--text-muted); margin-top: 3px; }
+
+.empty {
+  padding: var(--s-6) var(--s-4);
+  text-align: center;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+
+.wrap { position: relative; }
+.all { display: flex; align-items: center; gap: var(--s-1); font-size: var(--t-xs); font-weight: 550; color: var(--accent-text); }
+/* On a phone the button is not at the edge, so the panel lines up with the screen instead. */
+@media (max-width: 860px) {
+  .panel { position: fixed; top: 60px; right: var(--s-3); left: var(--s-3); width: auto; max-height: 70dvh; }
+}

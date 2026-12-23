@@ -18,7 +18,7 @@ let lib: {
   Bounty: typeof import('@campus/core/models/Bounty').default;
   LedgerEntry: typeof import('@campus/core/models/LedgerEntry').default;
   gamification: typeof import('@/lib/gamification');
-  scheduling: typeof import('@/lib/scheduling');
+  scheduling: typeof import('@campus/core/sessions/rules');
   connections: typeof import('@/lib/connections');
 };
 
@@ -31,7 +31,7 @@ before(async () => {
     Bounty: (await import('@campus/core/models/Bounty')).default,
     LedgerEntry: (await import('@campus/core/models/LedgerEntry')).default,
     gamification: await import('@/lib/gamification'),
-    scheduling: await import('@/lib/scheduling'),
+    scheduling: await import('@campus/core/sessions/rules'),
     connections: await import('@/lib/connections'),
   };
   await lib.connectDB();

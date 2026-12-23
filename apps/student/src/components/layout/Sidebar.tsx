@@ -28,6 +28,7 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
     isStaff: me ? STAFF_ROLES.includes(me.role) : false,
     isAdmin: me?.role === 'admin',
     isOperator: me?.isOperator,
+    canAsk: me?.canAskAlumni,
   };
 
   return (

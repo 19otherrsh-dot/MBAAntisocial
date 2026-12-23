@@ -12,6 +12,7 @@ import type { OfficeOverview } from '@/lib/records/service';
 import styles from '@/app/(app)/app.module.css';
 import CopyLink from './CopyLink';
 import Head from './Head';
+import Openings from './Openings';
 
 type Counts = OfficeOverview['counts'];
 /** What needs a person, most pressing first. A new kind of work is a new entry. */
@@ -61,6 +62,16 @@ export default function Overview() {
           <Stat value={counts.members} label="Members" />
           <Stat value={counts.listed} label="In the directory" />
         </div>
+        <section className={styles.card} aria-labelledby="help">
+          <h2 id="help" className={styles.section}>Help for students</h2>
+          <div className={styles.stats}>
+            <Stat value={data.help.mentors} label="Taking requests" />
+            <Stat value={data.help.sessions} label="Sessions held" />
+            <Stat value={data.help.programmes} label="Programmes started" />
+            <Stat value={data.help.referred} label="Referrals made" meta={data.help.offers ? `${pluralise(data.help.offers, 'offer')} came of them` : undefined} />
+          </div>
+          <Openings />
+        </section>
         <section className={styles.card} aria-labelledby="qr">
           <h2 id="qr" className={styles.section}>Your join page</h2>
           {data.joinOpen ? (

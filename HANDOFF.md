@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 23 December 2026 · **Version:** 0.6.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 23 December 2026 · **Version:** 0.7.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -21,6 +21,7 @@ their own campus. The main areas:
 | Area | What people do there |
 | --- | --- |
 | **Placements** | Season mode: countdown, company visits, and a short plan for today; a page per company with everything the campus knows about it; track applications and interview rounds (Pipeline); share and read interview questions by company (Interview Intel); compare anonymous offers (Offer Intel); keep a contact book (Black Book); browse opportunities |
+| **Alumni help** | Find a mentor by role, company and city; book a 15-minute chat or ask for a programme with goals and check-ins; ask for a referral with a CV and follow it to the result. Needs the college's alumni app switched on |
 | **Prep** | Book mock interviews with seniors, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; case competitions |
 | **Campus** | Feed and Q&A, direct messages (opened by a completed session), study rooms, a resource library, anonymous whispers, a syndicate for splitting costs, standings |
 | **Institute** | Campus report for the placement office; moderation queue; the admin console |
@@ -33,6 +34,7 @@ In the alumni app:
 | **Joining** | Follow a personal link from the college, or scan its QR code and ask. An address on the college's list gets in by itself; otherwise batchmates vouch, or staff decide |
 | **News** | Posts to the whole college, a batch or a chapter; likes, replies, reports |
 | **Directory** | Find people by name, batch, city, employer, skill, or what they will help with. Each person decides who sees their email, phone and employer |
+| **Help** | Say what you offer students, when, and how many requests a month; hold sessions; run programmes; post referral openings and choose who to put forward; connect a calendar |
 | **You** | Profile, privacy, the record of what they agreed to, a copy of their data, leaving |
 | **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; chapters; reported posts; activity log |
 
@@ -49,8 +51,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 114 student, 45 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 27 student, 42 alumni, passing |
+| Unit and integration tests | 150 student, 45 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 27 student, 42 alumni, 6 with both apps running, passing |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -60,7 +62,8 @@ dark mode, installable as an app (PWA).
 **Built but not yet tried for real:** push on a physical Android phone and iPhone; a live
 PostHog project; live Gemini calls through the new AI limits. Tests cover each with
 stand-ins. Try all three on staging before students do. The same goes for the alumni
-app's bulk email and its bounce reports, which need a Resend account.
+app's bulk email and its bounce reports, which need a Resend account, and for Google and
+Outlook calendars, which have only met a stand-in (§4b).
 
 A college's own web address shows its look before sign-in (tested on a local address);
 not yet tried with a real domain. Logo uploads need Cloudinary keys and have not been
@@ -122,6 +125,7 @@ Demo accounts:
 | `alumni@iima.ac.in` | Alumni office — asks for two-step setup on first visit |
 | `nandini@example.com` | Alum, batch of 2015 |
 | `alumni@iimb.ac.in`, `leela@example.com` | Another college's alumni office and alum — see none of the above |
+| `devansh@iima.ac.in` | First-year, three weeks into a mentoring programme with Nandini |
 | `rohan@iimb.ac.in` | Another campus (IIM Bangalore) — sees none of the above |
 
 ## 4. Ship it to production
@@ -205,6 +209,33 @@ It copies the database beside itself (`<name>-rehearsal`), applies the pending c
 undoes the last, applies it again, checks that every account and membership is as it
 was, and drops the copy. It never writes to the database it copies.
 
+### 4b. Calendars, when wanted
+
+People can connect Google Calendar or Outlook, so sessions appear there with a meeting link
+and nobody is booked when they are busy. It uses the same keys as "Continue with Google /
+Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **both** apps.
+
+**Google** (console.cloud.google.com, the project that holds your sign-in client):
+
+1. Enable the **Google Calendar API**.
+2. On the consent screen, add the scopes `calendar.events.owned` and `calendar.freebusy`.
+3. On the client, add the redirect address `<address>/api/calendar/callback` for each app,
+   and for each college with its own address.
+4. Set `CALENDAR_SYNC=google`, and try it with test accounts.
+5. Ask Google to verify the app. Calendar scopes count as sensitive. Until it is verified,
+   expect a warning screen and a cap on how many people can connect. Check Google's current rules
+   and allow time for this before a launch.
+
+**Microsoft** (portal.azure.com, your app registration):
+
+1. Add the delegated Microsoft Graph permissions `Calendars.ReadWrite` and `offline_access`.
+2. Add the same redirect addresses under Web.
+3. Set `CALENDAR_SYNC=google,microsoft`. Some colleges' IT departments must approve an app
+   before their people can use it.
+
+Version 0.7.0 adds collections and indexes, and no data migration: run `npm run db:indexes`.
+Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
+
 ## 5. Environment variables
 
 Full list with comments in `.env.example`. Validated at boot by `packages/core/src/env.ts`,
@@ -230,6 +261,7 @@ which fails with a readable message.
 | `UPSTASH_REDIS_REST_URL`, `_TOKEN` | When >1 instance | Shared rate limits |
 | `AUTH_GOOGLE_ID`, `_SECRET` | Optional | "Continue with Google". Redirect URI `<APP_URL>/api/auth/callback/google` |
 | `AUTH_MICROSOFT_ENTRA_ID_ID`, `_SECRET`, `_ISSUER` | Optional | "Continue with Microsoft". Redirect URI `<APP_URL>/api/auth/callback/microsoft-entra-id` |
+| `CALENDAR_SYNC` | Optional | `google`, `microsoft`, or both: calendars people can connect. See §4b first |
 | `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL` | Optional | AI interview and resume roast. Pin the model id |
 | `AI_DAILY_LIMIT_PER_PERSON`, `AI_MONTHLY_LIMIT_PER_CAMPUS` | Optional | Bound the AI bill. Default 60 a day and 10,000 a month |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Recommended | Push notifications. `npx web-push generate-vapid-keys`; never change them later, or every device stops receiving |
@@ -271,6 +303,12 @@ packages/core/src/   shared by both; never imports from an app
   plans/             what is counted, and what each plan allows
   branding/          a college's colour turned into readable shades
   jobs/queue.ts      background work
+  sessions/          booking, cancelling, feedback; what each kind of session allows
+  mentoring/         offers, matching, office hours, programmes
+  referrals/         openings, requests, CVs
+  reputation/        what counts as help, and what it is called
+  calendars/         Google and Microsoft, and keeping both sides' calendars right
+  routes/            endpoints both apps serve
   notify/ push/      notification channels
   ai-usage/          AI limits and the usage report
   analytics/         what is counted, and where it goes
@@ -304,6 +342,12 @@ scripts/             seed, index sync, rehearsal, platform access, load test
 | `MAIL_KINDS` in `apps/alumni/src/lib/mail/recipients.ts` | Which kinds of bulk email exist, and who each may reach |
 | `PURPOSES` in `packages/core/src/alumni/purposes.ts` | What people are asked to agree to. Raise the version when the wording changes |
 | `AREAS` in `packages/core/src/account/lifecycle.ts` | What a data export and an account deletion cover |
+| `sessionService()` in `packages/core/src/sessions/service.ts` | Everything that happens to a session, in either app |
+| `ORIGINS` in `packages/core/src/sessions/origins.ts` | How a published slot differs from office hours |
+| `SIGNALS` in `packages/core/src/mentoring/matching.ts` | Why one mentor is suggested before another |
+| `PROGRAMME_MOVES`, and `MOVES` in `packages/core/src/referrals/states.ts` | What can follow what, and who may say so |
+| `SOURCES` in `packages/core/src/reputation/help.ts` | What earns standing for helping |
+| `CalendarProvider` in `packages/core/src/calendars/provider.ts` | What a calendar must be able to do. Another is one more class |
 | `REMINDER_RULES` in `apps/student/src/lib/jobs/reminders.ts` | What reminders exist |
 
 **Data model, briefly:** `Institute` (a college: name, domains, look, apps, plan),
@@ -319,6 +363,10 @@ For the alumni app: `AlumniRecord` (the college's line about someone, account or
 `AlumniProfile` (what a member says about themselves, and their privacy), `AlumniImport`,
 `JoinRequest`, `ConsentRecord`, `Chapter`, `AlumniPost`, `Segment`, `Campaign`,
 `MailDelivery`, `MailSuppression`.
+
+Between the two: `MentorOffer`, `MentorMonth` (requests taken this month),
+`MentoringProgramme`, `ReferralOpening`, `ReferralRequest`, `CvFile` (kept in the database, 2 MB
+each), `CalendarConnection` and `CalendarEntry`. Office-hour chats are `InterviewSlot`s too.
 
 ## 7. Security model
 
@@ -356,6 +404,14 @@ For the alumni app: `AlumniRecord` (the college's line about someone, account or
 - **Hidden details.** An email, phone or employer someone hides is left out on the server,
   for members and staff alike, and cannot be found by searching for it. The alumni office
   still sees whatever the college itself uploaded.
+- **What students see of alumni** is the offer the alum wrote for them, with name, photo,
+  programme and batch. Never an email, phone or anything from the alumni profile.
+- **CVs.** PDFs only, checked by content. Readable by the student, and by the one alum they sent
+  it to while that request is open. Always a download, and never cached.
+- **Calendars.** Tokens are encrypted with `DATA_ENCRYPTION_KEY` and never sent to a browser. We
+  read when someone is busy, not what they are doing. The way back from Google works only in the
+  browser that left, signed in as the same person. Disconnecting deletes the token, and hands
+  Google's permission back; Microsoft's is removed by the person in their account.
 - **Joining.** Only opening a link sent to the address on the college's list proves who
   someone is. Matching details help a person decide and never let anyone in alone. The join
   page gives the same answer whether or not someone is on the list. Someone who got in on
@@ -392,6 +448,9 @@ For the alumni app: `AlumniRecord` (the college's line about someone, account or
 | Is the batch using it? | `/admin` → Engagement |
 | Placement season begins | Placement office: **Season** → **Season dates**, then **Add a visit** for each company |
 | An alum cannot post a referral | `/admin` → People → **Unconfirmed alumni** → **Confirm** |
+| A mentor is getting too many requests | They lower the monthly limit, or switch it off, under Help → **Your offer** |
+| A referral opening should not be there | Alumni office → Overview → **Take down**. It goes in the log |
+| Sessions stopped reaching someone's calendar | Their calendar card says so and offers **Reconnect**. Usual after a password change |
 | An alum's link does not work | Alumni app → Records → find them → copy a fresh link. If someone else has taken their place, the record says so |
 | A wrong list was imported | Alumni app → Import → open it → **Undo**. People who have joined since keep their accounts |
 | A mailing says it is paused | It gives the reason: today's or this month's limit, or email not set up. It carries on by itself |
@@ -426,6 +485,10 @@ npm run build:alumni && npm run test:e2e:alumni
 ```
 
 ```bash
+npm run test:e2e:both     # both apps at once; build both first
+```
+
+```bash
 npm run test:import -- http://localhost:3001   # 50,000 rows, on a freshly seeded database
 ```
 
@@ -434,7 +497,8 @@ npm run load-test                    # against a running build; fails over budge
 ```
 
 GitHub Actions on every push: **verify** (audit, typecheck, lint, all tests, a migration
-rehearsal), **e2e** for each app (migrations, build, Playwright on desktop and phone), and
+rehearsal), **e2e** for each app (migrations, build, Playwright on desktop and phone),
+**e2e-both** (both apps on one database, with a stand-in calendar), and
 **image** (builds and starts the Docker image of each app). Plus CodeQL, an
 hourly reminders job, and Dependabot.
 
@@ -444,8 +508,7 @@ each time; against a long-running local server, restart it between runs or the
 
 ## 10. Known limits and what is not built
 
-- **The alumni app** has no events, mentoring, memberships, chapter leads, fundraising or
-  notifications yet. Its name, "Alumni Network", is a placeholder.
+- **The alumni app** has no events, memberships, chapter leads or fundraising yet. Its name, "Alumni Network", is a placeholder.
 - **Alumni limits on the pilot plan:** 5,000 members, 100,000 records, 20,000 bulk emails a
   month. Raise them per college on `/platform`.
 - **The directory can be copied slowly.** A member can read about 2,900 people in ten
@@ -463,7 +526,12 @@ each time; against a long-running local server, restart it between runs or the
 - **Push on iPhone** needs the app added to the Home Screen first; that is Apple's rule.
 - **SAML and SCIM.** SSO is Google and Microsoft (OIDC). A SAML-only institute needs an
   OIDC bridge; accounts are created at first sign-in, not pushed from a directory.
-- **Meeting links.** Seniors paste a standing room link; no Meet/Zoom API integration.
+- **Meeting links** are made only in a connected Google or Microsoft calendar. Everyone else pastes
+  a standing room link.
+- **Calendars go one way.** We put sessions in, and check for busy times when someone books.
+  Deleting or moving an entry in Google or Outlook does not cancel or move the session.
+- **CVs are not scanned for viruses.** Only the type and size are checked.
+- **Openings go up unchecked.** The alumni office can take one down afterwards.
 - **Uploads** are capped at 4 MB (serverless body limit); bigger files are shared as
   links.
 - **Rate limits** are per server instance unless the Upstash keys are set.
@@ -501,7 +569,7 @@ account.
 | MongoDB Atlas | Database, backups | Connection string in `MONGODB_URI` |
 | Resend | Email | `RESEND_API_KEY`, verified domain |
 | Sentry | Error tracking | DSNs, auth token |
-| Google Cloud / Microsoft Entra | SSO apps (optional) | OAuth client ids and secrets |
+| Google Cloud / Microsoft Entra | SSO and calendars (optional) | OAuth client ids and secrets |
 | Google AI Studio | Gemini (optional) | `GOOGLE_GENERATIVE_AI_API_KEY` |
 | Cloudinary, Pusher, Upstash, PostHog | Uploads, realtime, shared rate limits, analytics (optional) | Their keys |
 

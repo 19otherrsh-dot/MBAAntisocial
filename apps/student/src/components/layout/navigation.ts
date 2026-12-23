@@ -24,6 +24,8 @@ import {
   LayoutGrid,
   Settings,
   Globe,
+  HeartHandshake,
+  UsersRound,
   Map as MapIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -42,6 +44,8 @@ export interface NavItem {
   adminOnly?: boolean;
   /** Only rendered for the people who run the platform. */
   operatorOnly?: boolean;
+  /** Only rendered for someone who can ask their college's alumni for help. */
+  askerOnly?: boolean;
   /** Shows the unread-messages dot. */
   showsUnreadMessages?: boolean;
 }
@@ -81,7 +85,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/intel', label: 'Interview Intel', icon: BookOpen, hint: 'What panels asked your campus' },
       { href: '/offer-intel', label: 'Offer Intel', icon: TrendingUp, hint: 'Anonymous pay benchmarks' },
       { href: '/black-book', label: 'Black Book', icon: BookUser, hint: 'Your private contact list' },
-      { href: '/jobs', label: 'Opportunities', icon: Briefcase, hint: 'Clubs, TAs, live projects, referrals' },
+      { href: '/jobs', label: 'Opportunities', icon: Briefcase, hint: 'Clubs, TAs, live projects' },
+      { href: '/referrals', label: 'Referrals', icon: HeartHandshake, askerOnly: true, hint: 'Jobs alumni can put you forward for' },
     ],
   },
   {
@@ -89,6 +94,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Prep',
     items: [
       { href: '/sessions', label: 'Mock Prep', icon: CalendarClock, hint: 'Book a senior for a mock' },
+      { href: '/mentors', label: 'Alumni Mentors', icon: UsersRound, askerOnly: true, hint: 'Fifteen minutes, or a few months' },
       { href: '/ai-interview', label: 'AI Interview', icon: Bot, hint: 'Warm up against your campus’s questions' },
       { href: '/resume-roast', label: 'Resume Roast', icon: FileText, hint: 'A line-by-line teardown' },
       { href: '/tasks', label: 'Tasks', icon: ListChecks, hint: 'Deadlines and daily habits' },
@@ -158,13 +164,14 @@ export function sectionForPath(pathname: string): SectionKey | null {
 /** Whether a nav item is visible to this viewer. */
 export function canSee(
   item: NavItem,
-  viewer: { canModerate: boolean; isStaff: boolean; isAdmin?: boolean; isOperator?: boolean }
+  viewer: { canModerate: boolean; isStaff: boolean; isAdmin?: boolean; isOperator?: boolean; canAsk?: boolean }
 ): boolean {
   return (
     (!item.moderatorOnly || viewer.canModerate) &&
     (!item.staffOnly || viewer.isStaff) &&
     (!item.adminOnly || Boolean(viewer.isAdmin)) &&
-    (!item.operatorOnly || Boolean(viewer.isOperator))
+    (!item.operatorOnly || Boolean(viewer.isOperator)) &&
+    (!item.askerOnly || Boolean(viewer.canAsk))
   );
 }
 

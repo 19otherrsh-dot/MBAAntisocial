@@ -68,8 +68,10 @@ export const MIN_REPORTABLE_COHORT = 5;
 
 // ───────────────────────── Mock sessions (§6.1) ─────────────────────────
 
-export const SESSION_TYPES = ['mock_interview', 'mock_gd', 'resume_review', 'general_qa'] as const;
+export const SESSION_TYPES = ['mock_interview', 'mock_gd', 'resume_review', 'general_qa', 'career_chat', 'check_in'] as const;
 export type SessionType = (typeof SESSION_TYPES)[number];
+/** The ones a senior publishes one slot at a time. The rest are booked out of someone's office hours. */
+export const PUBLISHED_SESSION_TYPES = ['mock_interview', 'mock_gd', 'resume_review', 'general_qa'] as const satisfies readonly SessionType[];
 
 export const SESSION_TYPE_META: Record<
   SessionType,
@@ -102,6 +104,20 @@ export const SESSION_TYPE_META: Record<
     blurb: 'Open conversation — electives, roles, summers, whatever you need.',
     tone: 'amber',
     defaultMinutes: 20,
+  },
+  career_chat: {
+    label: 'Quick chat',
+    short: 'Chat',
+    blurb: 'Fifteen minutes with someone who does the job you want.',
+    tone: 'teal',
+    defaultMinutes: 15,
+  },
+  check_in: {
+    label: 'Programme check-in',
+    short: 'In',
+    blurb: 'A longer talk with your mentor about how it is going.',
+    tone: 'blue',
+    defaultMinutes: 30,
   },
 };
 
@@ -152,6 +168,24 @@ export const MENTEE_RUBRIC: readonly RubricCriterion[] = [
   { key: 'candour', label: 'Candour', help: 'Told you the real problem instead of being polite.' },
   { key: 'preparedness', label: 'Preparedness', help: 'Showed up on time and had read your material.' },
 ];
+
+/** A chat is not a performance, so nobody is marked on how well they spoke. */
+const CHAT_HOST_RUBRIC: readonly RubricCriterion[] = [
+  { key: 'preparedness', label: 'Came prepared', help: 'Had questions, and had done the reading they could do alone.' },
+  { key: 'courtesy', label: 'Easy to help', help: 'On time, listened, and did not ask for more than they booked.' },
+];
+const CHAT_GUEST_RUBRIC: readonly RubricCriterion[] = [
+  { key: 'usefulness', label: 'Usefulness', help: 'Left you with something you can actually act on.' },
+  { key: 'candour', label: 'Candour', help: 'Told you how it really is.' },
+];
+
+export type SessionSide = 'mentor' | 'mentee';
+/** What each side is asked about the other, by kind of session. */
+export function rubricFor(type: SessionType, author: SessionSide): readonly RubricCriterion[] {
+  const chat = type === 'career_chat' || type === 'check_in';
+  if (author === 'mentor') return chat ? CHAT_HOST_RUBRIC : MENTOR_RUBRIC;
+  return chat ? CHAT_GUEST_RUBRIC : MENTEE_RUBRIC;
+}
 
 export const RATING_MIN = 1;
 export const RATING_MAX = 5;
@@ -590,6 +624,8 @@ export const NOTIFICATION_KINDS = [
   'company_visit',
   'intel_requested',
   'question_upvoted',
+  'programme',
+  'referral',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

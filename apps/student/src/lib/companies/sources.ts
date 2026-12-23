@@ -14,6 +14,9 @@ import InterviewQuestion from '@campus/core/models/InterviewQuestion';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Job from '@campus/core/models/Job';
 import Offer from '@campus/core/models/Offer';
+import { ReferralOpening } from '@campus/core/models/Referral';
+import { instituteFor } from '@campus/core/institutes/directory';
+import { mayAsk } from '@campus/core/mentoring/find';
 import User, { averageRating } from '@campus/core/models/User';
 
 /**
@@ -128,7 +131,12 @@ const mentors = source(async ({ actor, key, now }) => {
 
 /** Live posts and competitions that name this company. */
 const opportunities = source(async ({ actor, key, now }) => {
-  const [jobs, comps] = await Promise.all([
+  // Referrals only for those who may ask for one, where there are alumni to ask.
+  const asks = mayAsk(actor.role) && (await instituteFor(actor.campus)).apps.alumni;
+  const [referrals, jobs, comps] = await Promise.all([
+    asks
+      ? ReferralOpening.find({ campus: actor.campus, companyKey: key, closedAt: { $exists: false }, closesAt: { $gt: now } }).sort({ createdAt: -1 }).select('title closesAt').limit(10).lean()
+      : [],
     Job.find({
       campus: actor.campus,
       isActive: true,
@@ -150,6 +158,7 @@ const opportunities = source(async ({ actor, key, now }) => {
       .lean(),
   ]);
   return [
+    ...referrals.map((opening) => ({ _id: String(opening._id), title: `Referral: ${opening.title}`, kind: 'opportunity' as const, closesAt: opening.closesAt, href: '/referrals' })),
     ...jobs
       .filter((job) => companyKeyOf(job.org) === key)
       .map((job) => ({ _id: String(job._id), title: job.title, kind: 'opportunity' as const, closesAt: job.closesAt ?? null, href: '/jobs' })),

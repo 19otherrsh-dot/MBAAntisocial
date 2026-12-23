@@ -14,6 +14,8 @@ export const PUSH_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKin
   'slot_rescheduled',
   'session_reminder',
   'feedback_received',
+  'programme',
+  'referral',
   'task_due_soon',
   'comp_deadline',
   'round_upcoming',
@@ -59,7 +61,8 @@ export class WebPushChannel implements NotificationChannel {
   ) {}
 
   accepts({ notification }: Delivery): boolean {
-    return this.sender !== null && PUSH_KINDS.has(notification.kind);
+    // Only the student app can receive these.
+    return this.sender !== null && (notification.app ?? 'student') === 'student' && PUSH_KINDS.has(notification.kind);
   }
 
   async send({ notification, recipient }: Delivery): Promise<void> {

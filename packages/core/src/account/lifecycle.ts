@@ -20,6 +20,9 @@ import CaseComp from '../models/CaseComp';
 import AiUsage from '../models/AiUsage';
 import PushSubscription from '../models/PushSubscription';
 import { ALUMNI_DATA } from '../alumni/personal-data';
+import { CALENDAR_DATA } from '../calendars/personal-data';
+import { MENTORING_DATA } from '../mentoring/personal-data';
+import { REFERRAL_DATA } from '../referrals/personal-data';
 import type { EraseOptions, PersonalData } from './personal-data';
 
 /**
@@ -28,7 +31,7 @@ import type { EraseOptions, PersonalData } from './personal-data';
  */
 
 /** Areas that look after their own part. Add a new one here. */
-const AREAS: readonly PersonalData[] = [ALUMNI_DATA];
+const AREAS: readonly PersonalData[] = [ALUMNI_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA];
 
 /** Everything stored about one person, as plain JSON. Secrets are excluded. */
 export async function exportAccount(userId: string) {
@@ -115,12 +118,7 @@ export async function deleteAccount(userId: string, options: EraseOptions = {}):
   const email = user?.emailVerifiedAt ? user.email : '';
   for (const area of AREAS) await area.erase({ id, email }, options);
 
-  // Sessions: open slots go, and live bookings are released for the other side.
-  const now = new Date();
-  await InterviewSlot.updateMany(
-    { bookedBy: id, status: 'booked', startAt: { $gt: now } },
-    { $set: { status: 'available' }, $unset: { bookedBy: 1, bookedAt: 1 } }
-  );
+  // Upcoming sessions have been cancelled by now, and the other person told.
   await InterviewSlot.deleteMany({ $or: [{ mentor: id }, { bookedBy: id }] });
 
   await Promise.all([

@@ -16,7 +16,7 @@ export interface Recipient {
 }
 
 export interface Delivery {
-  notification: Pick<INotification, 'kind' | 'title' | 'body' | 'href'> & { _id: unknown };
+  notification: Pick<INotification, 'kind' | 'title' | 'body' | 'href' | 'app'> & { _id: unknown };
   recipient: Recipient;
   /** A calendar event to offer alongside, where the channel can carry one. */
   calendar?: CalendarEvent;

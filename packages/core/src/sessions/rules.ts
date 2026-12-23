@@ -1,8 +1,8 @@
-import InterviewSlot from '@campus/core/models/InterviewSlot';
-import User from '@campus/core/models/User';
-import { startOfWeek, DAY_MS } from '@campus/core/time';
-import { ApiError } from '@campus/core/api/errors';
-import { CANCELLATION_NOTICE_HOURS, MAX_ACTIVE_BOOKINGS_PER_MENTEE } from '@campus/core/constants';
+import InterviewSlot from '../models/InterviewSlot';
+import User from '../models/User';
+import { startOfWeek, DAY_MS } from '../time';
+import { ApiError } from '../api/errors';
+import { CANCELLATION_NOTICE_HOURS, MAX_ACTIVE_BOOKINGS_PER_MENTEE } from '../constants';
 
 const HOUR_MS = 3_600_000;
 
@@ -38,7 +38,7 @@ export async function assertNoMentorConflict(
 
   const conflict = await InterviewSlot.findOne(query).select('startAt endAt').lean();
   if (conflict) {
-    throw ApiError.conflict('That overlaps a slot you have already published.');
+    throw ApiError.conflict('That overlaps another session of yours.');
   }
 }
 
@@ -53,6 +53,8 @@ export async function assertBookingCapacity(menteeId: string): Promise<void> {
   const active = await InterviewSlot.countDocuments({
     bookedBy: menteeId,
     status: 'booked',
+    // Meetings inside a programme were agreed to already.
+    sessionType: { $ne: 'check_in' },
     startAt: { $gte: new Date() },
   });
 
@@ -90,30 +92,5 @@ export async function assertMentorCapacity(mentorId: string, slotStart: Date): P
     throw ApiError.conflict(
       'This mentor is fully booked that week. Pick a slot in another week, or try someone else.'
     );
-  }
-}
-
-/**
- * Generates the video link for a booked session.
- *
- * §6.1 calls for auto-generated Meet/Zoom/Teams links via calendar APIs. Those
- * need per-institute OAuth that is not wired up yet, so this returns the
- * mentor's standing room link when they have set one and otherwise signals that
- * a link is still needed — rather than silently booking a session nobody can join.
- */
-export function resolveMeetingLink(mentorLink: string): { link: string; needsLink: boolean } {
-  const trimmed = mentorLink.trim();
-  if (!trimmed) return { link: '', needsLink: true };
-  return { link: trimmed, needsLink: false };
-}
-
-/** Whether `url` is a plausible https meeting link. */
-export function isValidMeetingLink(url: string): boolean {
-  if (!url) return true; // Optional field.
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:';
-  } catch {
-    return false;
   }
 }

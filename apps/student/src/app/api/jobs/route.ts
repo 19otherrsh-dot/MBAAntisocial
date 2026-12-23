@@ -2,6 +2,7 @@ import { seenFrom } from '@campus/core/membership/access';
 import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createJobSchema, jobQuerySchema, objectId } from '@/lib/validation';
+import { instituteFor } from '@campus/core/institutes/directory';
 import Job from '@campus/core/models/Job';
 import type { QueryFilter } from 'mongoose';
 import type { IJob } from '@campus/core/models/Job';
@@ -65,6 +66,10 @@ export const POST = route({ body: createJobSchema, rateLimit: 'post' }, async ({
         ? 'Your campus has not confirmed you as an alum yet. You can post referrals once an admin does.'
         : 'Only alumni can post a referral offer.'
     );
+  }
+
+  if (body.kind === 'alumni_referral' && (await instituteFor(actor.campus)).apps.alumni) {
+    throw ApiError.conflict('Referrals have a board of their own now. Post it in the alumni app, under Help.');
   }
 
   const job = await Job.create({

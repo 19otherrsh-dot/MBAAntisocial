@@ -1,3 +1,4 @@
+import { helpGivenBy } from '@campus/core/reputation/help';
 import { Types } from 'mongoose';
 import { z } from 'zod';
 import { containing, criteriaSchema, profilesWhere } from '@campus/core/alumni/criteria';
@@ -102,10 +103,11 @@ export async function personPage(member: Member, id: string) {
   const profile = await AlumniProfile.findOne({ campus, user: id, ...(isMe ? {} : { listed: true }) }).lean<IAlumniProfile>();
   const hidden = !profile || (!isMe && (await outOfSight(campus)).some((user) => String(user) === id));
   if (hidden) throw ApiError.notFound('There is no one here by that link, or they have left the directory.');
-  const [[person], chapters] = await Promise.all([
+  const [[person], chapters, help] = await Promise.all([
     present(member, [profile]),
     Chapter.find({ campus, _id: { $in: profile.chapters }, archivedAt: { $exists: false } }).select('name').lean(),
+    helpGivenBy(campus, [id]),
   ]);
-  return { ...person, isMe, listed: profile.listed, chapters: chapters.map(({ _id, name }) => ({ id: String(_id), name })) };
+  return { ...person, isMe, help: help.get(id)!, listed: profile.listed, chapters: chapters.map(({ _id, name }) => ({ id: String(_id), name })) };
 }
 export type PersonPage = Awaited<ReturnType<typeof personPage>>;

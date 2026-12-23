@@ -5,6 +5,7 @@ import { ArrowLeft, UserX } from 'lucide-react';
 import { HELP_TOPICS } from '@campus/core/alumni/topics';
 import Button from '@campus/ui/Button';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
+import HelpBadge from '@campus/ui/help/HelpBadge';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { PersonPage } from '@/lib/people/directory';
 import styles from '@/app/(app)/app.module.css';
@@ -43,6 +44,7 @@ export default function PersonView({ id }: { id: string }) {
             <span>{[person.programme, `class of ${person.gradYear}`].filter(Boolean).join(', ')}</span>
           </div>
         </div>
+        <HelpBadge help={person.help} words />
         {person.about && <p className={styles.postText}>{person.about}</p>}
         {shown.length > 0 && <dl className={styles.facts}>{shown.map(([label, value]) => [<dt key={`${label}-t`}>{label}</dt>, <dd key={`${label}-d`}>{value}</dd>])}</dl>}
         <Tags title="Happy to help with" items={(person.helpWith ?? []).map((topic) => HELP_TOPICS[topic])} tone="teal" />

@@ -1,3 +1,4 @@
+import { helpFigures } from '@campus/core/reputation/figures';
 import { z } from 'zod';
 import { criteriaSchema, containing, recordsWhere } from '@campus/core/alumni/criteria';
 import { keysOf } from '@campus/core/alumni/identity';
@@ -127,13 +128,15 @@ export async function emailLink(by: Actor, id: string): Promise<{ delivered: boo
 export async function overview(campus: string) {
   const institute = await instituteFor(campus);
   const count = (state: keyof typeof STATES) => AlumniRecord.countDocuments({ campus, ...STATES[state] });
-  const [records, joined, invited, noEmail, wrongPerson, askedToDelete, members, listed, waiting, reported] = await Promise.all([
+  const [records, joined, invited, noEmail, wrongPerson, askedToDelete, members, listed, waiting, reported, help] = await Promise.all([
     AlumniRecord.countDocuments({ campus }), count('joined'), count('invited'), count('no_email'), count('wrong_person'), count('asked_to_delete'),
     AlumniProfile.countDocuments({ campus }), AlumniProfile.countDocuments({ campus, listed: true }),
     JoinRequest.countDocuments({ campus, status: 'waiting' }), AlumniPost.countDocuments({ campus, 'reports.0': { $exists: true } }),
+    helpFigures(campus),
   ]);
   return {
     counts: { records, joined, invited, noEmail, wrongPerson, askedToDelete, members, listed, waiting, reported },
+    help,
     usage: await usageOf(institute),
     joinOpen: institute.alumniOffice.joinOpen, replyTo: institute.alumniOffice.replyTo, slug: institute.slug, college: institute.name,
     emailReady: env.emailConfigured,

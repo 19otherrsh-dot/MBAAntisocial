@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export const objectId = z.string().regex(/^[0-9a-f]{24}$/i, 'That does not look like a valid id.');
+export const httpsLink = z.string().trim().url('Enter a full link including https://').max(500).refine((value) => value.startsWith('https://'), 'Links must use https.');
+
 /** Request bodies for the sign-in routes every app has. */
 export const newPassword = z
   .string()

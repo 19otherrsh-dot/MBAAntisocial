@@ -52,25 +52,29 @@ export function formatDate(input: Date | string, opts?: Intl.DateTimeFormatOptio
   });
 }
 
-export function formatTime(input: Date | string): string {
+export function formatTime(input: Date | string, timeZone = TIME_ZONE): string {
   return new Date(input).toLocaleTimeString(LOCALE, {
-    timeZone: TIME_ZONE,
+    timeZone,
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   });
 }
 
-/** "Tue, 12 Mar · 4:30 PM". */
-export function formatDateTime(input: Date | string): string {
+/** "Tue, 12 Mar · 4:30 PM", with the zone named when it is not the campus’s: "… · 7:00 AM EDT". */
+export function formatDateTime(input: Date | string, timeZone = TIME_ZONE): string {
   const date = new Date(input);
   const day = date.toLocaleDateString(LOCALE, {
-    timeZone: TIME_ZONE,
+    timeZone,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
   });
-  return `${day} · ${formatTime(date)}`;
+  const zone =
+    timeZone && timeZone !== TIME_ZONE
+      ? new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' }).formatToParts(date).find((part) => part.type === 'timeZoneName')?.value
+      : undefined;
+  return `${day} · ${formatTime(date, timeZone)}${zone ? ` ${zone}` : ''}`;
 }
 
 /** "4:30 PM – 5:15 PM". */

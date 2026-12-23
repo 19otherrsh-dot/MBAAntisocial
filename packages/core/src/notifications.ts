@@ -2,6 +2,8 @@ import type { Types } from 'mongoose';
 import Notification from './models/Notification';
 import { isLockedOut } from './membership/access';
 import User from './models/User';
+import { CURRENT_APP } from './apps';
+import type { AppId } from './models/Institute';
 import type { NotificationKind } from './constants';
 import type { CalendarEvent } from './calendar';
 import { CHANNELS, type Delivery } from './notify/channels';
@@ -21,6 +23,8 @@ export interface NotifyInput {
   kind: NotificationKind;
   title: string;
   body?: string;
+  /** Which app `href` is a page of. This one, unless said otherwise. */
+  app?: AppId;
   href?: string;
   entityType?: string;
   entity?: string | Types.ObjectId;
@@ -66,6 +70,7 @@ export async function notify(input: NotifyInput): Promise<void> {
     kind: input.kind,
     title: input.title,
     body: input.body ?? '',
+    app: input.app ?? CURRENT_APP,
     href: input.href ?? '/home',
     entityType: input.entityType,
     entity: input.entity,
@@ -106,6 +111,9 @@ export async function notifyMany(inputs: NotifyInput[]): Promise<void> {
   }
 }
 
+/** Only what this app can open. Records from before there were two apps are the student app's. */
+export const inThisApp = () => ({ app: CURRENT_APP === 'student' ? { $in: ['student' as const, null] } : CURRENT_APP });
+
 export async function unreadCount(userId: string): Promise<number> {
-  return Notification.countDocuments({ user: userId, readAt: { $exists: false } });
+  return Notification.countDocuments({ user: userId, readAt: { $exists: false }, ...inThisApp() });
 }

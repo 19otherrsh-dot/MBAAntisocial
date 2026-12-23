@@ -1,5 +1,6 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 import { NOTIFICATION_KINDS, type NotificationKind } from '../constants';
+import { APP_IDS, type AppId } from './Institute';
 
 /**
  * One central notification record for every module (§7).
@@ -15,6 +16,8 @@ export interface INotification {
 
   title: string;
   body: string;
+  /** The app it belongs to. Records from before there were two have none, and are the student app's. */
+  app?: AppId;
   /** In-app destination for the notification's primary action. */
   href: string;
 
@@ -37,6 +40,7 @@ const NotificationSchema = new Schema<INotification, NotificationModel>(
 
     title: { type: String, required: true, maxlength: 160 },
     body: { type: String, default: '', maxlength: 500 },
+    app: { type: String, enum: APP_IDS },
     href: { type: String, default: '/home', maxlength: 500 },
 
     entityType: { type: String, maxlength: 40 },

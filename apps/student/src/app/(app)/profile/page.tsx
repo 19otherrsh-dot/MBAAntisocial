@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { leave } from '@/lib/client/leave';
 import { Award, ShieldCheck, Star, Lock } from 'lucide-react';
 import PushSettings from '@/components/push/PushSettings';
+import CalendarCard from '@campus/ui/help/CalendarCard';
+import HelpBadge from '@campus/ui/help/HelpBadge';
 import SecuritySettings from '@campus/ui/security/SecuritySettings';
 import YourData from '@campus/ui/security/YourData';
 import Button from '@campus/ui/Button';
@@ -16,7 +18,7 @@ import { useMe, type Me } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import {
   BADGES,
-  SESSION_TYPES,
+  PUBLISHED_SESSION_TYPES,
   SESSION_TYPE_META,
   MAX_ACTIVE_BOOKINGS_PER_MENTEE,
   type SessionType,
@@ -105,6 +107,7 @@ function ProfileEditor({ me }: { me: Me }) {
             {me.canMentor && ' · Can host sessions'}
           </p>
           {me.bio && <p className={styles.profileBio}>{me.bio}</p>}
+          <div style={{ marginTop: 'var(--s-2)' }}><HelpBadge help={me.help} words /></div>
           {me.specializations.length > 0 && (
             <div className="row gap-2 wrap" style={{ marginTop: 'var(--s-3)' }}>
               {me.specializations.map((tag) => (
@@ -207,7 +210,7 @@ function ProfileEditor({ me }: { me: Me }) {
               What you are willing to run
             </span>
             <div className={styles.checkGrid} style={{ marginTop: 'var(--s-2)' }}>
-              {SESSION_TYPES.map((type) => {
+              {PUBLISHED_SESSION_TYPES.map((type) => {
                 const selected = draft.mentorProfile?.offers?.includes(type) ?? false;
                 return (
                   <button
@@ -275,6 +278,8 @@ function ProfileEditor({ me }: { me: Me }) {
           </div>
         </section>
       )}
+
+      <Suspense><CalendarCard /></Suspense>
 
       {/* ───── Visibility ───── */}
       <section className={styles.settingsGroup}>

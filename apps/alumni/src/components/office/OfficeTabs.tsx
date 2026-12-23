@@ -1,9 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { cn } from '@campus/core/utils';
-import styles from '@/app/(app)/app.module.css';
+import Tabs from '../Tabs';
 
 const TABS = [
   ['/office', 'Overview'],
@@ -17,12 +14,5 @@ const TABS = [
 ] as const;
 
 export default function OfficeTabs() {
-  const pathname = usePathname();
-  return (
-    <nav className={styles.tabs} aria-label="Alumni office">
-      {TABS.map(([href, label]) => (
-        <Link key={href} href={href} className={cn(styles.tab, pathname === href && styles.tabHere)} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>
-      ))}
-    </nav>
-  );
+  return <Tabs label="Alumni office" tabs={TABS} />;
 }

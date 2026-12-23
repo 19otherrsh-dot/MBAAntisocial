@@ -22,6 +22,8 @@ export default function PrivacyPage() {
         <li>What you post, upload, and book, plus the feedback you write and receive.</li>
         <li>Your points, karma, streak, and badges.</li>
         <li>How many times you used the AI features each month. Never what you typed there.</li>
+        <li>What you ask alumni for: notes, goals, check-ins, referral requests, and up to three CVs you upload for them.</li>
+        <li>If you connect a calendar: permission to see when you are busy and to add your sessions. Never what is in it.</li>
         <li>If you turn on notifications for a device: an address your browser gives us to reach it.</li>
       </ul>
 
@@ -37,7 +39,12 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Only the two of you.</strong> Session feedback and the note you write when booking
-          are visible to the two people in that session and nobody else.
+          are visible to the two people in that session and nobody else. The same goes for a mentoring
+          programme.
+        </li>
+        <li>
+          <strong>The alum you ask.</strong> For a referral, the alum who posted the job sees your name,
+          batch, note, and the CV you chose, until that request is over. Other alumni do not see it.
         </li>
         <li>
           <strong>Nobody, unless you say so.</strong> Leaderboard placement is off until you turn it
@@ -60,6 +67,10 @@ export default function PrivacyPage() {
         <li><strong>Database hosting</strong> — stores your account and activity.</li>
         <li><strong>Cloudinary</strong> — stores files you upload as resources or profile pictures.</li>
         <li><strong>Resend</strong> — sends account emails (confirmation, password reset, digest).</li>
+        <li>
+          <strong>Google Calendar or Microsoft Outlook</strong>, only if you connect one — receives your
+          sessions: the time, the kind of session, and the other person’s name.
+        </li>
         <li><strong>Pusher</strong> — delivers messages and notifications in real time.</li>
         <li>
           <strong>Google Gemini</strong> — generates AI interview replies and resume feedback from

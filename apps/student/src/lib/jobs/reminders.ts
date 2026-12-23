@@ -4,6 +4,8 @@ import CaseComp from '@campus/core/models/CaseComp';
 import Application from '@campus/core/models/Application';
 import CompanyVisit from '@campus/core/models/CompanyVisit';
 import ReminderLog from '@campus/core/models/ReminderLog';
+import { placeFor } from '@campus/core/sessions/service';
+import { HELP_RULES } from './help-reminders';
 import { notify, type NotifyInput } from '@campus/core/notifications';
 import { SESSION_TYPE_META, ROUND_TYPE_META, VISIT_KIND_META } from '@campus/core/constants';
 import { companyHref } from '@campus/core/company';
@@ -64,7 +66,7 @@ const sessionRule = (label: '24h' | '1h', from: number, to: number): ReminderRul
             kind: 'session_reminder',
             title: `Your ${kind} with ${mentee.name} is ${when}`,
             body: slot.meetingLink ? `Join: ${slot.meetingLink}` : 'Add a meeting link so they can join.',
-            href: '/sessions?view=hosting',
+            ...placeFor(slot, 'mentor'),
             entityType: 'slot',
             entity: String(slot._id),
           },
@@ -76,7 +78,7 @@ const sessionRule = (label: '24h' | '1h', from: number, to: number): ReminderRul
             kind: 'session_reminder',
             title: `Your ${kind} with ${mentor.name} is ${when}`,
             body: `Bring what you want feedback on.${link}`,
-            href: '/sessions?view=bookings',
+            ...placeFor(slot, 'mentee'),
             entityType: 'slot',
             entity: String(slot._id),
           },
@@ -209,6 +211,7 @@ export const REMINDER_RULES: readonly ReminderRule[] = [
   compRule,
   roundRule,
   visitRule,
+  ...HELP_RULES,
 ];
 
 /** Records the key; false when it was already sent (the unique index refuses it). */

@@ -7,6 +7,7 @@ import {
   type SessionType,
   type SlotStatus,
 } from '../constants';
+import { SESSION_ORIGINS, type SessionOrigin } from '../sessions/origins';
 
 /**
  * A rubric response. Scores are stored as a map so the criteria in
@@ -34,6 +35,14 @@ export interface IInterviewSlot {
   endAt: Date;
 
   sessionType: SessionType;
+  /** How it came about, which decides what a cancellation means. See `sessions/origins`. */
+  origin: SessionOrigin;
+  /** The mentoring programme it belongs to, if any. */
+  programme?: Types.ObjectId;
+  /** Quarter hours of the host's time it occupies while booked, so no two bookings can share one. */
+  holds?: Date[];
+  /** The month, `YYYY-MM`, whose allowance it was taken from. */
+  countedIn?: string;
   /** Optional prep context the mentor wants before the call. */
   notes: string;
   meetingLink: string;
@@ -85,6 +94,10 @@ const InterviewSlotSchema = new Schema<IInterviewSlot, InterviewSlotModel>(
     endAt: { type: Date, required: true },
 
     sessionType: { type: String, enum: SESSION_TYPES, required: true },
+    origin: { type: String, enum: SESSION_ORIGINS, default: 'published' },
+    programme: { type: Schema.Types.ObjectId, ref: 'MentoringProgramme' },
+    holds: { type: [Date], default: undefined },
+    countedIn: { type: String, maxlength: 7 },
     notes: { type: String, default: '', maxlength: 500 },
     meetingLink: { type: String, default: '', maxlength: 500 },
 
@@ -127,6 +140,10 @@ InterviewSlotSchema.index({ campus: 1, status: 1, startAt: 1 });
 InterviewSlotSchema.index({ mentor: 1, startAt: 1 });
 // "My bookings".
 InterviewSlotSchema.index({ bookedBy: 1, startAt: -1 });
+
+// Two people picking the same time from someone's office hours: the database lets one through.
+InterviewSlotSchema.index({ mentor: 1, holds: 1 }, { unique: true, partialFilterExpression: { holds: { $exists: true } } });
+InterviewSlotSchema.index({ programme: 1, startAt: -1 }, { sparse: true });
 
 const InterviewSlot =
   (mongoose.models.InterviewSlot as InterviewSlotModel) ||

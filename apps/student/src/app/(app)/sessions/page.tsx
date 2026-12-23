@@ -9,13 +9,12 @@ import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { Banner, EmptyState, Segmented, Chip } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
-import { useConfirm } from '@campus/ui/useConfirm';
 import { useApiQuery, useAction } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
-import SlotCard, { type Slot } from './SlotCard';
-import FeedbackDialog from './FeedbackDialog';
+import SessionList, { type Slot } from '@campus/ui/sessions/SessionList';
 import {
+  PUBLISHED_SESSION_TYPES,
   SESSION_TYPES,
   SESSION_TYPE_META,
   CANCELLATION_NOTICE_HOURS,
@@ -45,7 +44,6 @@ function SessionsView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
-  const { confirm, dialog: confirmDialog } = useConfirm();
   const { me } = useMe();
 
   const viewParam = searchParams.get('view');
@@ -59,8 +57,6 @@ function SessionsView() {
   });
   const [publishOpen, setPublishOpen] = useState(false);
   const [bookingSlot, setBookingSlot] = useState<Slot | null>(null);
-  const [feedbackSlot, setFeedbackSlot] = useState<Slot | null>(null);
-  const [rescheduleSlot, setRescheduleSlot] = useState<Slot | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const query = useMemo(
@@ -92,13 +88,6 @@ function SessionsView() {
     },
     [refetch, toast]
   );
-
-  const feedback = useAction(async (slotId: string, scores: Record<string, number>, comments: string) => {
-    await api.post(`/api/sessions/${slotId}/feedback`, { scores, comments });
-    toast.success('Feedback sent', 'It is on their profile now.');
-    setFeedbackSlot(null);
-    refetch();
-  });
 
   const activeBookings = view === 'bookings' ? slots.filter((s) => s.status === 'booked').length : 0;
 
@@ -195,79 +184,7 @@ function SessionsView() {
           }
         />
       ) : (
-        <div className={styles.cardList}>
-          {slots.map((slot) => (
-            <SlotCard
-              key={slot._id}
-              slot={slot}
-              view={view}
-              busy={busyId === slot._id}
-              onBook={setBookingSlot}
-              onReschedule={setRescheduleSlot}
-              onFeedback={setFeedbackSlot}
-              onCancel={async (target) => {
-                const hours = (new Date(target.startAt).getTime() - Date.now()) / 3_600_000;
-                const late = hours < CANCELLATION_NOTICE_HOURS && hours > 0;
-
-                const confirmed = await confirm({
-                  title: 'Cancel this session?',
-                  body:
-                    target.viewerRole === 'mentor'
-                      ? 'The slot is withdrawn and whoever booked it is notified.'
-                      : 'The slot goes back into the pool for someone else.',
-                  warning: late
-                    ? `This is inside the ${CANCELLATION_NOTICE_HOURS}-hour notice window, so it is recorded as a late cancellation.`
-                    : undefined,
-                  confirmLabel: 'Cancel session',
-                  cancelLabel: 'Keep it',
-                  destructive: true,
-                });
-                if (!confirmed) return;
-
-                await act(target._id, { action: 'cancel', reason: '' }, 'Session cancelled');
-              }}
-              onComplete={async (target, noShow) => {
-                if (noShow) {
-                  const confirmed = await confirm({
-                    title: 'Record a no-show?',
-                    body: 'This appears on their profile. Use it when someone simply did not turn up.',
-                    confirmLabel: 'Record no-show',
-                    destructive: true,
-                  });
-                  if (!confirmed) return;
-                }
-                await act(
-                  target._id,
-                  { action: 'complete', noShow },
-                  noShow ? 'Recorded as a no-show' : 'Session closed out'
-                );
-              }}
-              onWithdraw={async (target) => {
-                const confirmed = await confirm({
-                  title: 'Withdraw this slot?',
-                  body: 'Nobody has booked it, so it just disappears from the list.',
-                  confirmLabel: 'Withdraw',
-                  destructive: true,
-                });
-                if (!confirmed) return;
-
-                setBusyId(target._id);
-                try {
-                  await api.delete(`/api/sessions/${target._id}`);
-                  toast.success('Slot withdrawn');
-                  refetch();
-                } catch (caught) {
-                  toast.error(
-                    'Could not withdraw',
-                    caught instanceof Error ? caught.message : undefined
-                  );
-                } finally {
-                  setBusyId(null);
-                }
-              }}
-            />
-          ))}
-        </div>
+        <SessionList slots={slots} view={view} onChanged={refetch} onBook={setBookingSlot} messageHref={(person) => `/messages?peer=${person._id}`} />
       )}
 
       <PublishDialog
@@ -291,27 +208,6 @@ function SessionsView() {
         busy={busyId !== null}
       />
 
-      <RescheduleDialog
-        slot={rescheduleSlot}
-        onClose={() => setRescheduleSlot(null)}
-        onConfirm={async (slot, startAt, endAt) => {
-          await act(slot._id, { action: 'reschedule', startAt, endAt }, 'Session moved');
-          setRescheduleSlot(null);
-        }}
-        busy={busyId !== null}
-      />
-
-      <FeedbackDialog
-        slot={feedbackSlot}
-        onClose={() => setFeedbackSlot(null)}
-        onSubmit={async (slotId, scores, comments) => {
-          await feedback.run(slotId, scores, comments);
-        }}
-        pending={feedback.pending}
-        error={feedback.error}
-      />
-
-      {confirmDialog}
     </>
   );
 }
@@ -350,7 +246,7 @@ function PublishDialog({
     const start = new Date(startAt);
     const end = new Date(start.getTime() + Number(minutes) * 60_000);
 
-    await api.post('/api/sessions', {
+    const { clashes } = await api.post<{ clashes: boolean }>('/api/sessions', {
       sessionType,
       startAt: start.toISOString(),
       endAt: end.toISOString(),
@@ -358,13 +254,13 @@ function PublishDialog({
       meetingLink,
     });
 
-    toast.success('Slot published', 'Juniors on your campus can book it now.');
+    toast.success('Slot published', clashes ? 'Heads up: something in your calendar overlaps it.' : 'Juniors on your campus can book it now.');
     setNotes('');
     onDone();
   });
 
   const offers = me?.mentorProfile.offers ?? [];
-  const allowedTypes = offers.length > 0 ? offers : [...SESSION_TYPES];
+  const allowedTypes = offers.length > 0 ? offers : [...PUBLISHED_SESSION_TYPES];
 
   if (!open) return null;
 
@@ -510,75 +406,6 @@ function BookDialog({
         Cancelling within {CANCELLATION_NOTICE_HOURS} hours is recorded as a late cancellation. Not a
         punishment — just so hosts can see who reliably turns up.
       </Banner>
-    </Dialog>
-  );
-}
-
-/* ───────────────────────── Reschedule ───────────────────────── */
-
-function RescheduleDialog({
-  slot,
-  onClose,
-  onConfirm,
-  busy,
-}: {
-  slot: Slot | null;
-  onClose: () => void;
-  onConfirm: (slot: Slot, startAt: string, endAt: string) => Promise<void>;
-  busy: boolean;
-}) {
-  const [startAt, setStartAt] = useState('');
-
-  const durationMs = slot
-    ? new Date(slot.endAt).getTime() - new Date(slot.startAt).getTime()
-    : 0;
-
-  if (!slot) return null;
-
-  const value = startAt || toDateTimeLocalValue(new Date(slot.startAt));
-
-  return (
-    <Dialog
-      open
-      onClose={() => {
-        setStartAt('');
-        onClose();
-      }}
-      title="Move this session"
-      description={
-        slot.bookedBy
-          ? `${slot.bookedBy.name} will be notified of the new time.`
-          : 'Nobody has booked this yet, so nobody needs telling.'
-      }
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
-            Keep it
-          </Button>
-          <Button
-            onClick={async () => {
-              const start = new Date(value);
-              const end = new Date(start.getTime() + durationMs);
-              await onConfirm(slot, start.toISOString(), end.toISOString());
-              setStartAt('');
-            }}
-            loading={busy}
-          >
-            Move session
-          </Button>
-        </>
-      }
-    >
-      <p className="muted" style={{ fontSize: 'var(--t-sm)' }}>
-        Currently {formatDateTime(slot.startAt)}. Length stays the same.
-      </p>
-
-      <Input
-        label="New start time"
-        type="datetime-local"
-        value={value}
-        onChange={(event) => setStartAt(event.target.value)}
-      />
     </Dialog>
   );
 }

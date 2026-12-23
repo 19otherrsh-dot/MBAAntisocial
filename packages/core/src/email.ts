@@ -2,6 +2,7 @@ import { Resend } from 'resend';
 import { APPS, CURRENT_APP } from './apps';
 import { HEX_COLOUR, shadesOf } from './branding/palette';
 import { env } from './env';
+import type { AppId } from './models/Institute';
 
 /**
  * Transactional email.
@@ -12,6 +13,8 @@ import { env } from './env';
  * flows can be exercised on a laptop with no email account.
  */
 export interface OutgoingEmail {
+  /** The app it is about, when that is not the one sending it. */
+  app?: AppId;
   to: string;
   subject: string;
   /** Plain text. A blank line starts a new paragraph. */
@@ -61,7 +64,7 @@ export function renderEmail(message: OutgoingEmail): { html: string; text: strin
   const html = `<!doctype html>
 <html><body style="margin:0;padding:32px 16px;background:#f6f5f1;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1b19">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e4e1d8;border-radius:14px;padding:28px">
-    <p style="margin:0 0 20px;font-weight:700;font-size:16px">${escapeHtml(from?.name ?? APPS[CURRENT_APP].name)}</p>
+    <p style="margin:0 0 20px;font-weight:700;font-size:16px">${escapeHtml(from?.name ?? APPS[message.app ?? CURRENT_APP].name)}</p>
     ${paragraphs.map((part, index) => `<p style="margin:0 0 ${index === paragraphs.length - 1 ? 24 : 14}px;font-size:15px;line-height:1.55">${escapeHtml(part).replace(/\n/g, '<br>')}</p>`).join('\n    ')}
     ${sectionHtml}${action ? `<p style="margin:0 0 24px"><a href="${escapeHtml(action.url)}" style="display:inline-block;background:${colour};color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:9px">${escapeHtml(action.label)}</a></p>
     ` : ''}<p style="margin:0;font-size:13px;line-height:1.5;color:#6f6c64">${escapeHtml(message.footnote)}</p>${footerLink ? `

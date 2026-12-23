@@ -104,6 +104,15 @@ const envSchema = z.object({
     .regex(/^(mailto:|https:\/\/)/, 'VAPID_SUBJECT must start with mailto: or https://')
     .optional(),
 
+  /**
+   * Calendars people may connect: `google`, `microsoft`, or both, separated by
+   * a comma. Each uses the same keys as signing in with it, and needs its
+   * calendar permissions set up first; see HANDOFF.
+   */
+  CALENDAR_SYNC: z.string().default(''),
+  /** For tests: a stand-in for Google and Microsoft. On this machine only, so it can never point tokens elsewhere. */
+  CALENDAR_STAND_IN: z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/).optional(),
+
   /** Product analytics (PostHog project API key). Optional; off without it. */
   POSTHOG_KEY: z.string().min(1).optional(),
   POSTHOG_HOST: z.string().url().default('https://eu.i.posthog.com'),
@@ -167,6 +176,7 @@ export const env = {
     .map((d) => d.trim().toLowerCase())
     .filter(Boolean),
   campusDomains,
+  calendarSync: raw.CALENDAR_SYNC.split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean),
   isStaging: raw.APP_ENV === 'staging',
   stagingEmailAllow: raw.STAGING_EMAIL_ALLOW.split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean),
   emailConfigured: Boolean(raw.RESEND_API_KEY),

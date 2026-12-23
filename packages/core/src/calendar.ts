@@ -22,7 +22,7 @@ function stamp(date: Date): string {
 
 /** Escapes text per RFC 5545: backslash, semicolon, comma, newline. */
 function text(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
 const encoder = new TextEncoder();

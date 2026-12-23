@@ -1,0 +1,130 @@
+/* ───────────────────────── Session cards ───────────────────────── */
+
+.card {
+  display: flex;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.card:hover { border-color: var(--line-strong); }
+
+/* Left rail: the date, as a tear-off calendar block. */
+.when {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 62px;
+  padding: var(--s-2);
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.month {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.day {
+  font-size: var(--t-xl);
+  font-weight: 680;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-size: var(--t-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+
+.top { display: flex; align-items: flex-start; gap: var(--s-2); flex-wrap: wrap; }
+
+.person { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.name { font-weight: 580; font-size: var(--t-base); }
+.role { font-size: var(--t-xs); color: var(--text-muted); }
+
+.note {
+  font-size: var(--t-sm);
+  color: var(--text-secondary);
+  line-height: 1.55;
+  padding: var(--s-2) var(--s-3);
+  background: var(--bg-sunken);
+  border-radius: var(--r-sm);
+  border-left: 2px solid var(--line-strong);
+}
+
+.actions {
+  display: flex;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--s-1);
+}
+
+.facts {
+  display: flex;
+  gap: var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.fact { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Rubric form */
+.rubric { display: flex; flex-direction: column; gap: var(--s-4); }
+
+.criterion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.criterionName { font-size: var(--t-base); font-weight: 550; }
+.criterionHelp { font-size: var(--t-xs); color: var(--text-muted); margin-top: 1px; max-width: 44ch; }
+
+.feedback {
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.scores { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+
+.score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: var(--t-xs);
+  color: var(--text-secondary);
+}
+
+.scoreValue {
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.comment { font-size: var(--t-sm); line-height: 1.6; }
+
+.list { display: flex; flex-direction: column; gap: var(--s-3); }
+.join { color: var(--accent-text); font-weight: 550; }
+.missing { color: var(--amber-text); }

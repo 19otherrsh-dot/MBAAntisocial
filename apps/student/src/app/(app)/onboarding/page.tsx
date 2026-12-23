@@ -9,7 +9,7 @@ import { Banner, Chip } from '@campus/ui/Display';
 import { useAction } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
-import { SESSION_TYPES, SESSION_TYPE_META, getBatchOptions, type SessionType } from '@campus/core/constants';
+import { PUBLISHED_SESSION_TYPES, SESSION_TYPE_META, getBatchOptions, type SessionType } from '@campus/core/constants';
 import { cn } from '@campus/core/utils';
 import styles from '../app.module.css';
 
@@ -38,7 +38,7 @@ export default function OnboardingPage() {
   const [bio, setBio] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [wantsToHost, setWantsToHost] = useState(false);
-  const [offers, setOffers] = useState<SessionType[]>([...SESSION_TYPES]);
+  const [offers, setOffers] = useState<SessionType[]>([...PUBLISHED_SESSION_TYPES]);
   const [optIn, setOptIn] = useState(false);
   // Pre-filled from the account; confirmed here because single sign-on cannot
   // know them, and they decide whether someone can host mocks.
@@ -188,7 +188,7 @@ export default function OnboardingPage() {
                 What you are up for
               </span>
               <div className={styles.checkGrid} style={{ marginTop: 'var(--s-2)' }}>
-                {SESSION_TYPES.map((type) => {
+                {PUBLISHED_SESSION_TYPES.map((type) => {
                   const selected = offers.includes(type);
                   return (
                     <button

@@ -1,6 +1,6 @@
 {
   "name": "mba-antisocial",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "engines": {
     "node": ">=20.9.0"
@@ -32,6 +32,7 @@
     "db:migrate:create": "migrate-mongo create -f migrate-mongo-config.cjs",
     "test:e2e": "npm run test:e2e -w @campus/student",
     "test:e2e:alumni": "npm run test:e2e -w @campus/alumni",
+    "test:e2e:both": "playwright test -c e2e/playwright.config.ts",
     "test:import": "tsx scripts/import-test.ts",
     "load-test": "tsx scripts/load-test.ts"
   },

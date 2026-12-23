@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { acceptAlum } from '@campus/core/alumni/accept';
 import { choose } from '@campus/core/alumni/consent';
+import { companyKeyOf } from '@campus/core/company';
 import { keysOf } from '@campus/core/alumni/identity';
 import type { HelpTopic } from '@campus/core/alumni/topics';
 import type { Level } from '@campus/core/alumni/visibility';
@@ -14,6 +15,9 @@ import Campaign, { MailDelivery, MailSuppression, Segment } from '@campus/core/m
 import Chapter from '@campus/core/models/Chapter';
 import Institute from '@campus/core/models/Institute';
 import JoinRequest from '@campus/core/models/JoinRequest';
+import MentorOffer, { MentorMonth, type IMentorOffer } from '@campus/core/models/MentorOffer';
+import MentoringProgramme from '@campus/core/models/MentoringProgramme';
+import { CvFile, ReferralOpening, ReferralRequest } from '@campus/core/models/Referral';
 import User from '@campus/core/models/User';
 
 /**
@@ -72,6 +76,7 @@ export async function clearAlumni(): Promise<void> {
   await Promise.all([
     AlumniRecord.deleteMany(campus), AlumniProfile.deleteMany(campus), AlumniPost.deleteMany(campus), AlumniImport.deleteMany(campus), AlumniImportRow.deleteMany(campus),
     Chapter.deleteMany(campus), JoinRequest.deleteMany(campus), Campaign.deleteMany(campus), MailDelivery.deleteMany(campus), MailSuppression.deleteMany(campus), Segment.deleteMany(campus),
+    MentorOffer.deleteMany(campus), MentorMonth.deleteMany(campus), MentoringProgramme.deleteMany(campus), ReferralOpening.deleteMany(campus), ReferralRequest.deleteMany(campus), CvFile.deleteMany(campus),
   ]);
 }
 
@@ -86,7 +91,7 @@ export async function seedAlumni(password: string): Promise<void> {
 
   const people = [];
   for (const person of MEMBERS) people.push(await member(HERE, person, password));
-  await member(THERE, { ...MEMBERS[0], name: 'Leela Thomas', email: 'leela@example.com', city: 'Chennai', about: '' }, password);
+  const leela = await member(THERE, { ...MEMBERS[0], name: 'Leela Thomas', email: 'leela@example.com', city: 'Chennai', about: '' }, password);
 
   await AlumniRecord.insertMany(NOT_JOINED.map(([name, email, gradYear, rollNumber]) => {
     const fields = { name, email, gradYear, rollNumber, programme: 'MBA' };
@@ -111,7 +116,45 @@ export async function seedAlumni(password: string): Promise<void> {
     campus: HERE, name: 'Vivek Sood', email: 'vivek@example.com', gradYear: 2015, programme: 'MBA', rollNumber: '', note: 'Section B, ran the quiz club with Farhan.', emailConfirmedAt: new Date(),
   });
 
+  await seedHelp({ nandini, farhan, leela: leela._id });
+
   // Accepting people writes to the log as it would for real; a demo starts without that noise.
   await AuditLog.collection.deleteMany({ campus: { $in: [HERE, THERE] }, action: 'alumni.joined' satisfies AuditAction, actor: { $in: people.map((person) => new Types.ObjectId(String(person._id))) } });
   console.log(`Created ${people.length} alumni, ${NOT_JOINED.length} people to invite, 2 chapters and an alumni office at each of 2 colleges.`);
+}
+
+/** Two mentors, an opening and a programme already under way, so neither app starts empty. */
+async function seedHelp({ nandini, farhan, leela }: Record<'nandini' | 'farhan' | 'leela', Types.ObjectId>): Promise<void> {
+  const offer = (fields: Partial<IMentorOffer>) => ({ campus: HERE, active: true, timeZone: 'Asia/Kolkata', companyKeys: (fields.companies ?? []).map(companyKeyOf), ...fields });
+  await MentorOffer.create([
+    offer({
+      user: nandini, formats: ['chat', 'programme'], headline: 'Head of Pricing at Asian Paints', about: 'Pricing, brand roles, and moving between functions without starting again.',
+      tracks: ['marketing'], companies: ['Asian Paints'], city: 'Mumbai', hours: [{ day: 2, from: 1140, to: 1260 }, { day: 6, from: 600, to: 720 }], monthlyLimit: 6, meetingLink: 'https://meet.example.com/nandini',
+    }),
+    offer({
+      user: farhan, formats: ['chat'], headline: 'Director, Product at Razorpay', about: 'Breaking into product from anywhere. Bring one product you would change and why.',
+      tracks: ['product'], companies: ['Razorpay'], city: 'Bengaluru', hours: [{ day: 4, from: 1200, to: 1290 }], monthlyLimit: 4,
+    }),
+    offer({ campus: THERE, user: leela, formats: ['chat'], headline: 'Head of Pricing in Chennai', city: 'Chennai', hours: [{ day: 3, from: 1140, to: 1200 }], monthlyLimit: 4 }),
+  ], { ordered: true });
+  const closesAt = new Date(Date.now() + 21 * DAY);
+  await ReferralOpening.create([
+    {
+      campus: HERE, author: farhan, title: 'Associate Product Manager', company: 'Razorpay', companyKey: companyKeyOf('Razorpay'), track: 'product', location: 'Bengaluru', closesAt, limit: 10,
+      description: 'Two seats on the payments team. We look for people who have shipped something, however small, and can say what they would do differently.',
+    },
+    {
+      campus: THERE, author: leela, title: 'Pricing Analyst', company: 'Chennai Paints', companyKey: companyKeyOf('Chennai Paints'), track: 'marketing', location: 'Chennai', closesAt, limit: 5,
+      description: 'Good with numbers, and better at explaining them.',
+    },
+  ], { ordered: true });
+  const student = await User.findOne({ email: 'devansh@iima.ac.in', campus: HERE }).select('_id').lean();
+  if (!student) return;
+  const startedAt = new Date(Date.now() - 20 * DAY);
+  await MentoringProgramme.create({
+    campus: HERE, mentor: nandini, student: student._id, status: 'active', live: true, months: 3, startedAt, dueAt: new Date(startedAt.getTime() + 91 * DAY), createdAt: new Date(startedAt.getTime() - 2 * DAY),
+    message: 'I am moving from engineering to product marketing and nobody around me has done it. You have made that sort of jump twice.',
+    goals: [{ text: 'Choose between product and brand by January', doneAt: new Date(Date.now() - 6 * DAY) }, { text: 'Three practice pitches with feedback' }],
+    checkIns: [{ note: 'Spoke to two people in brand roles. I like the customer part and not much else, so product it is.', at: new Date(Date.now() - 6 * DAY), reply: 'Good, that is a real answer. Send me your first pitch by Friday.', repliedAt: new Date(Date.now() - 5 * DAY) }],
+  });
 }

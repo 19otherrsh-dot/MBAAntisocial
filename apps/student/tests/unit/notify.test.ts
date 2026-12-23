@@ -14,7 +14,7 @@ test('calendar invites escape text, fold long lines, and keep a stable uid', () 
   });
   assert.match(ics, /UID:slot-abc@mbaantisocial/);
   assert.match(ics, /SEQUENCE:2/);
-  assert.match(ics, /SUMMARY:Mock Interview with Priya\\, IIM\; Ahmedabad/);
+  assert.match(ics, /SUMMARY:Mock Interview with Priya\\, IIM\\; Ahmedabad/);
   assert.match(ics, /DTSTART:20260310T133000Z/);
   // Every physical line fits in 75 octets.
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);

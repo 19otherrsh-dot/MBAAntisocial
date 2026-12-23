@@ -12,6 +12,8 @@ import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
 import { useApiQuery, useAction, useDebounced } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
+import HelpBadge from '@campus/ui/help/HelpBadge';
+import type { HelpGiven } from '@campus/core/reputation/levels';
 import { api } from '@campus/ui/client/api';
 import {
   ROUND_TYPES,
@@ -55,6 +57,7 @@ interface Question {
   isOwn: boolean;
   dated: boolean;
   contributor: Contributor | null;
+  help?: HelpGiven;
   createdAt: string;
 }
 
@@ -353,6 +356,7 @@ function QuestionCard({
                 {question.contributor.name}
                 {question.contributor.batch ? ` · ${question.contributor.batch}` : ''}
               </span>
+              {question.help && !question.anonymous && <HelpBadge help={question.help} />}
             </>
           ) : (
             <span>Logged anonymously</span>

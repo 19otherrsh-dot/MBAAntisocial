@@ -33,7 +33,8 @@ test('an admin sets up two-step verification, changes a role, and the change app
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Alum confirmed')).toBeVisible();
   await expect(page.getByText('Nobody matches')).toBeVisible();
-  expect(await postReferral()).toBe(201);
+  // Past that check now, and told where referrals live at a college with an alumni app.
+  expect(await postReferral()).toBe(409);
   await alum.dispose();
 
   await page.getByRole('tab', { name: 'AI usage' }).click();
