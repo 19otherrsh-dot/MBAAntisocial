@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
-import { request, type FullConfig } from '@playwright/test';
+import type { FullConfig } from '@playwright/test';
+import { saveSessions } from '@campus/core/testing/sessions';
 
 export const ACCOUNTS = {
   sneha: 'sneha@iima.ac.in',
@@ -22,28 +22,10 @@ export type AccountName = keyof typeof ACCOUNTS;
 const AUTH_DIR = `e2e/.auth/${process.env.E2E_PORT ?? 3000}`;
 export const authFile = (name: AccountName) => `${AUTH_DIR}/${name}.json`;
 
-/**
- * Rebuilds the demo campus, then signs each test account in once and saves the
- * session. Tests reuse those sessions instead of signing in through the form
- * every time — which would also, correctly, trip the sign-in rate limit.
- */
+/** Rebuilds the demo campus, then signs each test account in. */
 export default async function globalSetup(config: FullConfig) {
   execSync('npm run seed', { stdio: 'inherit', cwd: '../..' });
   execSync(`npm run platform:grant -- ${ACCOUNTS.devansh}`, { stdio: 'inherit', cwd: '../..' });
 
-  const baseURL = config.projects[0].use.baseURL!;
-  mkdirSync(AUTH_DIR, { recursive: true });
-
-  for (const [index, [name, email]] of (Object.entries(ACCOUNTS) as Array<[AccountName, string]>).entries()) {
-    // Each from its own (documentation-range) address, as different people would
-    // be, so setup does not use up the sign-in limit the tests themselves meet.
-    const context = await request.newContext({ baseURL, extraHTTPHeaders: { 'x-forwarded-for': `192.0.2.${index + 1}` } });
-    const { csrfToken } = await (await context.get('/api/auth/csrf')).json();
-    const response = await context.post('/api/auth/callback/credentials', {
-      form: { csrfToken, email, password: 'seedpassword123', json: 'true' },
-    });
-    if (!response.ok()) throw new Error(`Could not sign in ${email}: HTTP ${response.status()}`);
-    await context.storageState({ path: authFile(name) });
-    await context.dispose();
-  }
+  await saveSessions(ACCOUNTS, { baseURL: config.projects[0].use.baseURL!, password: 'seedpassword123', file: (name) => authFile(name as AccountName) });
 }

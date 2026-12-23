@@ -6,6 +6,7 @@ import AlumniProfile from '@campus/core/models/AlumniProfile';
 import AlumniRecord, { type IAlumniRecord } from '@campus/core/models/AlumniRecord';
 import User from '@campus/core/models/User';
 import { claimUrl } from '../joining/links';
+import { MAIL_KIND_COPY } from './kinds';
 
 /**
  * The kinds of email a college can send to many people. Each decides who may
@@ -50,8 +51,7 @@ const subscribed = (campus: string, criteria: Criteria, after: Types.ObjectId | 
 
 export const MAIL_KINDS = {
   invite: {
-    label: 'Invite people to join',
-    hint: 'Goes to people on your list who have not joined. Each gets a personal link.',
+    ...MAIL_KIND_COPY.invite,
     because: (college) => `You are getting this because ${college} has you on its list of alumni.`,
     count: (campus, criteria) => AlumniRecord.countDocuments(invitable(campus, criteria)),
     async page(campus, criteria, after, limit) {
@@ -63,8 +63,7 @@ export const MAIL_KINDS = {
     },
   },
   news: {
-    label: 'News for members',
-    hint: 'Goes to people who have joined and agreed to news by email.',
+    ...MAIL_KIND_COPY.news,
     because: (college) => `You are getting this because you asked for news from ${college}.`,
     count: (campus, criteria) => AlumniProfile.countDocuments(subscribed(campus, criteria)),
     async page(campus, criteria, after, limit) {

@@ -196,3 +196,35 @@ export function Switch({ checked, onChange, label, hint, disabled }: SwitchProps
     </label>
   );
 }
+
+interface CheckboxProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: React.ReactNode;
+  hint?: string;
+  error?: string;
+}
+
+/** A tick box, for agreeing to something. A `Switch` is for a setting. */
+export function Checkbox({ checked, onChange, label, hint, error }: CheckboxProps) {
+  const id = useId();
+  const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className={styles.checkRow}>
+      <input
+        id={id}
+        type="checkbox"
+        className={styles.checkInput}
+        checked={checked}
+        aria-describedby={described}
+        aria-invalid={error ? true : undefined}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <div>
+        <label className={styles.checkLabel} htmlFor={id}>{label}</label>
+        {hint && <p className={styles.hint} id={`${id}-hint`}>{hint}</p>}
+        {error && <p className={styles.error} role="alert" id={`${id}-error`}>{error}</p>}
+      </div>
+    </div>
+  );
+}

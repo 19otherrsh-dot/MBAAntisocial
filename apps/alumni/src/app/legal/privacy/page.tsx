@@ -1,0 +1,55 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Privacy' };
+
+export default function PrivacyPage() {
+  return (
+    <>
+      <h1>Privacy</h1>
+      <p className="muted">What is stored, who can see it, and how to change or remove it.</p>
+
+      <h2>Two different things are stored</h2>
+      <ul>
+        <li><strong>Your college’s list.</strong> Your college keeps a list of who graduated, and uploads it here. It can hold your name, batch, programme, roll number, email, phone, employer and city. The college decides what is in it and is responsible for it. Only its alumni office can see it here.</li>
+        <li><strong>Your profile.</strong> When you join, you get a profile of your own. It starts with what the college had, and from then on it is yours to change. Changing it does not change the college’s list.</li>
+      </ul>
+
+      <h2>Who can see your profile</h2>
+      <ul>
+        <li><strong>Nobody, unless you say so.</strong> You are only in the directory if you agree to be.</li>
+        <li><strong>Alumni and staff of your own college</strong> can then see your name, batch, programme, city, industry, skills and what you are happy to help with. Nothing is shown to another college.</li>
+        <li><strong>You choose, one by one,</strong> whether your email, phone and employer are seen by all alumni, only your batch, or nobody. What is hidden cannot be searched for either.</li>
+        <li><strong>Your posts</strong> are seen by the audience you choose: the college, your batch or a chapter. The alumni office can also read a post that someone reports.</li>
+      </ul>
+
+      <h2>If you are not on the list</h2>
+      <p>When you ask to join, your name, batch, programme and note are shown to members from your batch, who can say whether they know you. Your email and roll number are shown only to the alumni office.</p>
+
+      <h2>Email</h2>
+      <ul>
+        <li>Your college may invite you to join, if it has your address. Every invitation has a link to stop them, and one to say it has the wrong person.</li>
+        <li>News is sent only if you agreed to it, at most four a month.</li>
+        <li>We note which emails were sent to you and whether they bounced. We do not track whether you opened them.</li>
+        <li>Emails about your account, such as a password reset, are always sent.</li>
+      </ul>
+
+      <h2>Your rights</h2>
+      <ul>
+        <li><strong>See it.</strong> You, then Download my data, gives you a copy of everything stored about you.</li>
+        <li><strong>Change your mind.</strong> Every choice you made can be changed under You, and a record is kept of what you agreed to and when.</li>
+        <li><strong>Leave.</strong> You, then Delete account, removes your profile, posts and replies. You can also ask your college to delete its own record of you.</li>
+      </ul>
+
+      <h2>Services that handle data for us</h2>
+      <ul>
+        <li><strong>Database and web hosting</strong> store everything above.</li>
+        <li><strong>Resend</strong> sends emails, and tells us which addresses do not work.</li>
+        <li><strong>Google or Microsoft</strong>, only if you choose to sign in with them.</li>
+      </ul>
+      <p>There is no advertising, no tracking by other companies, and nothing about you is sold.</p>
+
+      <h2>Reaching a person</h2>
+      <p>Your college’s alumni office is responsible for its list and can answer questions about it.</p>
+    </>
+  );
+}

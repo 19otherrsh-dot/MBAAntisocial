@@ -16,7 +16,7 @@ import styles from './security.module.css';
  * on every request; this only turns a wall of 403s into one clear step:
  * set up two-step verification, or enter a code for this session.
  */
-export default function StepUpGate({ children }: { children: React.ReactNode }) {
+export default function StepUpGate({ children, setupHref = '/profile#security' }: { children: React.ReactNode; /** Where this app keeps its security settings. */ setupHref?: string }) {
   const { data, refetch } = useApiQuery<TwoFactorState>('/api/me/two-factor');
   const [code, setCode] = useState('');
   const verify = useAction(async () => {
@@ -40,7 +40,7 @@ export default function StepUpGate({ children }: { children: React.ReactNode }) 
           These tools change other people’s accounts, so they need a second step beyond your password.
           It takes a minute with an authenticator app.
         </p>
-        <Link href="/profile#security">
+        <Link href={setupHref}>
           <Button>Set it up</Button>
         </Link>
       </div>

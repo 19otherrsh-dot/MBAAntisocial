@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { leave } from '@/lib/client/leave';
-import { Award, ShieldCheck, Star, Lock, Download, Trash2 } from 'lucide-react';
-import Dialog from '@campus/ui/Dialog';
+import { Award, ShieldCheck, Star, Lock } from 'lucide-react';
 import PushSettings from '@/components/push/PushSettings';
 import SecuritySettings from '@campus/ui/security/SecuritySettings';
+import YourData from '@campus/ui/security/YourData';
 import Button from '@campus/ui/Button';
 import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, Stat } from '@campus/ui/Display';
@@ -410,84 +410,13 @@ function ProfileEditor({ me }: { me: Me }) {
       </section>
 
       <SecuritySettings leave={(to) => leave(to, { sessionAlive: false })} />
-      <AccountData />
+      <YourData
+        body="Download a copy of everything stored about you, or delete your account. Interview questions you logged stay in the campus bank without your name; everything else goes."
+        whatGoes="Your tasks, pipeline, messages, posts, and uploads are deleted."
+        onDeleted={() => leave('/?deleted=1', { sessionAlive: false })}
+      />
 
       {save.error && <div className={styles.errorBox}>{save.error}</div>}
     </>
-  );
-}
-
-/**
- * Data rights: download everything, or delete the account. Deletion asks for
- * the password and the word DELETE — it cannot be undone, and a borrowed
- * laptop should not be enough to do it.
- */
-function AccountData() {
-  const [confirming, setConfirming] = useState(false);
-  const [password, setPassword] = useState('');
-  const [word, setWord] = useState('');
-
-  const remove = useAction(async () => {
-    await api.delete('/api/me', undefined, { password, confirm: word });
-    await leave('/?deleted=1', { sessionAlive: false });
-  });
-
-  return (
-    <section className={styles.settingsGroup}>
-      <div>
-        <h3 className={styles.settingsTitle}>Your data</h3>
-        <p className={styles.settingsHint}>
-          Download a copy of everything stored about you, or delete your account. Interview
-          questions you logged stay in the campus bank without your name; everything else goes.
-        </p>
-      </div>
-      <div className="row gap-3 wrap">
-        <a href="/api/me/export" download>
-          <Button variant="secondary" icon={<Download size={16} />}>
-            Download my data
-          </Button>
-        </a>
-        <Button variant="dangerGhost" icon={<Trash2 size={16} />} onClick={() => setConfirming(true)}>
-          Delete account
-        </Button>
-      </div>
-
-      <Dialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        title="Delete your account?"
-        description="This cannot be undone. Your tasks, pipeline, messages, posts, and uploads are deleted."
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConfirming(false)} disabled={remove.pending}>
-              Keep my account
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => remove.run()}
-              loading={remove.pending}
-              disabled={!password || word !== 'DELETE'}
-            >
-              Delete forever
-            </Button>
-          </>
-        }
-      >
-        {remove.error && <Banner variant="danger">{remove.error}</Banner>}
-        <Input
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <Input
-          label='Type "DELETE" to confirm'
-          value={word}
-          onChange={(event) => setWord(event.target.value)}
-          autoComplete="off"
-        />
-      </Dialog>
-    </section>
   );
 }

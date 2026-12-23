@@ -21,10 +21,14 @@ export default function Landing() {
             <Button size="lg">Sign in</Button>
           </Link>
           <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>
-            New here? Your college sends you an invitation by email.
+            New here? Use the link or QR code your college shared, or the one it emailed you.
           </p>
         </section>
         <Points />
+        <footer className="row gap-4 dim" style={{ fontSize: 'var(--t-sm)' }}>
+          <Link href="/legal/privacy">Privacy</Link>
+          <Link href="/legal/terms">Terms</Link>
+        </footer>
       </main>
     </>
   );

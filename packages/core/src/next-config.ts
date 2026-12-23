@@ -54,7 +54,7 @@ function permissionsPolicy(allowed: AppConfig['allowFeatures'] = []): string {
   const features = (['camera', 'microphone', 'geolocation'] as const).map(
     (feature) => `${feature}=(${allowed.includes(feature) ? 'self' : ''})`
   );
-  return [...features, 'interest-cohort=()'].join(', ');
+  return features.join(', ');
 }
 
 export function defineAppConfig(app: AppConfig) {

@@ -4,7 +4,7 @@ import { APPS } from '@campus/core/apps';
 import { brandForHost } from '@campus/core/branding/resolve';
 import AuthFrame from '@campus/ui/auth/AuthFrame';
 import { Wordmark } from '@/components/Logo';
-import { UPCOMING } from '@/components/upcoming';
+import { POINTS } from '@/components/Points';
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const brand = await brandForHost((await headers()).get('host'));
@@ -14,7 +14,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
     </Link>
   );
   return (
-    <AuthFrame logo={logo} brand={brand} aside={{ title: 'You graduated. You did not leave.', points: UPCOMING }}>
+    <AuthFrame logo={logo} brand={brand} aside={{ title: 'You graduated. You did not leave.', points: POINTS }}>
       {children}
     </AuthFrame>
   );

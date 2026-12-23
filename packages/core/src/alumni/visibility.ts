@@ -63,7 +63,7 @@ export function readableWhere(viewer: Viewer, field: Guarded, userId: unknown = 
 
 /** A copy with everything the viewer may not read taken out. */
 export function redact<T extends Owner>(viewer: Viewer, profile: T): Omit<T, 'visibility'> {
-  const copy: Record<string, unknown> = { ...profile };
+  const copy = { ...profile } as Record<string, unknown>;
   // How private someone is, is itself private.
   delete copy.visibility;
   for (const field of GUARDED_FIELDS) {

@@ -636,3 +636,11 @@
 
 /* The browser's own file button, centred in the field. */
 .control[type='file'] { padding-block: 7px; font-size: var(--t-sm); }
+
+/* ───────────────────────── Checkbox ───────────────────────── */
+
+.checkRow { display: flex; align-items: flex-start; gap: var(--s-3); }
+.checkInput { width: 18px; height: 18px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--accent); cursor: pointer; }
+.checkInput:focus-visible { outline: none; box-shadow: var(--shadow-focus); border-radius: 4px; }
+.checkLabel { font-size: var(--t-base); line-height: 1.45; cursor: pointer; }
+.checkLabel a { color: var(--accent-text); text-decoration: underline; }

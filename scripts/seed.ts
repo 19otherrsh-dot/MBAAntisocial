@@ -13,7 +13,6 @@
 
 import './load-env';
 import mongoose from 'mongoose';
-import Institute from '@campus/core/models/Institute';
 import connectDB from '@campus/core/mongodb';
 import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
@@ -40,6 +39,7 @@ import AiUsage from '@campus/core/models/AiUsage';
 import AiQuotaCounter from '@campus/core/models/AiQuotaCounter';
 import { campusMonthly, monthKey } from '@campus/core/ai-usage/quotas';
 import Message from '@campus/core/models/Message';
+import { ALUMNI_EMAILS, clearAlumni, seedAlumni } from './seed-alumni';
 import { zonedParts, zonedTime, dayKey, startOfWeek } from '@campus/core/time';
 
 const CAMPUS = 'IIM Ahmedabad';
@@ -119,7 +119,7 @@ async function seed() {
   await connectDB();
   console.log(`Connected to ${mongoose.connection.name}`);
 
-  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL, ALUM_EMAIL);
+  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL, ALUM_EMAIL, ...ALUMNI_EMAILS);
 
   // Scoped to the seeded campus so a shared database is not destroyed.
   const existing = await User.find({ email: { $in: emails } }).select('_id').lean();
@@ -148,6 +148,7 @@ async function seed() {
       User.deleteMany({ _id: { $in: existingIds } }),
     ]);
   }
+  await clearAlumni();
   await CaseComp.deleteMany({ source: 'curated' });
   // Offers carry no author by design, so the only handle on seeded ones is the
   // campus. This is a development seed for a demo campus; never run it against
@@ -245,9 +246,6 @@ async function seed() {
     `Created ${seniors.length} seniors, ${juniors.length} juniors, and 1 staff account (${staff.email}).`
   );
 
-  // The alumni app, so there is something to see at `npm run dev:alumni`.
-  await Institute.updateOne({ key: CAMPUS }, { $set: { 'apps.alumni': true } });
-
   // An institute admin: manages people, roles, and the competition calendar.
   await User.create({
     name: 'Campus Admin',
@@ -287,6 +285,9 @@ async function seed() {
     honorCodeAcceptedAt: new Date(),
     onboardedAt: new Date(),
   });
+
+  // The alumni app, so there is something to see at `npm run dev:alumni`.
+  await seedAlumni(PASSWORD);
 
   // ── Slots: a mix of open, booked, and completed with real feedback ────────
   const slots = [];
@@ -1155,6 +1156,10 @@ async function seed() {
   console.log(`Senior (mentor):   ${SENIORS[2].email}`);
   console.log(`Junior (busiest):  ${JUNIORS[0].email}`);
   console.log(`Junior (has DMs):  ${JUNIORS[2].email}`);
+  console.log('\nAlumni app (npm run dev:alumni):');
+  console.log('Alumni office:     alumni@iima.ac.in   (list, approvals, email)');
+  console.log('Alum:              nandini@example.com (2015, sees Farhan’s batch post)');
+  console.log('Another college:   alumni@iimb.ac.in, leela@example.com');
   console.log('─────────────────────────────────────────\n');
 
   await mongoose.disconnect();
