@@ -56,9 +56,24 @@ export function renderEmail(message: OutgoingEmail): { html: string; text: strin
   return { html, text };
 }
 
+/**
+ * Whether an address may be written to. A staging copy holds real people's
+ * addresses, so there only the ones listed get anything. Pure.
+ */
+export function mayEmail(to: string, setting: { isStaging: boolean; stagingEmailAllow: readonly string[] }): boolean {
+  if (!setting.isStaging) return true;
+  const address = to.toLowerCase();
+  return setting.stagingEmailAllow.some((entry) => address === entry || address.endsWith(`@${entry.replace(/^@/, '')}`));
+}
+
 /** Sends one email. Returns false when it could not be delivered. */
 export async function sendEmail(message: OutgoingEmail): Promise<boolean> {
   const { html, text } = renderEmail(message);
+
+  if (!mayEmail(message.to, env)) {
+    console.info(`[email] staging: held back "${message.subject}"`);
+    return false;
+  }
 
   if (!env.RESEND_API_KEY) {
     if (!env.isProduction) {

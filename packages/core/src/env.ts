@@ -32,6 +32,15 @@ const envSchema = z.object({
   /** Public origin, used to build absolute meeting/callback URLs. */
   APP_URL: z.string().url().default('http://localhost:3000'),
 
+  /** Where each app lives, so one can link to another. APP_URL is this app's own. */
+  STUDENT_APP_URL: z.string().url().optional(),
+  ALUMNI_APP_URL: z.string().url().optional(),
+
+  /** `staging` marks a rehearsal copy: hidden from search engines, labelled on every page, and quiet by email. */
+  APP_ENV: z.enum(['production', 'staging']).default('production'),
+  /** On staging, the only addresses or domains email may go to, comma-separated. Empty means nobody. */
+  STAGING_EMAIL_ALLOW: z.string().default(''),
+
   /**
    * Comma-separated email domains allowed to register, e.g. "iima.ac.in,iimb.ac.in".
    * Empty means open registration — appropriate for the Open Edition, but a
@@ -154,6 +163,8 @@ export const env = {
     .map((d) => d.trim().toLowerCase())
     .filter(Boolean),
   campusDomains,
+  isStaging: raw.APP_ENV === 'staging',
+  stagingEmailAllow: raw.STAGING_EMAIL_ALLOW.split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean),
   emailConfigured: Boolean(raw.RESEND_API_KEY),
   requireEmailVerification:
     raw.REQUIRE_EMAIL_VERIFICATION !== undefined

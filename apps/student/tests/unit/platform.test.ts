@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandCss, contrast, shadesOf } from '@campus/core/branding/palette';
 import { defaultInstitute, matchDomain, withEnvDomains } from '@campus/core/institutes/directory';
+import { mayUse } from '@campus/core/apps';
+import { mayEmail } from '@campus/core/email';
 import { decideSignup, joinable } from '@campus/core/institutes/signup';
 import { limitsFor, PLANS } from '@campus/core/plans/registry';
 import { collegeFields } from '@campus/core/platform/schemas';
@@ -80,4 +82,23 @@ test('the college form refuses what would break the boundary', () => {
     { limits: { members: -1 } }, { limits: { price: 5 } },
   ];
   for (const change of bad) assert.equal(collegeFields.safeParse({ ...base, ...change }).success, false, JSON.stringify(change));
+});
+
+test('an app opens for the right people at an open college', () => {
+  const both = { status: 'active' as const, apps: { student: true, alumni: true } };
+  assert.equal(mayUse('alumni', both, { role: 'alumni' }), true);
+  assert.equal(mayUse('alumni', both, { role: 'student' }), false);
+  assert.equal(mayUse('student', both, { role: 'alumni' }), true);
+  assert.equal(mayUse('alumni', { ...both, apps: { student: true, alumni: false } }, { role: 'admin' }), false);
+  assert.equal(mayUse('student', { ...both, status: 'paused' }, { role: 'admin' }), false);
+});
+
+test('staging writes to nobody but the addresses it was given', () => {
+  const staging = { isStaging: true, stagingEmailAllow: ['me@example.com', 'team.example.org'] };
+  assert.equal(mayEmail('Me@Example.com', staging), true);
+  assert.equal(mayEmail('anyone@team.example.org', staging), true);
+  assert.equal(mayEmail('student@iima.ac.in', staging), false);
+  assert.equal(mayEmail('x@evilteam.example.org', staging), false);
+  assert.equal(mayEmail('student@iima.ac.in', { isStaging: true, stagingEmailAllow: [] }), false);
+  assert.equal(mayEmail('student@iima.ac.in', { isStaging: false, stagingEmailAllow: [] }), true);
 });

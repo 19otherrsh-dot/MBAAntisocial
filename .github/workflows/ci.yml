@@ -64,13 +64,20 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build
-        run: npm run build
+      # Both apps are built by the browser-test jobs below.
+      - name: Migrations apply, undo, and apply again without losing anything
+        run: npm run db:migrate && npm run seed && npm run db:rehearse
 
   e2e:
     # Runs alongside `verify`: a real browser against a production build,
-    # desktop and phone, over a freshly seeded database.
+    # desktop and phone, over a freshly seeded database. One job per app.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: student, port: 3000 }
+          - { app: alumni, port: 3100 }
     timeout-minutes: 25
 
     services:
@@ -87,7 +94,8 @@ jobs:
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017/mba-antisocial-e2e
       AUTH_SECRET: ci-only-secret-ci-only-secret-0123456789
-      AUTH_URL: http://localhost:3000
+      AUTH_URL: http://localhost:${{ matrix.port }}
+      APP_URL: http://localhost:${{ matrix.port }}
       NEXT_TELEMETRY_DISABLED: '1'
 
     steps:
@@ -108,16 +116,16 @@ jobs:
         run: npm run db:migrate && npm run db:indexes
 
       - name: Build
-        run: npm run build
+        run: npm run build -w @campus/${{ matrix.app }}
 
       - name: End-to-end tests
-        run: npm run test:e2e
+        run: npm run test:e2e -w @campus/${{ matrix.app }}
 
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.app }}
           path: |
             apps/*/playwright-report/
             apps/*/test-results/

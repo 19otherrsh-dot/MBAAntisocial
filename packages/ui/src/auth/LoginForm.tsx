@@ -42,6 +42,7 @@ const SSO_ERRORS: Record<string, string> = {
     'Single sign-on is only open to institute addresses on a participating campus. Use your institute account, or sign up with email.',
   sso_unverified: 'Your provider has not verified that email address. Verify it there, or sign up with email.',
   sso_suspended: 'This account is suspended. Contact your campus moderator.',
+  sso_invitation_only: 'There is no account for that address here yet. Ask your college for an invitation.',
   sso_college_full: 'Your college has reached its member limit. Ask its admin to get in touch with us.',
   sso_no_email: 'Your provider did not share an email address, so we could not sign you in.',
   AccessDenied: 'That sign-in was not allowed.',

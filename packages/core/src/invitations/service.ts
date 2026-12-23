@@ -5,8 +5,10 @@ import { ApiError } from '../api/errors';
 import { recordAudit } from '../audit';
 import { getBatchOptions, ROLE_META, STAFF_ROLES, type UserRole } from '../constants';
 import { sendEmail, sendVerificationEmail } from '../email';
+import { CURRENT_APP, mayUse } from '../apps';
 import { env } from '../env';
-import { instituteFor } from '../institutes/directory';
+import { instituteFor, type Institute } from '../institutes/directory';
+import type { AppId } from '../models/Institute';
 import { membershipAt } from '../membership/access';
 import { joinCollege } from '../membership/service';
 import { assertRoomForMember } from '../plans/usage';
@@ -18,6 +20,13 @@ export interface Inviter {
   id: string;
   name: string;
   role: string;
+}
+
+/** The app to send someone to: this one if they could use it, else another that is set up, else this one after all. */
+function inviteOrigin(institute: Institute, role: UserRole): string {
+  const urls: Record<AppId, string | undefined> = { student: env.STUDENT_APP_URL, alumni: env.ALUMNI_APP_URL, [CURRENT_APP]: env.APP_URL };
+  const apps = [CURRENT_APP, ...(Object.keys(urls) as AppId[])];
+  return urls[apps.find((app) => urls[app] && mayUse(app, institute, { role })) ?? CURRENT_APP]!;
 }
 
 /**
@@ -41,7 +50,7 @@ export async function invite(by: Inviter, input: { campus: string; email: string
   await Invitation.deleteMany({ email, campus: input.campus, acceptedAt: { $exists: false } });
   const invitation = await Invitation.create({ email, campus: input.campus, role: input.role, tokenHash, expiresAt, invitedBy: by.id });
 
-  const url = `${env.APP_URL}/invite?token=${encodeURIComponent(raw)}`;
+  const url = `${inviteOrigin(institute, input.role)}/invite?token=${encodeURIComponent(raw)}`;
   const delivered = await sendEmail({
     to: email,
     subject: `Join ${institute.name}`,

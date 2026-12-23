@@ -19,6 +19,7 @@ const load = async () => ({
   digest: await import('@/lib/jobs/digest'),
   directory: await import('@campus/core/institutes/directory'),
   access: await import('@campus/core/membership/access'),
+  handler: await import('@campus/core/api/handler'),
 });
 let lib: Awaited<ReturnType<typeof load>>;
 isolatedDatabase('platform', async () => { lib = await load(); });
@@ -98,6 +99,17 @@ it('a full college takes nobody else, and gives the invitation back', async () =
   const token = tokenOf((await lib.invitations.invite(operator, { campus: key, email: 'late@small.edu', role: 'student' })).url);
   await assert.rejects(lib.invitations.acceptAsNewcomer(token, { name: 'Too Late', password: 'a long password' }), /member limit/);
   assert.equal((await lib.invitations.previewInvitation(token)).email, 'late@small.edu');
+});
+
+it('someone whose colleges are not in this app can still join one, and do nothing else', async () => {
+  const { id, key } = await lib.colleges.createCollege(operator, college('Alumni Only Uni', { apps: { student: false, alumni: true } }));
+  const member = String((await person(key))._id);
+  const act = (anyCollege?: boolean) => lib.handler.resolveActor(member, Date.now(), 'sid', undefined, anyCollege);
+  await assert.rejects(act(), (error: { code: string }) => error.code === 'college_unavailable');
+  assert.equal((await act(true)).id, member);
+
+  await lib.colleges.updateCollege(operator, id, college('Alumni Only Uni'));
+  assert.equal((await act()).campus, key);
 });
 
 it('counted allowances hold under a burst and can be handed back', async () => {

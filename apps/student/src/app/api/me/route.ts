@@ -9,24 +9,8 @@ import { unreadCount } from '@campus/core/notifications';
 import User, { averageRating } from '@campus/core/models/User';
 import Message from '@campus/core/models/Message';
 import { analyticsEnabled, track } from '@campus/core/analytics/track';
-import { CURRENT_APP, mayUse } from '@campus/core/apps';
-import { defaultInstitute, institutes } from '@campus/core/institutes/directory';
-import { membershipsOf, type WithMemberships } from '@campus/core/membership/access';
+import { collegesOf } from '@campus/core/membership/colleges';
 import { changeMembership, type MembershipChange } from '@campus/core/membership/service';
-
-/** Every college the person can switch to, for the menu. */
-async function collegesOf(user: WithMemberships, actor: { membershipId?: string }) {
-  const known = new Map((await institutes.list()).map((institute) => [institute.key, institute]));
-  const collegeOf = (campus: string) => known.get(campus) ?? defaultInstitute(campus);
-  return membershipsOf(user)
-    .filter((membership) => !membership.suspendedAt && mayUse(CURRENT_APP, collegeOf(membership.campus), membership))
-    .map((membership) => ({
-      id: String(membership._id),
-      name: collegeOf(membership.campus).name,
-      role: membership.role,
-      active: String(membership._id) === actor.membershipId,
-    }));
-}
 
 /**
  * The live view of the signed-in user.

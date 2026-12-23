@@ -13,6 +13,7 @@
 
 import './load-env';
 import mongoose from 'mongoose';
+import Institute from '@campus/core/models/Institute';
 import connectDB from '@campus/core/mongodb';
 import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
@@ -243,6 +244,9 @@ async function seed() {
   console.log(
     `Created ${seniors.length} seniors, ${juniors.length} juniors, and 1 staff account (${staff.email}).`
   );
+
+  // The alumni app, so there is something to see at `npm run dev:alumni`.
+  await Institute.updateOne({ key: CAMPUS }, { $set: { 'apps.alumni': true } });
 
   // An institute admin: manages people, roles, and the competition calendar.
   await User.create({

@@ -41,7 +41,6 @@ export interface Actor {
 /** Which of their colleges the person is looking at. Only ever selects among their own. */
 export const ACTIVE_COLLEGE_COOKIE = 'active-college';
 
-
 export interface RouteContext<TBody, TQuery> {
   request: NextRequest;
   actor: Actor;
@@ -57,6 +56,11 @@ interface RouteOptions<TBody, TQuery> {
   query?: ZodType<TQuery>;
   /** Throttle bucket, keyed on the caller's user id. */
   rateLimit?: RateLimitName;
+  /**
+   * Works for anyone signed in, even with no college open in this app. For
+   * joining one: until then there is nothing else to be a member of.
+   */
+  anyCollege?: boolean;
   /** Restrict the route to roles able to host sessions. */
   requireMentor?: boolean;
   /** Restrict the route to moderators and admins. */
@@ -117,7 +121,8 @@ export function route<TBody = undefined, TQuery = undefined>(
         session.user.id,
         session.user.authAt,
         session.user.sid,
-        request.cookies.get(ACTIVE_COLLEGE_COOKIE)?.value
+        request.cookies.get(ACTIVE_COLLEGE_COOKIE)?.value,
+        options.anyCollege
       );
 
       if (options.requireMentor && !actor.canMentor) {
@@ -159,7 +164,8 @@ export async function resolveActor(
   userId: string,
   authAt: number | undefined,
   sid: string | undefined,
-  wantedMembership: string | undefined
+  wantedMembership: string | undefined,
+  anyCollege = false
 ): Promise<Actor> {
   const user = await User.findById(userId)
     .select('name email campus batch year role memberships platformRole suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt createdAt')
@@ -191,7 +197,7 @@ export async function resolveActor(
   // An operator must still be able to reach the page that resumes a college.
   const membership =
     activeMembership(user, wantedMembership, (entry) => mayUse(CURRENT_APP, collegeOf(entry.campus), entry)) ??
-    (isOperator ? anywhere : null);
+    (isOperator || anyCollege ? anywhere : null);
   const institute = collegeOf((membership ?? anywhere).campus);
   if (!membership) {
     throw new ApiError(403, 'college_unavailable', `${institute.name} is not open here right now. Contact your college's admin.`);
@@ -236,7 +242,7 @@ async function assertStepUp(actor: Actor): Promise<void> {
  * Throttling keys on client IP since there is no user yet.
  */
 export function publicRoute<TBody = undefined, TQuery = undefined>(
-  options: Omit<RouteOptions<TBody, TQuery>, 'requireMentor' | 'requireModerator' | 'requireStaff' | 'requireAdmin' | 'requireOperator'>,
+  options: Omit<RouteOptions<TBody, TQuery>, 'anyCollege' | 'requireMentor' | 'requireModerator' | 'requireStaff' | 'requireAdmin' | 'requireOperator'>,
   handler: (ctx: Omit<RouteContext<TBody, TQuery>, 'actor'>) => Promise<NextResponse | Response>
 ) {
   return async (request: NextRequest, routeArgs?: NextRouteArgs): Promise<Response> => {

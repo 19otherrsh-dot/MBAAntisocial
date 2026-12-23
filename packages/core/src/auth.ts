@@ -4,6 +4,7 @@ import { z } from 'zod';
 import connectDB from './mongodb';
 import User from './models/User';
 import { authConfig } from './auth.config';
+import { APPS, CURRENT_APP } from './apps';
 import { env } from './env';
 import { institutes } from './institutes/directory';
 import { assertRoomForMember } from './plans/usage';
@@ -78,6 +79,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         return true;
       }
+
+      // Being a student somewhere does not make someone an alum.
+      if (!APPS[CURRENT_APP].selfSignup) return '/login?error=sso_invitation_only';
 
       // First sign-in: provision. Year and batch are confirmed in onboarding.
       try {

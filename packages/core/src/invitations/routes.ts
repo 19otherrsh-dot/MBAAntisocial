@@ -35,7 +35,7 @@ export const openInvitationRoute = publicRoute({ body: z.object({ token }), rate
   ok(await previewInvitation(body.token))
 );
 
-export const acceptInvitation = route({ body: z.object({ token, ...standing }), rateLimit: 'write' }, async ({ actor, body }) =>
+export const acceptInvitation = route({ anyCollege: true, body: z.object({ token, ...standing }), rateLimit: 'write' }, async ({ actor, body }) =>
   ok(await acceptAsMember(body.token, actor.id, body))
 );
 
