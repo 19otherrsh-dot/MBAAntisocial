@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Compass, Plus } from 'lucide-react';
 import { pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
@@ -64,10 +65,10 @@ export default function Chapters() {
           <section key={chapter.id} className={styles.card} aria-label={chapter.name}>
             <div className={styles.cardHead}>
               <div>
-                <h2 className={styles.section}>{chapter.name}</h2>
+                <h2 className={styles.section}><Link href={`/chapters/${chapter.id}`}>{chapter.name}</Link></h2>
                 <p className={styles.hint}>{pluralise(chapter.members, 'member')}</p>
               </div>
-              <Chip outline>{KIND[chapter.kind]}</Chip>
+              <span className="row gap-2">{chapter.leading && <Chip tone="teal">You lead this</Chip>}<Chip outline>{KIND[chapter.kind]}</Chip></span>
             </div>
             {chapter.about && <p className={styles.hint}>{chapter.about}</p>}
             <div className="row gap-2 wrap" style={{ marginTop: 'auto' }}>

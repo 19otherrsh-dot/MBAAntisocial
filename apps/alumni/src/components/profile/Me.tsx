@@ -19,6 +19,7 @@ import type { OwnProfile } from '@/lib/people/profile';
 import styles from '@/app/(app)/app.module.css';
 import LeaveOrExport from '../LeaveOrExport';
 import SignOutButton from '../SignOut';
+import Emails from './Emails';
 
 export default function Me() {
   const viewer = useViewer();
@@ -40,6 +41,7 @@ export default function Me() {
         {viewer.isAlum && !data && !error && <div className="skeleton" style={{ height: 420 }} />}
         {data && <Details profile={data} />}
         {data && <Privacy profile={data} onChanged={refetch} />}
+        <Emails />
         <SecuritySettings leave={leave} />
         <LeaveOrExport onDeleted={() => leave('/')} />
       </div>

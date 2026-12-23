@@ -1,0 +1,17 @@
+/* Always black on white: this is a document, and ends up on paper. */
+.sheet { max-width: 760px; margin: var(--s-6) auto; padding: var(--s-7) var(--s-6); background: #fff; color: #17161c; border-radius: var(--r-lg); font-size: var(--t-sm); line-height: 1.6; }
+.sheet h1 { font-size: var(--t-xl); }
+.sheet h2 { margin-bottom: var(--s-1); font-size: var(--t-xs); font-weight: 560; color: #5d5a68; }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
+.parties { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); margin: var(--s-6) 0; overflow-wrap: anywhere; }
+.address { white-space: pre-line; }
+.scroll { overflow-x: auto; }
+.sheet table { width: 100%; border-collapse: collapse; }
+.sheet th, .sheet td { padding: var(--s-2) var(--s-2) var(--s-2) 0; text-align: left; border-bottom: 1px solid #dcdae3; }
+.sheet th:last-child, .sheet td:last-child { padding-right: 0; text-align: right; }
+.totals { display: grid; grid-template-columns: 1fr auto; gap: var(--s-1) var(--s-5); max-width: 280px; margin: var(--s-4) 0 0 auto; font-variant-numeric: tabular-nums; }
+.totals dd { margin: 0; text-align: right; }
+.foot { margin-top: var(--s-6); color: #5d5a68; font-size: var(--t-xs); }
+.print { padding: var(--s-2) var(--s-4); background: #17161c; color: #fff; border: 0; border-radius: var(--r-md); font: inherit; cursor: pointer; }
+@media (max-width: 600px) { .sheet { margin: 0; padding: var(--s-5) var(--s-4); border-radius: 0; } }
+@media print { .sheet { margin: 0; padding: 0; max-width: none; } .print { display: none; } }

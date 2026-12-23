@@ -10,6 +10,7 @@ import { useAction, useApiQuery } from '@campus/ui/client/hooks';
 import { useViewer } from '@/lib/client/viewer';
 import type { FeedPost } from '@/lib/feed/service';
 import styles from '@/app/(app)/app.module.css';
+import { ComingUp } from '../events/Events';
 import Batchmates from './Batchmates';
 import Composer from './Composer';
 import Post from './Post';
@@ -68,7 +69,7 @@ export default function Feed() {
           {data?.posts.map((post) => <Post key={post.id} post={post} onChange={replace} onRemoved={remove} />)}
           {data?.hasMore && <Button variant="secondary" onClick={() => more.run()} loading={more.pending}>Show older posts</Button>}
         </div>
-        <div className={`${styles.stack} ${styles.feedAside}`}><Batchmates /></div>
+        <div className={`${styles.stack} ${styles.feedAside}`}><ComingUp /><Batchmates /></div>
       </div>
     </>
   );

@@ -62,8 +62,6 @@ export const RATE_LIMITS = {
   photos: { limit: 150, windowSeconds: 3600 },
   /** Asking whether a payment has gone through. The payment page asks every few seconds for a while. */
   payment: { limit: 120, windowSeconds: 600 },
-  /** Checking a membership card. A shop near campus may do a lot of it. */
-  cardCheck: { limit: 120, windowSeconds: 600 },
   report: { limit: 10, windowSeconds: 3600 },
   /**
    * Calls that cost real money per request. Tighter than everything else

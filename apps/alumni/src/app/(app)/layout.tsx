@@ -7,6 +7,7 @@ import { LogoMark } from '@/components/Logo';
 import Shell from '@/components/Shell';
 import SignOutButton, { SessionEnded } from '@/components/SignOut';
 import Waiting from '@/components/Waiting';
+import { ledBy } from '@/lib/organiser';
 import { ViewerProvider } from '@/lib/client/viewer';
 
 /** The front door. Everyone past it is a confirmed alum or staff of the college they are looking at. */
@@ -29,13 +30,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const brand = await brandForMember(actor.id, actor.membershipId);
   // Someone who signed up as an alum before their college uploaded its list may be on it by now.
   const confirmed = actor.isVerified || (await confirmFromList(actor.id, actor.campus));
-  const profile = confirmed ? await profileOf(actor.id, actor.campus) : null;
+  const [profile, leads] = confirmed ? await Promise.all([profileOf(actor.id, actor.campus), ledBy(actor)]) : [null, []];
 
   return (
     <ViewerProvider
       viewer={{
         id: actor.id, name: actor.name, email: actor.email, college: actor.campusName ?? actor.campus,
-        isOffice: Boolean(actor.isAlumniOffice), isAlum: Boolean(profile), gradYear: profile?.gradYear ?? null,
+        isOffice: Boolean(actor.isAlumniOffice), isAlum: Boolean(profile), gradYear: profile?.gradYear ?? null, canOrganise: Boolean(actor.isAlumniOffice) || leads.length > 0,
       }}
     >
       <BrandStyle css={brand?.css} />

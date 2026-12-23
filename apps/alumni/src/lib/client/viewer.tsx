@@ -12,6 +12,8 @@ export interface ViewerInfo {
   isOffice: boolean;
   /** False for staff who did not graduate from here. */
   isAlum: boolean;
+  /** Runs events: the alumni office, and people who lead a chapter. */
+  canOrganise: boolean;
   gradYear: number | null;
 }
 

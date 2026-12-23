@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { bulkMailer } from '@campus/core/mail/bulk';
 import { calendarHandler } from '@campus/core/calendars/job';
 import { eventHandler } from '@campus/core/events/manage';
@@ -10,3 +11,6 @@ import { campaignHandler } from './mail/job';
 export const JOB_HANDLERS = [checkHandler, applyHandler, undoHandler, campaignHandler(bulkMailer), calendarHandler, refundHandler, eventHandler] as readonly JobHandler[];
 
 export const drainJobs = (budgetMs: number) => drain(JOB_HANDLERS, budgetMs);
+
+/** Gets going on what this request has just queued, once it has been answered. */
+export const drainSoon = () => after(() => drainJobs(40_000));

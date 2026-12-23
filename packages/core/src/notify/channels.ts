@@ -49,7 +49,7 @@ export const EMAIL_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKi
 /** Where each app keeps the switch for these emails. */
 const SWITCHED_OFF: Record<AppId, string> = {
   student: 'You can turn these emails off in your profile, under Notifications.',
-  alumni: 'You can turn these emails off under Help, Your offer.',
+  alumni: 'You can turn these emails off on your profile page, under You.',
 };
 
 export class EmailChannel implements NotificationChannel {

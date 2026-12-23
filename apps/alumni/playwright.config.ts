@@ -9,6 +9,9 @@ import { defineConfig, devices } from '@playwright/test';
  * overwrite.
  */
 const PORT = Number(process.env.E2E_ALUMNI_PORT ?? 3100);
+/** Razorpay and Cloudinary, pretended. See `packages/core/src/testing/stand-ins.ts`. */
+const STAND_INS = PORT + 50;
+const standIns = `http://localhost:${STAND_INS}`;
 const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
@@ -24,11 +27,14 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: `npx next start -p ${PORT}`,
-    env: { ALUMNI_APP_URL: baseURL },
-    port: PORT,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    { command: `npx tsx e2e/stand-ins.ts ${STAND_INS}`, port: STAND_INS, reuseExistingServer: false },
+    {
+      command: `npx next start -p ${PORT}`,
+      env: { ALUMNI_APP_URL: baseURL, PAYMENTS_STAND_IN: standIns, FILE_STORE_STAND_IN: standIns, CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: 'test', CLOUDINARY_API_SECRET: 'test' },
+      port: PORT,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

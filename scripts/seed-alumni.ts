@@ -12,12 +12,16 @@ import AlumniProfile from '@campus/core/models/AlumniProfile';
 import AlumniRecord from '@campus/core/models/AlumniRecord';
 import AuditLog, { type AuditAction } from '@campus/core/models/AuditLog';
 import Campaign, { MailDelivery, MailSuppression, Segment } from '@campus/core/models/Campaign';
+import { AlumniEvent, EventBooking, EventPhoto, type IAlumniEvent } from '@campus/core/models/AlumniEvent';
 import Chapter from '@campus/core/models/Chapter';
+import { DuesMember, DuesPlan } from '@campus/core/models/Dues';
 import Institute from '@campus/core/models/Institute';
 import JoinRequest from '@campus/core/models/JoinRequest';
 import MentorOffer, { MentorMonth, type IMentorOffer } from '@campus/core/models/MentorOffer';
 import MentoringProgramme from '@campus/core/models/MentoringProgramme';
+import { BillingProfile, Invoice, Payment, PaymentAccount, Refund } from '@campus/core/models/Payment';
 import { CvFile, ReferralOpening, ReferralRequest } from '@campus/core/models/Referral';
+import Upload from '@campus/core/models/Upload';
 import User from '@campus/core/models/User';
 
 /**
@@ -73,10 +77,13 @@ async function member(campus: string, person: Person, password: string) {
 
 export async function clearAlumni(): Promise<void> {
   const campus = { campus: { $in: [HERE, THERE] } };
+  if (await Payment.exists({ ...campus, live: true })) throw new Error('This database holds real payments for a demo college. Not clearing it.');
   await Promise.all([
     AlumniRecord.deleteMany(campus), AlumniProfile.deleteMany(campus), AlumniPost.deleteMany(campus), AlumniImport.deleteMany(campus), AlumniImportRow.deleteMany(campus),
     Chapter.deleteMany(campus), JoinRequest.deleteMany(campus), Campaign.deleteMany(campus), MailDelivery.deleteMany(campus), MailSuppression.deleteMany(campus), Segment.deleteMany(campus),
     MentorOffer.deleteMany(campus), MentorMonth.deleteMany(campus), MentoringProgramme.deleteMany(campus), ReferralOpening.deleteMany(campus), ReferralRequest.deleteMany(campus), CvFile.deleteMany(campus),
+    AlumniEvent.deleteMany(campus), EventBooking.deleteMany(campus), EventPhoto.deleteMany(campus), DuesPlan.deleteMany(campus), DuesMember.deleteMany(campus), Upload.deleteMany(campus),
+    PaymentAccount.deleteMany(campus), BillingProfile.deleteMany(campus), Payment.deleteMany(campus), Refund.deleteMany(campus), Invoice.deleteMany(campus),
   ]);
 }
 
@@ -116,11 +123,43 @@ export async function seedAlumni(password: string): Promise<void> {
     campus: HERE, name: 'Vivek Sood', email: 'vivek@example.com', gradYear: 2015, programme: 'MBA', rollNumber: '', note: 'Section B, ran the quiz club with Farhan.', emailConfirmedAt: new Date(),
   });
 
+  await Chapter.updateOne({ _id: pune._id }, { $set: { leads: [lakshmi] } });
+  await Chapter.updateOne({ _id: fintech._id }, { $set: { leads: [farhan] } });
+  await seedEvents(office._id, { nandini, farhan, ishaan, lakshmi, pune: pune._id });
   await seedHelp({ nandini, farhan, leela: leela._id });
 
   // Accepting people writes to the log as it would for real; a demo starts without that noise.
   await AuditLog.collection.deleteMany({ campus: { $in: [HERE, THERE] }, action: 'alumni.joined' satisfies AuditAction, actor: { $in: people.map((person) => new Types.ObjectId(String(person._id))) } });
   console.log(`Created ${people.length} alumni, ${NOT_JOINED.length} people to invite, 2 chapters and an alumni office at each of 2 colleges.`);
+}
+
+/** Something ahead, something tomorrow with people booked, and something past. All free: money needs a Razorpay account. */
+async function seedEvents(office: Types.ObjectId, { nandini, farhan, ishaan, lakshmi, pune }: Record<'nandini' | 'farhan' | 'ishaan' | 'lakshmi' | 'pune', Types.ObjectId>): Promise<void> {
+  const HOUR = 3_600_000;
+  const free = (name: string, who: 'alum' | 'guest', taken = 0) => ({ _id: new Types.ObjectId(), name, who, price: 0, gstRate: 0, limit: 0, taken });
+  /** `day` from today, at an hour in India. */
+  const at = (day: number, hour: number) => new Date(Math.floor((Date.now() + 5.5 * HOUR) / DAY) * DAY + day * DAY + (hour - 5.5) * HOUR);
+  const event = (fields: Partial<IAlumniEvent> & { startsAt: Date }) => ({
+    campus: HERE, endsAt: new Date(fields.startsAt.getTime() + 3 * HOUR), closesAt: fields.startsAt, audiences: ['college'], ticketTypes: [free('Alum', 'alum')], capacity: 60, status: 'published' as const, publishedAt: new Date(), createdBy: office, ...fields,
+  });
+  const coffee = [free('Alum', 'alum', 2), free('Guest', 'guest', 1)];
+  const [, saturday, autumn] = await AlumniEvent.create([
+    event({
+      title: 'An evening with the class of 2015', kind: 'reunion', about: 'Ten years on. Dinner on the lawn, the old photographs, and an argument about who really won the 2014 quiz.', startsAt: at(24, 18),
+      venue: 'Main lawn', city: 'Ahmedabad', maxGuests: 2, capacity: 120, ticketTypes: [free('Alum', 'alum'), free('Guest', 'guest')],
+    }),
+    event({ title: 'Filter coffee, Pune', about: 'The usual table at the back.', startsAt: at(1, 11), venue: 'Vaishali, FC Road', city: 'Pune', chapter: pune, audiences: [`chapter:${String(pune)}`], maxGuests: 1, capacity: 20, ticketTypes: coffee, taken: 3, createdBy: lakshmi }),
+    event({ title: 'Autumn talk: pricing in a slow year', kind: 'talk', startsAt: at(-30, 19), venue: 'Louis Kahn Plaza', city: 'Ahmedabad', ticketTypes: [free('Alum', 'alum', 2)], taken: 2 }),
+  ], { ordered: true });
+  const booked = (of: { _id: Types.ObjectId; ticketTypes: Array<{ _id: Types.ObjectId; name: string }> }, user: Types.ObjectId, name: string, guests: string[] = [], inAt?: Date) => ({
+    campus: HERE, event: of._id, user, name, amount: 0, status: 'confirmed' as const, live: true,
+    people: [name, ...guests].map((person, i) => ({ name: person, guest: i > 0, type: of.ticketTypes[i > 0 ? 1 : 0]._id, typeName: of.ticketTypes[i > 0 ? 1 : 0].name, price: 0, gstRate: 0, ...(inAt ? { inAt, doorAt: inAt } : {}) })),
+  });
+  await EventBooking.create([
+    booked(saturday, lakshmi, 'Lakshmi Menon'), booked(saturday, ishaan, 'Ishaan Gupta', ['Rhea Gupta']),
+    booked(autumn, nandini, 'Nandini Rao', [], autumn.startsAt), booked(autumn, farhan, 'Farhan Ali', [], autumn.startsAt),
+  ], { ordered: true });
+  await DuesMember.create({ campus: HERE, user: nandini, n: 1, lifetime: true, terms: [{ planName: 'Life', from: at(-400, 10), givenBy: office, note: 'Founding member' }] });
 }
 
 /** Two mentors, an opening and a programme already under way, so neither app starts empty. */

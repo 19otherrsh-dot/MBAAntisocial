@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, CircleUserRound, Compass, HandHeart, Newspaper, UsersRound } from 'lucide-react';
+import { Building2, CalendarDays, CircleUserRound, HandHeart, Newspaper, UsersRound } from 'lucide-react';
 import College, { type CollegeChoice } from '@campus/ui/College';
 import { cn } from '@campus/core/utils';
 import { useViewer, type ViewerInfo } from '@/lib/client/viewer';
@@ -12,13 +12,13 @@ import SignOutButton from './SignOut';
 import styles from './shell.module.css';
 
 /** Where someone can go. A new place is a new entry. */
-const PLACES: ReadonlyArray<{ href: string; label: string; icon: typeof Newspaper; for?: (viewer: ViewerInfo) => boolean }> = [
+const PLACES: ReadonlyArray<{ href: string; label: string; icon: typeof Newspaper; /** Pages that belong to it and live elsewhere. */ also?: readonly string[]; for?: (viewer: ViewerInfo) => boolean }> = [
   { href: '/home', label: 'News', icon: Newspaper },
-  { href: '/directory', label: 'Directory', icon: UsersRound },
-  { href: '/chapters', label: 'Chapters', icon: Compass },
+  { href: '/events', label: 'Events', icon: CalendarDays },
+  { href: '/directory', label: 'Directory', icon: UsersRound, also: ['/chapters', '/people'] },
   { href: '/help', label: 'Help', icon: HandHeart, for: (viewer) => viewer.isAlum },
-  { href: '/office', label: 'Office', icon: Building2, for: (viewer) => viewer.isOffice },
-  { href: '/me', label: 'You', icon: CircleUserRound },
+  { href: '/office', label: 'Office', icon: Building2, also: ['/organise'], for: (viewer) => viewer.isOffice },
+  { href: '/me', label: 'You', icon: CircleUserRound, also: ['/membership', '/payments'] },
 ];
 
 export default function Shell({ brand, colleges, children }: {
@@ -28,8 +28,8 @@ export default function Shell({ brand, colleges, children }: {
 }) {
   const viewer = useViewer();
   const pathname = usePathname();
-  const links = PLACES.filter((place) => place.for?.(viewer) ?? true).map(({ href, label, icon: Icon }) => {
-    const here = pathname === href || pathname.startsWith(`${href}/`);
+  const links = PLACES.filter((place) => place.for?.(viewer) ?? true).map(({ href, label, icon: Icon, also = [] }) => {
+    const here = [href, ...also].some((path) => pathname === path || pathname.startsWith(`${path}/`));
     return (
       <Link key={href} href={href} className={cn(styles.place, here && styles.here)} aria-current={here ? 'page' : undefined}>
         <Icon size={18} aria-hidden />

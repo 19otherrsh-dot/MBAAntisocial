@@ -84,7 +84,7 @@ export async function readTickets(visitor: Visitor, id: string) {
   const { event, booking } = await visible(visitor, id);
   if (booking?.status !== 'confirmed' || event.status !== 'published') throw ApiError.notFound('You do not have a ticket for this.');
   return {
-    title: event.title, startsAt: event.startsAt, venue: event.venue, city: event.city,
+    title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, venue: event.venue, city: event.city,
     people: booking.people.map((person) => ({ id: String(person._id), name: person.name, type: person.typeName, code: ticketCode(person._id) })),
   };
 }

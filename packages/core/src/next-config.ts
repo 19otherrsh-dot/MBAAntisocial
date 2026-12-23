@@ -12,6 +12,8 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
  */
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 
+const PAYMENT_PROVIDER = 'https://*.razorpay.com';
+
 /** Only for apps that do not run at the APP_URL in the shared settings file. */
 const LOCAL_URLS: Partial<Record<AppId, string>> = { alumni: 'http://localhost:3001' };
 
@@ -20,6 +22,8 @@ interface AppConfig {
   app: AppId;
   /** Browser features this app uses, e.g. `camera` for scanning tickets. Everything else is switched off. */
   allowFeatures?: Array<'camera' | 'microphone' | 'geolocation'>;
+  /** The one page that takes payments, e.g. `/pay/:id`. Only it may load the payment provider's form. */
+  payPage?: string;
 }
 
 /**
@@ -28,23 +32,26 @@ interface AppConfig {
  * A nonce-based policy would force every page to render on demand; this one
  * keeps static pages static. Scripts may only come from this origin (plus the
  * inline bootstrap Next.js emits), so injected markup cannot pull in a script
- * from anywhere else. The connect list is the realtime provider; images may be
- * any https source because profile pictures are user-supplied links.
+ * from anywhere else. The connect list is the realtime provider and where files
+ * are uploaded to; images may be any https source because profile pictures are
+ * user-supplied links. `trusted` is let in as well, on the payment page alone.
  */
-function contentSecurityPolicy(isDev: boolean, servedOverHttps: boolean): string {
+function contentSecurityPolicy(isDev: boolean, servedOverHttps: boolean, trusted = ''): string {
+  const also = trusted && ` ${trusted}`;
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${also}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    `connect-src 'self' https://*.pusher.com wss://*.pusher.com https://*.sentry.io${isDev ? ' ws:' : ''}`,
+    `connect-src 'self' https://*.pusher.com wss://*.pusher.com https://*.sentry.io https://api.cloudinary.com${isDev ? ' ws:' : ''}${also}`,
+    ...(trusted ? [`frame-src ${trusted}`] : []),
     "media-src 'self'",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    `form-action 'self'${also}`,
     "frame-ancestors 'none'",
     ...(servedOverHttps ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
@@ -113,6 +120,17 @@ export function defineAppConfig(app: AppConfig) {
                 : []),
             ],
           },
+          // The later of two rules for a page wins, header by header.
+          ...(app.payPage
+            ? [{
+                source: app.payPage,
+                headers: [
+                  { key: 'Content-Security-Policy', value: contentSecurityPolicy(isDev, servedOverHttps, PAYMENT_PROVIDER) },
+                  // Some banks ask for their password in a window of their own.
+                  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+                ],
+              }]
+            : []),
           {
             // The worker must never be served from a cache, or a fix to it can take
             // days to reach anyone who has the app installed.
