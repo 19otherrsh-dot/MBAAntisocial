@@ -257,7 +257,7 @@ it('admin rules: no self-changes, the last admin stays, campus-scoped, and every
   const elsewhere = await makeUser({ campus: 'IIM Kozhikode', email: `k${seq}@iimk.ac.in` });
   const actor = {
     id: String(admin._id), name: 'Admin', email: '', campus: 'IIM Lucknow', batch: '', year: 2 as const,
-    role: 'admin' as const, canMentor: true, canModerate: true, canReadReport: true, isAdmin: true, twoFactorEnabled: true, sid: 'test',
+    role: 'admin' as const, canMentor: true, canModerate: true, canReadReport: true, isAdmin: true, canPostReferrals: true, twoFactorEnabled: true, sid: 'test',
   };
 
   await assert.rejects(changeRole(actor, actor.id, 'student', ''), /own role/);

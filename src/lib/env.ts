@@ -68,6 +68,30 @@ const envSchema = z.object({
   /** Gemini model id for the AI interviewer and resume roast. */
   GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
 
+  /**
+   * AI allowances. A request is one interviewer reply, one debrief, or one
+   * resume roast. The campus limit is what bounds the monthly bill; the
+   * personal one stops a single account spending it.
+   */
+  AI_DAILY_LIMIT_PER_PERSON: z.coerce.number().int().min(0).default(60),
+  AI_MONTHLY_LIMIT_PER_CAMPUS: z.coerce.number().int().min(0).default(10_000),
+
+  /**
+   * Web push, for notifications with the app closed. Optional. Generate the
+   * pair once with: npx web-push generate-vapid-keys
+   */
+  VAPID_PUBLIC_KEY: z.string().min(80).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(40).optional(),
+  /** Who the push services can contact: a mailto: or https: address. */
+  VAPID_SUBJECT: z
+    .string()
+    .regex(/^(mailto:|https:\/\/)/, 'VAPID_SUBJECT must start with mailto: or https://')
+    .optional(),
+
+  /** Product analytics (PostHog project API key). Optional; off without it. */
+  POSTHOG_KEY: z.string().min(1).optional(),
+  POSTHOG_HOST: z.string().url().default('https://eu.i.posthog.com'),
+
   /** Pusher, for realtime delivery. Optional: without it the app polls on load. */
   PUSHER_APP_ID: z.string().min(1).optional(),
   PUSHER_SECRET: z.string().min(1).optional(),
@@ -114,8 +138,13 @@ function parseCampusDomains(value: string): Map<string, string> {
 
 const campusDomains = parseCampusDomains(raw.CAMPUS_EMAIL_DOMAINS);
 
+/** Push services want a contact address; the app's own address is a valid one once it is on https. */
+const vapidSubject = raw.VAPID_SUBJECT ?? (raw.APP_URL.startsWith('https://') ? raw.APP_URL : undefined);
+
 export const env = {
   ...raw,
+  VAPID_SUBJECT: vapidSubject ?? '',
+  pushConfigured: Boolean(raw.VAPID_PUBLIC_KEY && raw.VAPID_PRIVATE_KEY && vapidSubject),
   isProduction: raw.NODE_ENV === 'production',
   isDevelopment: raw.NODE_ENV === 'development',
   allowedEmailDomains: raw.ALLOWED_EMAIL_DOMAINS.split(',')

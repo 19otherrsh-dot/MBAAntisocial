@@ -1,7 +1,7 @@
 /*
  * MBAAntisocial service worker.
  *
- * Deliberately small. It does three things:
+ * Deliberately small. It does four things:
  *
  *  1. Static build assets (`/_next/static/…`, which are content-hashed and
  *     never change) are served from cache once fetched, so the app shell opens
@@ -11,6 +11,7 @@
  *  3. API responses are never cached. They carry one person's private data —
  *     their pipeline, their messages — and a stale or shared copy of that is
  *     worse than an error.
+ *  4. Push messages are shown as notifications, and open their page when tapped.
  *
  * Bump VERSION to retire every cache on the next visit.
  */
@@ -84,3 +85,54 @@ async function networkFirst(request) {
     return (await cache.match(request)) || (await cache.match(OFFLINE_URL)) || Response.error();
   }
 }
+
+/* ───────────── Push notifications ───────────── */
+
+/** Only a path inside this app; a notification can never open another site. */
+function safePath(href) {
+  try {
+    const url = new URL(href, self.location.origin);
+    if (url.origin === self.location.origin) return url.pathname + url.search;
+  } catch {
+    // Fall through to the home page.
+  }
+  return '/home';
+}
+
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    // Browsers require every push to show something, so a garbled one still does.
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'MBAAntisocial', {
+      body: message.body || '',
+      icon: '/icon-192x192.png',
+      badge: '/icon-192x192.png',
+      tag: message.tag,
+      data: { href: safePath(message.href || '/home') },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const href = safePath(event.notification.data && event.notification.data.href);
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
+      // Reuse a tab that is already open rather than piling up new ones.
+      for (const client of windows) {
+        try {
+          await client.focus();
+          await client.navigate(href);
+          return;
+        } catch {
+          // This tab cannot be steered; try the next one, or open a new one.
+        }
+      }
+      await self.clients.openWindow(href);
+    })
+  );
+});

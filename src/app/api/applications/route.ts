@@ -1,7 +1,8 @@
 import { route, ok, created } from '@/lib/api/handler';
 import { ApiError } from '@/lib/api/errors';
 import { createApplicationSchema, applicationQuerySchema } from '@/lib/validation';
-import Application, { companyKeyOf, serialiseRound } from '@/models/Application';
+import Application, { serialiseRound } from '@/models/Application';
+import { companyKeyOf } from '@/lib/company';
 import InterviewQuestion from '@/models/InterviewQuestion';
 import { APPLICATION_STAGE_META, type ApplicationStage } from '@/lib/constants';
 import type { QueryFilter } from 'mongoose';

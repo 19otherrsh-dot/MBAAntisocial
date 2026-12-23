@@ -12,6 +12,8 @@ import {
   Swords,
   ShieldCheck,
   Building2,
+  Building,
+  CalendarRange,
   MessageSquare,
   Bot,
   FileText,
@@ -70,7 +72,9 @@ export const NAV_GROUPS: NavGroup[] = [
     key: 'placements',
     label: 'Placements',
     items: [
+      { href: '/season', label: 'Season', icon: CalendarRange, hint: 'Countdown, visits, today’s plan' },
       { href: '/pipeline', label: 'Pipeline', icon: Target, hint: 'Every process, round by round' },
+      { href: '/companies', label: 'Companies', icon: Building, hint: 'Everything your campus knows, by company' },
       { href: '/intel', label: 'Interview Intel', icon: BookOpen, hint: 'What panels asked your campus' },
       { href: '/offer-intel', label: 'Offer Intel', icon: TrendingUp, hint: 'Anonymous pay benchmarks' },
       { href: '/black-book', label: 'Black Book', icon: BookUser, hint: 'Your private contact list' },

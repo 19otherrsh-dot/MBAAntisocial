@@ -25,6 +25,7 @@ import {
   type RoleTrack,
   type QuestionDifficulty,
 } from '@/lib/constants';
+import { companyHref } from '@/lib/company';
 import { cn, formatDate, timeAgo, toDateTimeLocalValue } from '@/lib/utils';
 import styles from '../app.module.css';
 
@@ -300,7 +301,9 @@ function QuestionCard({
   return (
     <article className={styles.qCard}>
       <div className={styles.qMeta}>
-        <Chip tone="slate">{question.company}</Chip>
+        <Link href={companyHref(question.company)}>
+          <Chip tone="slate">{question.company}</Chip>
+        </Link>
         <Chip tone={roundMeta.tone}>{roundMeta.label}</Chip>
         <Chip tone={difficultyMeta.tone}>{difficultyMeta.label}</Chip>
         {question.verified && (

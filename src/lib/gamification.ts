@@ -12,6 +12,7 @@ import {
 } from './constants';
 
 import { dayKey, daysBetween } from './time';
+import { track } from '@/lib/analytics/track';
 
 export { dayKey };
 
@@ -75,6 +76,9 @@ export interface AwardResult {
   reason?: 'daily_cap' | 'duplicate';
 }
 
+/** Credits for something another person did; they say nothing about this person's own use. */
+const RECEIVED: ReadonlySet<PointAction> = new Set(['resource_upvoted', 'question_upvoted', 'answer_marked_useful']);
+
 /**
  * Credits a user under `action`, writing the ledger entry and bumping the
  * matching total.
@@ -122,6 +126,8 @@ export async function award(
   }
 
   if (amount > 0) await User.updateOne({ _id: userId }, { $inc: { [rule.track]: amount } });
+
+  if (!RECEIVED.has(action)) await track(userId, { name: 'action_done', props: { action } });
 
   return { awarded: true, amount, track: rule.track };
 }

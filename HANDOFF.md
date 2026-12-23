@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 10 December 2026 · **Version:** 0.3.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 23 December 2026 · **Version:** 0.4.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -17,7 +17,7 @@ their own campus. The main areas:
 
 | Area | What people do there |
 | --- | --- |
-| **Placements** | Track applications and interview rounds (Pipeline); share and read interview questions by company (Interview Intel); compare anonymous offers (Offer Intel); keep a contact book (Black Book); browse opportunities |
+| **Placements** | Season mode: countdown, company visits, and a short plan for today; a page per company with everything the campus knows about it; track applications and interview rounds (Pipeline); share and read interview questions by company (Interview Intel); compare anonymous offers (Offer Intel); keep a contact book (Black Book); browse opportunities |
 | **Prep** | Book mock interviews with seniors, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; case competitions |
 | **Campus** | Feed and Q&A, direct messages (opened by a completed session), study rooms, a resource library, anonymous whispers, a syndicate for splitting costs, standings |
 | **Institute** | Campus report for the placement office; moderation queue; the admin console |
@@ -34,11 +34,15 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 58 passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 15 passing |
+| Unit and integration tests | 89 passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 25 passing |
 | Production dependency audit | 0 known vulnerabilities |
-| Load test, 25 signed-in clients, one local server | 220–350 req/s on the main APIs, p99 90–180 ms; home page 96/s, p99 520 ms; 0 errors |
-| Lighthouse | Accessibility and best practices 100; performance 92–100 (75 on the slowest phone profile) |
+| Load test (version 0.3.0), 25 signed-in clients, one local server | 220–350 req/s on the main APIs, p99 90–180 ms; home page 96/s, p99 520 ms; 0 errors |
+| Lighthouse (version 0.3.0) | Accessibility and best practices 100; performance 92–100 (75 on the slowest phone profile) |
+
+**Built but not yet tried for real:** push on a physical Android phone and iPhone; a live
+PostHog project; live Gemini calls through the new AI limits. Tests cover each with
+stand-ins. Try all three on staging before students do.
 
 **Not yet proven in the real world:** it has not run in production with real students,
 had an outside security test, or been load-tested on the production deployment.
@@ -77,6 +81,7 @@ Demo accounts:
 | `ananya@iima.ac.in` | Senior and moderator |
 | `placements@iima.ac.in` | Placement office — campus report |
 | `admin@iima.ac.in` | Admin — asks for two-step setup on first visit to `/admin` |
+| `kabir@iima.ac.in` | Alum waiting to be confirmed by an admin |
 | `rohan@iimb.ac.in` | Another campus (IIM Bangalore) — sees none of the above |
 
 ## 4. Ship it to production
@@ -93,7 +98,9 @@ image and `docker-compose.yml` exist for any other host.
    ```bash
    npm run db:migrate && npm run db:indexes
    ```
-   Repeat on every deploy that adds a migration or index.
+   Repeat on every deploy that adds a migration or index. Version 0.4.0 adds two.
+   Afterwards, alumni who only ticked the box at sign-up cannot post referrals until
+   you confirm them: `/admin` → People → **Unconfirmed alumni**.
 4. **First admin.** Register your own account, then in Atlas set `role: "admin"` on
    your user document. From then on, manage roles in `/admin`.
 5. **Domain.** Add your domain in Vercel; set `APP_URL` to `https://your-domain`.
@@ -127,6 +134,9 @@ which fails with a readable message.
 | `AUTH_GOOGLE_ID`, `_SECRET` | Optional | "Continue with Google". Redirect URI `<APP_URL>/api/auth/callback/google` |
 | `AUTH_MICROSOFT_ENTRA_ID_ID`, `_SECRET`, `_ISSUER` | Optional | "Continue with Microsoft". Redirect URI `<APP_URL>/api/auth/callback/microsoft-entra-id` |
 | `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL` | Optional | AI interview and resume roast. Pin the model id |
+| `AI_DAILY_LIMIT_PER_PERSON`, `AI_MONTHLY_LIMIT_PER_CAMPUS` | Optional | Bound the AI bill. Default 60 a day and 10,000 a month |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Recommended | Push notifications. `npx web-push generate-vapid-keys`; never change them later, or every device stops receiving |
+| `POSTHOG_KEY`, `POSTHOG_HOST` | Optional | Product analytics, without names or emails |
 | `CLOUDINARY_*` | Optional | File uploads |
 | `PUSHER_*`, `NEXT_PUBLIC_PUSHER_*` | Optional | Realtime messages and notifications |
 
@@ -134,7 +144,7 @@ which fails with a readable message.
 
 **Stack:** Next.js 16.4 (App Router, `proxy.ts`), React 19.2, TypeScript, MongoDB via
 Mongoose 9, Auth.js 5 (pinned beta), Zod 4, Vercel AI SDK with Gemini, Resend,
-Pusher, Cloudinary, Sentry, Playwright, migrate-mongo.
+Pusher, Cloudinary, web-push, Sentry, Playwright, migrate-mongo.
 
 > **Read first:** `AGENTS.md`. This Next.js version differs from older ones (for
 > example, `middleware.ts` is now `proxy.ts`). The bundled docs are in
@@ -143,8 +153,8 @@ Pusher, Cloudinary, Sentry, Playwright, migrate-mongo.
 ```
 src/
   app/(auth)/        sign-in, register, password reset, email confirmation
-  app/(app)/         the signed-in app, one folder per page (35 pages in all)
-  app/api/           50 API routes, all through one wrapper
+  app/(app)/         the signed-in app, one folder per page (38 pages in all)
+  app/api/           59 API routes, all through one wrapper
   components/        ui/ (primitives), layout/, game/, security/, auth/, …
   lib/
     api/handler.ts   route() — auth, roles, two-step, validation, rate limits, errors
@@ -152,11 +162,16 @@ src/
     auth.config.ts   edge-safe half: session shape, page protection
     security/        two-factor.ts, secret-box.ts, sessions.ts
     admin/           people, competitions, engagement — the admin rules
-    notify/          notification channels (realtime, email)
+    notify/          notification channels (realtime, email, push)
+    push/            devices, and sending to them
+    ai-usage/        AI limits and the usage report
+    analytics/       what is counted, and where it goes
+    companies/       the company page and directory
+    season/          season dates, visits, and today's plan
     jobs/            reminder rules
     game/            XP, levels, quests, achievements, season path
     observability/   Sentry setup and reportError()
-  models/            22 Mongoose models
+  models/            27 Mongoose models
   proxy.ts           page protection; session cookie renewal on page loads only
 migrations/          data migrations (migrate-mongo)
 scripts/             seed, index sync, load test
@@ -174,6 +189,10 @@ e2e/                 Playwright
 | `recordAudit()` in `src/lib/audit.ts` | The append-only audit log; never throws |
 | `reportError()` in `src/lib/observability/report.ts` | Errors to logs and Sentry |
 | `REGISTRY` in `src/lib/sso.ts` | Sign-in providers |
+| `aiMeter.run()` in `src/lib/ai-usage/meter.ts` | Every AI call: limits before, usage after |
+| `COMPANY_SOURCES` in `src/lib/companies/sources.ts` | What a company page shows |
+| `PLAN_RULES` in `src/lib/season/plan.ts` | What today's plan can suggest |
+| `track()` in `src/lib/analytics/track.ts` | Every analytics event, opt-out included |
 | `REMINDER_RULES` in `src/lib/jobs/reminders.ts` | What reminders exist |
 
 **Data model, briefly:** `User` (profile, role, campus, preferences, game state,
@@ -181,7 +200,8 @@ two-step), `InterviewSlot` (mock sessions and feedback), `Application` (pipeline
 rounds), `InterviewQuestion`, `Offer`, `Post`, `Message`, `StudyRoom` and
 `RoomMessage`, `Resource`, `Task`, `CaseComp`, `Job`, `Bounty`, `Whisper`, `Contact`,
 `Report`, `Notification`, `LedgerEntry` (every point earned — also the activity
-history behind engagement), `AuditLog`, `ReminderLog`, `StepUp`.
+history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
+`AiQuotaCounter`, `PushSubscription`, `AuditLog`, `ReminderLog`, `StepUp`.
 
 ## 7. Security model
 
@@ -207,7 +227,11 @@ history behind engagement), `AuditLog`, `ReminderLog`, `StepUp`.
   deletions — who, what, when, why. The model refuses edits.
 - **Privacy.** Account export and deletion in Profile; anonymous features store only
   what moderation needs; Sentry receives no cookies, bodies, query strings or user
-  details; engagement shows aggregates only.
+  details; engagement and AI usage show aggregates only; analytics gets a pseudonym,
+  campus and role, and nothing typed.
+- **Push addresses** are accepted only on the browser makers' own hosts, so nobody can
+  make the server call an address of their choosing.
+- **Referrals.** Only alumni an admin has confirmed can post them.
 - **Supply chain.** CI fails on a high-severity advisory in production
   dependencies; Dependabot opens grouped weekly updates; CodeQL scans each pull
   request and weekly.
@@ -233,6 +257,9 @@ history behind engagement), `AuditLog`, `ReminderLog`, `StepUp`.
 | Content reported | `/moderation` (moderators and admins) |
 | "Who changed this?" | `/admin` → Audit log; filter, or export CSV |
 | Is the batch using it? | `/admin` → Engagement |
+| Placement season begins | Placement office: **Season** → **Season dates**, then **Add a visit** for each company |
+| An alum cannot post a referral | `/admin` → People → **Unconfirmed alumni** → **Confirm** |
+| "Used today's AI replies" | Resets at midnight campus time. `/admin` → AI usage shows the month; raise the limits in the environment |
 | Reminders not arriving | Check the GitHub "Reminders" workflow runs and its secrets; call `/api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>` and read the JSON counts; check Resend's log |
 | "Too many attempts" at sign-in | The per-IP limit (10 per 15 min). Waits out; with several servers, set the Upstash keys |
 | Rotate `AUTH_SECRET` | Everyone is signed out; nothing else changes (as long as `DATA_ENCRYPTION_KEY` is set) |
@@ -271,8 +298,9 @@ each time; against a long-running local server, restart it between runs or the
 - **Billing.** There is no way to charge an institute yet. Needs a decision on
   provider (Razorpay suits Indian institutes; Stripe otherwise) and pricing model
   (per campus per year is the norm).
-- **Web push notifications.** In-app, realtime and email exist; push is one more
-  `NotificationChannel`.
+- **Push on iPhone** needs the app added to the Home Screen first; that is Apple's rule.
+- **Alumni confirmation is manual,** one person at a time. Matching against an uploaded
+  register is not built.
 - **SAML and SCIM.** SSO is Google and Microsoft (OIDC). A SAML-only institute needs an
   OIDC bridge; accounts are created at first sign-in, not pushed from a directory.
 - **Meeting links.** Seniors paste a standing room link; no Meet/Zoom API integration.
@@ -299,7 +327,7 @@ In order:
    person.
 4. **During the pilot:** an outside penetration test; a load test against the
    production deployment; billing.
-5. **Then:** web push, the remaining SSO protocols if an institute needs them, and
+5. **Then:** the remaining SSO protocols if an institute needs them, and
    institute-level branding.
 
 ## 12. Accounts the owner holds
@@ -316,7 +344,7 @@ account.
 | Sentry | Error tracking | DSNs, auth token |
 | Google Cloud / Microsoft Entra | SSO apps (optional) | OAuth client ids and secrets |
 | Google AI Studio | Gemini (optional) | `GOOGLE_GENERATIVE_AI_API_KEY` |
-| Cloudinary, Pusher, Upstash | Uploads, realtime, shared rate limits (optional) | Their keys |
+| Cloudinary, Pusher, Upstash, PostHog | Uploads, realtime, shared rate limits, analytics (optional) | Their keys |
 
-Store `AUTH_SECRET` and `DATA_ENCRYPTION_KEY` in a password manager as well as in
+Store `AUTH_SECRET`, `DATA_ENCRYPTION_KEY` and `VAPID_PRIVATE_KEY` in a password manager as well as in
 Vercel: losing `DATA_ENCRYPTION_KEY` turns off everyone's two-step verification.

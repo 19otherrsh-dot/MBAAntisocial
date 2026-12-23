@@ -4,6 +4,7 @@ import { resetPasswordSchema } from '@/lib/validation';
 import { hashToken } from '@/lib/tokens';
 import User from '@/models/User';
 import { recordAudit } from '@/lib/audit';
+import { removeAllSubscriptions } from '@/lib/push/subscriptions';
 
 /**
  * Completes a password reset from the emailed link.
@@ -28,6 +29,7 @@ export const POST = publicRoute({ body: resetPasswordSchema, rateLimit: 'login' 
   user.emailVerification = undefined;
   user.emailVerifiedAt ??= new Date();
   await user.save();
+  await removeAllSubscriptions(String(user._id));
 
   await recordAudit({
     actor: { id: String(user._id), campus: user.campus, name: user.name, role: user.role },

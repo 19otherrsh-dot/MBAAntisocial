@@ -8,6 +8,7 @@ import { recordCheckIn } from '@/lib/gamification';
 import { unreadCount } from '@/lib/notifications';
 import User, { averageRating } from '@/models/User';
 import Message from '@/models/Message';
+import { analyticsEnabled, track } from '@/lib/analytics/track';
 import { MENTOR_ROLES } from '@/lib/constants';
 
 /**
@@ -29,7 +30,7 @@ export const GET = route({}, async ({ actor }) => {
         'name email image campus batch year role bio specializations mentorProfile ' +
           'points karma streak longestStreak badges mentorRating menteeRating ' +
           'sessionsHosted sessionsAttended leaderboardOptIn notificationPrefs ' +
-          'honorCodeAcceptedAt onboardedAt createdAt'
+          'honorCodeAcceptedAt onboardedAt createdAt analyticsOptOut'
       )
       .lean(),
     unreadCount(actor.id),
@@ -52,6 +53,9 @@ export const GET = route({}, async ({ actor }) => {
       specializations: user.specializations ?? [],
       mentorProfile: user.mentorProfile,
       canMentor: MENTOR_ROLES.includes(user.role),
+      canPostReferrals: actor.canPostReferrals,
+      analyticsAvailable: analyticsEnabled,
+      analyticsOptOut: user.analyticsOptOut ?? false,
       points: user.points,
       karma: user.karma,
       streak: user.streak,
@@ -92,6 +96,8 @@ export const PATCH = route(
     if (body.specializations !== undefined) update.specializations = body.specializations;
     if (body.leaderboardOptIn !== undefined) update.leaderboardOptIn = body.leaderboardOptIn;
 
+    if (body.analyticsOptOut !== undefined) update.analyticsOptOut = body.analyticsOptOut;
+
     // Dot-paths so a partial update does not clobber sibling keys.
     for (const [key, value] of Object.entries(body.notificationPrefs ?? {})) {
       update[`notificationPrefs.${key}`] = value;
@@ -131,6 +137,7 @@ export const PATCH = route(
       throw ApiError.badRequest('Nothing to update.');
     }
 
+    const firstTime = !(await User.exists({ _id: actor.id, onboardedAt: { $exists: true } }));
     update.onboardedAt = new Date();
 
     const user = await User.findByIdAndUpdate(
@@ -142,6 +149,7 @@ export const PATCH = route(
       .lean();
 
     if (!user) throw ApiError.notFound('Your account could not be loaded.');
+    if (firstTime) await track(actor.id, { name: 'onboarding_finished', props: {} });
 
     return ok({ user });
   }

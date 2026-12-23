@@ -3,13 +3,13 @@ import type { QueryFilter } from 'mongoose';
 import { route, ok, paginate, pageMeta } from '@/lib/api/handler';
 import { objectId } from '@/lib/validation';
 import { USER_ROLES } from '@/lib/constants';
-import { changeRole, suspend, restore, revokeSessions, resetTwoFactor } from '@/lib/admin/people';
+import { changeRole, confirmAlumni, suspend, restore, revokeSessions, resetTwoFactor } from '@/lib/admin/people';
 import User, { type IUser } from '@/models/User';
 
 const querySchema = z.object({
   search: z.string().trim().max(80).optional(),
   role: z.enum(USER_ROLES).optional(),
-  status: z.enum(['all', 'active', 'suspended']).default('all'),
+  status: z.enum(['all', 'active', 'suspended', 'unconfirmed']).default('all'),
   page: z.coerce.number().int().min(1).max(500).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(25),
 });
@@ -24,6 +24,12 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
   if (query.role) filter.role = query.role;
   if (query.status === 'active') filter.suspendedAt = { $exists: false };
   if (query.status === 'suspended') filter.suspendedAt = { $exists: true };
+  // People who say they graduated from here and nobody has checked yet.
+  if (query.status === 'unconfirmed') {
+    filter.role = 'alumni';
+    filter.alumniConfirmedAt = { $exists: false };
+    filter.suspendedAt = { $exists: false };
+  }
   if (query.search) {
     const pattern = new RegExp(escapeRegex(query.search), 'i');
     filter.$or = [{ name: pattern }, { email: pattern }];
@@ -35,7 +41,7 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .select('name email image role year batch suspendedAt suspensionReason createdAt lastCheckInAt linkedAccounts.provider twoFactor.enabledAt')
+      .select('name email image role year batch suspendedAt suspensionReason createdAt lastCheckInAt linkedAccounts.provider twoFactor.enabledAt alumniConfirmedAt')
       .lean(),
     User.countDocuments(filter),
     User.aggregate<{ _id: string; count: number }>([
@@ -59,6 +65,7 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
       lastActiveAt: user.lastCheckInAt ?? null,
       sso: (user.linkedAccounts ?? []).map((link) => link.provider),
       twoFactor: Boolean(user.twoFactor?.enabledAt),
+      unconfirmedAlum: user.role === 'alumni' && !user.alumniConfirmedAt,
       isYou: String(user._id) === actor.id,
     })),
     roleCounts: Object.fromEntries(roleCounts.map((row) => [row._id, row.count])),
@@ -69,6 +76,7 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
 const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('set_role'), userId: objectId, role: z.enum(USER_ROLES), reason: z.string().trim().max(500).default('') }),
   z.object({ action: z.literal('suspend'), userId: objectId, reason: z.string().trim().max(500) }),
+  z.object({ action: z.literal('confirm_alumni'), userId: objectId, reason: z.string().trim().max(500).default('') }),
   z.object({ action: z.literal('restore'), userId: objectId, reason: z.string().trim().max(500).default('') }),
   z.object({ action: z.literal('revoke_sessions'), userId: objectId, reason: z.string().trim().max(500).default('') }),
   z.object({ action: z.literal('reset_two_factor'), userId: objectId, reason: z.string().trim().max(500) }),
@@ -77,6 +85,7 @@ const actionSchema = z.discriminatedUnion('action', [
 export const PATCH = route({ body: actionSchema, requireAdmin: true, rateLimit: 'write' }, async ({ actor, body }) => {
   if (body.action === 'set_role') await changeRole(actor, body.userId, body.role, body.reason);
   else if (body.action === 'suspend') await suspend(actor, body.userId, body.reason);
+  else if (body.action === 'confirm_alumni') await confirmAlumni(actor, body.userId, body.reason);
   else if (body.action === 'restore') await restore(actor, body.userId, body.reason);
   else if (body.action === 'revoke_sessions') await revokeSessions(actor, body.userId, body.reason);
   else await resetTwoFactor(actor, body.userId, body.reason);

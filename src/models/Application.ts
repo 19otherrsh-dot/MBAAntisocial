@@ -11,6 +11,7 @@ import {
   type RoundType,
   type RoundOutcome,
 } from '@/lib/constants';
+import { companyKeyOf } from '@/lib/company';
 
 /**
  * One round inside a process.
@@ -64,11 +65,6 @@ export interface IApplication {
 type ApplicationModel = Model<IApplication>;
 
 /**
- * Company names are user-typed, so the same employer arrives a dozen ways.
- * Normalising to a key lets the intel bank aggregate across everyone who typed
- * it differently without forcing an autocomplete-only field on the student.
- */
-/**
  * Explicit wire shape for a round.
  *
  * Mapping the fields by hand rather than dumping the subdocument keeps the
@@ -87,15 +83,6 @@ export function serialiseRound(round: IRound) {
     questionsLogged: round.questionsLogged,
     completedAt: round.completedAt ?? null,
   };
-}
-
-export function companyKeyOf(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/\b(pvt|private|ltd|limited|inc|llp|llc|co|company|group|india)\b/g, '')
-    .replace(/[^a-z0-9]+/g, '')
-    .trim();
 }
 
 const RoundSchema = new Schema<IRound>(

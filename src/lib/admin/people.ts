@@ -1,4 +1,6 @@
+import { Types } from 'mongoose';
 import User from '@/models/User';
+import { notify } from '@/lib/notifications';
 import { ApiError } from '@/lib/api/errors';
 import { recordAudit } from '@/lib/audit';
 import { ADMIN_ROLES, MODERATOR_ROLES, STAFF_ROLES, type UserRole } from '@/lib/constants';
@@ -18,7 +20,7 @@ function auditActor(actor: Actor) {
 
 async function loadTarget(actor: Actor, userId: string) {
   // Campus-scoped: an admin can only see and act on their own campus.
-  const user = await User.findOne({ _id: userId, campus: actor.campus }).select('name role suspendedAt year');
+  const user = await User.findOne({ _id: userId, campus: actor.campus }).select('name role suspendedAt year alumniConfirmedAt');
   if (!user) throw ApiError.notFound('That person is not on your campus.');
   return user;
 }
@@ -48,6 +50,11 @@ export async function changeRole(actor: Actor, userId: string, role: UserRole, r
 
   const before = user.role;
   user.role = role;
+  // An admin choosing "alumni" is the confirmation.
+  if (role === 'alumni') {
+    user.alumniConfirmedAt = new Date();
+    user.alumniConfirmedBy = new Types.ObjectId(actor.id);
+  }
   await user.save();
 
   await recordAudit({
@@ -98,6 +105,29 @@ export async function restore(actor: Actor, userId: string, reason: string): Pro
     action: 'user.restored',
     target: { type: 'user', id: userId, label: user.name },
     detail: { reason },
+  });
+}
+
+/** Vouches that someone who signed up as an alum really is one, which lets them post referrals. */
+export async function confirmAlumni(actor: Actor, userId: string, reason: string): Promise<void> {
+  if (userId === actor.id) throw ApiError.badRequest('Ask another admin to confirm you.');
+  const user = await loadTarget(actor, userId);
+  if (user.role !== 'alumni') throw ApiError.conflict('Only people with the alumni role need confirming.');
+  if (user.alumniConfirmedAt) return;
+
+  await User.updateOne({ _id: userId }, { $set: { alumniConfirmedAt: new Date(), alumniConfirmedBy: actor.id } });
+  await recordAudit({
+    actor: auditActor(actor),
+    action: 'alumni.confirmed',
+    target: { type: 'user', id: userId, label: user.name },
+    detail: { reason },
+  });
+  await notify({
+    user: userId,
+    kind: 'moderation_action',
+    title: 'Your campus confirmed you as an alum',
+    body: 'You can post referrals now.',
+    href: '/jobs',
   });
 }
 

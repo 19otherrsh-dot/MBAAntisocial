@@ -100,6 +100,11 @@ export function formatDayLabel(input: Date | string): string {
   return formatDate(date);
 }
 
+/** The same label mid-sentence: "on campus tomorrow", but still "Friday" and "3 Jan". */
+export function formatDayInline(input: Date | string): string {
+  return formatDayLabel(input).replace(/^(Today|Tomorrow|Yesterday)$/, (word) => word.toLowerCase());
+}
+
 export type Urgency = 'none' | 'safe' | 'soon' | 'urgent' | 'overdue';
 
 /** Countdown text plus a severity band for styling. */

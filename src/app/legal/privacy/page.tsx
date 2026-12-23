@@ -21,6 +21,8 @@ export default function PrivacyPage() {
         <li>Your name, institute email, campus, batch, and year.</li>
         <li>What you post, upload, and book, plus the feedback you write and receive.</li>
         <li>Your points, karma, streak, and badges.</li>
+        <li>How many times you used the AI features each month. Never what you typed there.</li>
+        <li>If you turn on notifications for a device: an address your browser gives us to reach it.</li>
       </ul>
 
       <h2>Who can see what</h2>
@@ -28,6 +30,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Your campus.</strong> Feed posts, resource uploads, and published slots are visible
           to signed-in students at your institute. Nothing crosses to another campus.
+        </li>
+        <li>
+          <strong>Only you.</strong> Your pipeline, shortlists, and Black Book. A company’s page mixes
+          them in for you alone; nobody else can see that you are chasing it.
         </li>
         <li>
           <strong>Only the two of you.</strong> Session feedback and the note you write when booking
@@ -42,7 +48,7 @@ export default function PrivacyPage() {
       <h2>What we do not do</h2>
       <ul>
         <li>No advertising on the feed, and no selling anything about you to anyone.</li>
-        <li>No third-party trackers or analytics pixels.</li>
+        <li>No third-party scripts, tracking cookies, or analytics pixels in your browser.</li>
         <li>
           No engagement ranking. The feed is chronological, so nothing is being optimised against
           your attention.
@@ -58,6 +64,17 @@ export default function PrivacyPage() {
         <li>
           <strong>Google Gemini</strong> — generates AI interview replies and resume feedback from
           what you type or upload there. Resumes are not stored by us.
+        </li>
+        <li>
+          <strong>PostHog</strong>, where your institute has it switched on — counts which screens and
+          features get used. Our server sends it a random code in place of you, plus your campus and
+          role. No name, email, address, company, or anything you typed. You can turn this off in
+          Profile → Help improve the app.
+        </li>
+        <li>
+          <strong>Your browser’s maker</strong> (Google, Apple, Mozilla, or Microsoft) — carries
+          notifications to devices you turned them on for. They are encrypted on the way, so the
+          carrier cannot read them.
         </li>
       </ul>
       <p>Each processes data only to provide its part of the service.</p>

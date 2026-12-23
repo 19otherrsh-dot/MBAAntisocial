@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Plus, Target, Trash2, BookOpen, Bot } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
@@ -27,6 +28,7 @@ import {
   type ApplicationSource,
   type RoleTrack,
 } from '@/lib/constants';
+import { companyHref } from '@/lib/company';
 import { cn, describeDeadline, formatDayLabel, pluralise } from '@/lib/utils';
 import styles from '../app.module.css';
 
@@ -40,11 +42,22 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 ];
 
 export default function PipelinePage() {
+  // `useSearchParams` needs a Suspense boundary to keep the route prerenderable.
+  return (
+    <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}>
+      <Pipeline />
+    </Suspense>
+  );
+}
+
+function Pipeline() {
+  // `?add=Bain` arrives from a company page or a visit.
+  const adding = useSearchParams().get('add')?.slice(0, 120) ?? '';
   const toast = useToast();
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const [filter, setFilter] = useState<Filter>('open');
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(Boolean(adding));
   const [roundTarget, setRoundTarget] = useState<{ application: Application; round: Round | null } | null>(null);
   const [intelTarget, setIntelTarget] = useState<{ application: Application; round: Round } | null>(null);
   const [celebrating, setCelebrating] = useState<Application | null>(null);
@@ -155,6 +168,7 @@ export default function PipelinePage() {
 
       <AddApplicationDialog
         open={addOpen}
+        initialCompany={adding}
         onClose={() => setAddOpen(false)}
         onDone={() => {
           setAddOpen(false);
@@ -225,7 +239,9 @@ function ApplicationCard({
     >
       <div className={styles.appTop}>
         <div style={{ minWidth: 0 }}>
-          <h3 className={styles.appCompany}>{application.company}</h3>
+          <h3 className={styles.appCompany}>
+            <Link href={companyHref(application.company)}>{application.company}</Link>
+          </h3>
           <p className={styles.appRole}>{application.role}</p>
         </div>
         <div className="row gap-2 wrap" style={{ justifyContent: 'flex-end' }}>
@@ -343,16 +359,18 @@ function ApplicationCard({
 
 function AddApplicationDialog({
   open,
+  initialCompany,
   onClose,
   onDone,
 }: {
   open: boolean;
+  initialCompany: string;
   onClose: () => void;
   onDone: () => void;
 }) {
   const toast = useToast();
 
-  const [company, setCompany] = useState('');
+  const [company, setCompany] = useState(initialCompany);
   const [role, setRole] = useState('');
   const [track, setTrack] = useState<RoleTrack>('consulting');
   const [source, setSource] = useState<ApplicationSource>('campus');

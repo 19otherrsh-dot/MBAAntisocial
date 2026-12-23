@@ -2,9 +2,12 @@ import InterviewSlot from '@/models/InterviewSlot';
 import Task from '@/models/Task';
 import CaseComp from '@/models/CaseComp';
 import Application from '@/models/Application';
+import CompanyVisit from '@/models/CompanyVisit';
 import ReminderLog from '@/models/ReminderLog';
 import { notify, type NotifyInput } from '../notifications';
-import { SESSION_TYPE_META, ROUND_TYPE_META } from '../constants';
+import { SESSION_TYPE_META, ROUND_TYPE_META, VISIT_KIND_META } from '../constants';
+import { companyHref } from '../company';
+import { trackersOf } from '../season/manage';
 import { formatDateTime } from '../utils';
 
 /**
@@ -159,12 +162,43 @@ const roundRule: ReminderRule = {
             kind: 'round_upcoming' as const,
             title: `${ROUND_TYPE_META[round.type].label} at ${application.company}: ${formatDateTime(round.scheduledAt!)}`,
             body: 'Your campus logged what this panel asked — worth ten minutes tonight.',
-            href: `/intel?company=${encodeURIComponent(application.company)}`,
+            href: companyHref(application.company),
             entityType: 'application',
             entity: String(application._id),
           },
         }))
     );
+  },
+};
+
+/** Only people tracking the company hear about its visit; everyone else has the calendar. */
+const visitRule: ReminderRule = {
+  name: 'company_visit',
+  async collect(now) {
+    const visits = await CompanyVisit.find({
+      cancelledAt: { $exists: false },
+      startsAt: { $gt: now, $lte: new Date(now.getTime() + 24 * HOUR) },
+    })
+      .limit(BATCH)
+      .lean();
+    const reminders = await Promise.all(
+      visits.map(async (visit) =>
+        (await trackersOf(visit)).map((user) => ({
+          // The time is part of the key, so a visit that moves is announced again.
+          key: `visit:${String(visit._id)}:${visit.startsAt.getTime()}:${user}`,
+          notification: {
+            user,
+            kind: 'company_visit' as const,
+            title: `${visit.company} ${VISIT_KIND_META[visit.kind].label.toLowerCase()}: ${formatDateTime(visit.startsAt)}`,
+            body: visit.venue,
+            href: companyHref(visit.company),
+            entityType: 'visit',
+            entity: String(visit._id),
+          },
+        }))
+      )
+    );
+    return reminders.flat();
   },
 };
 
@@ -174,6 +208,7 @@ export const REMINDER_RULES: readonly ReminderRule[] = [
   taskRule,
   compRule,
   roundRule,
+  visitRule,
 ];
 
 /** Records the key; false when it was already sent (the unique index refuses it). */

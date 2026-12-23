@@ -36,10 +36,15 @@ const READ_ENDPOINTS = [
   '/api/comps',
   '/api/jobs',
   '/api/applications',
+  '/api/companies',
+  '/api/season',
+  '/api/season/visits',
+  '/api/ai/usage',
+  '/api/me/push',
 ];
 
 /** Anything that identifies an IIM Ahmedabad person in a response body. */
-const OTHER_CAMPUS = /@iima\.ac\.in|Sneha Kulkarni|Meera Nair|Tanvi Rao|Arjun Bhatia|Devansh Shah|Campus Admin/;
+const OTHER_CAMPUS = /@iima\.ac\.in|Sneha Kulkarni|Meera Nair|Tanvi Rao|Arjun Bhatia|Devansh Shah|Campus Admin|Kabir Anand/;
 
 const contexts: APIRequestContext[] = [];
 async function as(name: AccountName) {
@@ -81,6 +86,7 @@ test('another campus cannot reach this campus’s records by id', async () => {
     ['upvote a resource', () => outsider.patch('/api/resources', { data: { action: 'upvote', resourceId: resources[0]._id } })],
     ['download a resource', () => outsider.patch('/api/resources', { data: { action: 'download', resourceId: resources[0]._id } })],
     ['message a person', () => outsider.post('/api/messages', { data: { receiverId: user.id ?? user._id, content: 'Hi' } })],
+    ['read a company page', () => outsider.get('/api/companies/bain')],
     ['read a conversation', () => outsider.get(`/api/messages?peerId=${user.id ?? user._id}`)],
   ];
 

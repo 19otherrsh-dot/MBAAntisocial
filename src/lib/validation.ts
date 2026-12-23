@@ -99,6 +99,7 @@ export const updateProfileSchema = z.object({
   bio: trimmed(500).optional(),
   specializations: z.array(trimmed(40)).max(8, 'Pick at most eight.').optional(),
   leaderboardOptIn: z.boolean().optional(),
+  analyticsOptOut: z.boolean().optional(),
   notificationPrefs: z
     .object({
       sessionReminders: z.boolean(),

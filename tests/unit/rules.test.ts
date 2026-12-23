@@ -5,7 +5,7 @@ import { goalProgress, seasonLabel, seasonStart } from '@/lib/season';
 import { formatInr, toBand, formatBand } from '@/lib/money';
 import { parseChannel, userChannel, roomChannel } from '@/lib/realtime';
 import { targetKeyOf } from '@/models/Whisper';
-import { companyKeyOf } from '@/models/Application';
+import { companyKeyOf } from '@/lib/company';
 import { campusForEmail, isCampusBound } from '@/lib/env';
 import { zonedTime } from '@/lib/time';
 

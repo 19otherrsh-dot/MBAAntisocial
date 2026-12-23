@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
+import { leave } from '@/lib/client/leave';
 import { Award, ShieldCheck, Star, Lock, Download, Trash2 } from 'lucide-react';
 import Dialog from '@/components/ui/Dialog';
+import PushSettings from '@/components/push/PushSettings';
 import SecuritySettings from '@/components/security/SecuritySettings';
 import Button from '@/components/ui/Button';
 import { Input, Select, Switch, Textarea } from '@/components/ui/Field';
@@ -49,6 +50,7 @@ function ProfileEditor({ me }: { me: Me }) {
     name: me.name,
     bio: me.bio,
     leaderboardOptIn: me.leaderboardOptIn,
+    analyticsOptOut: me.analyticsOptOut,
     notificationPrefs: { ...me.notificationPrefs },
     mentorProfile: { ...me.mentorProfile },
   }));
@@ -324,7 +326,28 @@ function ProfileEditor({ me }: { me: Me }) {
             }}
           />
         ))}
+        <PushSettings />
       </section>
+
+      {me.analyticsAvailable && (
+        <section className={styles.settingsGroup}>
+          <div>
+            <h3 className={styles.settingsTitle}>Help improve the app</h3>
+            <p className={styles.settingsHint}>
+              Which screens and features get used, under a random code. Never your name, email, or anything you type.
+            </p>
+          </div>
+          <Switch
+            label="Count my usage"
+            hint="Turn this off and nothing about your usage is sent to our analytics provider."
+            checked={!(draft.analyticsOptOut ?? false)}
+            onChange={(checked) => {
+              setDraft({ ...draft, analyticsOptOut: !checked });
+              void save.run({ analyticsOptOut: !checked });
+            }}
+          />
+        </section>
+      )}
 
       {/* ───── Badges ───── */}
       <section className={styles.settingsGroup}>
@@ -406,7 +429,7 @@ function AccountData() {
 
   const remove = useAction(async () => {
     await api.delete('/api/me', undefined, { password, confirm: word });
-    await signOut({ callbackUrl: '/?deleted=1' });
+    await leave('/?deleted=1', { sessionAlive: false });
   });
 
   return (

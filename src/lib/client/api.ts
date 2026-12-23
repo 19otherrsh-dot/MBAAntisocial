@@ -109,6 +109,11 @@ export const api = {
     request<T>(path, { method: 'DELETE', query, body }),
 };
 
+/** True when an AI allowance is used up, rather than something having gone wrong. */
+export function isLimitReached(error: unknown): boolean {
+  return error instanceof ApiClientError && error.code === 'ai_limit_reached';
+}
+
 /** Human-readable message for anything thrown by a request. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiClientError) return error.message;

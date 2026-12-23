@@ -23,7 +23,8 @@ import CaseComp from '../src/models/CaseComp';
 import LedgerEntry from '../src/models/LedgerEntry';
 import Notification from '../src/models/Notification';
 import Report from '../src/models/Report';
-import Application, { companyKeyOf } from '../src/models/Application';
+import Application from '../src/models/Application';
+import { companyKeyOf } from '../src/lib/company';
 import InterviewQuestion from '../src/models/InterviewQuestion';
 import Job from '../src/models/Job';
 import Whisper from '../src/models/Whisper';
@@ -32,6 +33,11 @@ import Bounty from '../src/models/Bounty';
 import StudyRoom from '../src/models/StudyRoom';
 import RoomMessage from '../src/models/RoomMessage';
 import Contact from '../src/models/Contact';
+import PlacementSeason from '../src/models/PlacementSeason';
+import CompanyVisit, { type ICompanyVisit } from '../src/models/CompanyVisit';
+import AiUsage from '../src/models/AiUsage';
+import AiQuotaCounter from '../src/models/AiQuotaCounter';
+import { campusMonthly, monthKey } from '../src/lib/ai-usage/quotas';
 import Message from '../src/models/Message';
 import { zonedParts, zonedTime, dayKey, startOfWeek } from '../src/lib/time';
 
@@ -42,6 +48,8 @@ const STAFF_EMAIL = 'placements@iima.ac.in';
 const ADMIN_EMAIL = 'admin@iima.ac.in';
 /** One person on another campus, to prove the campus boundary holds (e2e/isolation.spec.ts). */
 const OUTSIDER_EMAIL = 'rohan@iimb.ac.in';
+/** Signed up as an alum; no admin has confirmed it yet. */
+const ALUM_EMAIL = 'kabir@iima.ac.in';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -110,7 +118,7 @@ async function seed() {
   await connectDB();
   console.log(`Connected to ${mongoose.connection.name}`);
 
-  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL);
+  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL, ALUM_EMAIL);
 
   // Scoped to the seeded campus so a shared database is not destroyed.
   const existing = await User.find({ email: { $in: emails } }).select('_id').lean();
@@ -132,6 +140,7 @@ async function seed() {
       Whisper.deleteMany({ author: { $in: existingIds } }),
       Bounty.deleteMany({ owner: { $in: existingIds } }),
       Contact.deleteMany({ owner: { $in: existingIds } }),
+      AiUsage.deleteMany({ user: { $in: existingIds } }),
       Message.deleteMany({ $or: [{ sender: { $in: existingIds } }, { receiver: { $in: existingIds } }] }),
       StudyRoom.deleteMany({ createdBy: { $in: existingIds } }),
       RoomMessage.deleteMany({ author: { $in: existingIds } }),
@@ -143,6 +152,8 @@ async function seed() {
   // campus. This is a development seed for a demo campus; never run it against
   // a database holding that campus's real reports.
   await Offer.deleteMany({ campus: CAMPUS });
+  await PlacementSeason.deleteMany({ campus: CAMPUS });
+  await CompanyVisit.deleteMany({ campus: CAMPUS });
 
   /*
    * Created one at a time rather than with insertMany, because the password
@@ -243,6 +254,19 @@ async function seed() {
     year: 2,
     role: 'admin',
     bio: 'Institute administrator.',
+    leaderboardOptIn: false,
+    onboardedAt: new Date(),
+  });
+
+  await User.create({
+    name: 'Kabir Anand',
+    email: ALUM_EMAIL,
+    password: PASSWORD,
+    campus: CAMPUS,
+    batch: '2019-21',
+    year: 2,
+    role: 'alumni',
+    bio: 'Batch of 2021. Happy to refer people I have spoken to.',
     leaderboardOptIn: false,
     onboardedAt: new Date(),
   });
@@ -921,6 +945,7 @@ async function seed() {
     { company: 'Accenture Strategy', role: 'Management Consultant', baseSalary: 2_600_000 },
   ].map((offer, index) => ({
     ...offer,
+    companyKey: companyKeyOf(offer.company),
     campus: CAMPUS,
     location: index % 2 === 0 ? 'Mumbai' : 'Gurugram',
     signingBonus: index < 3 ? 300_000 : 0,
@@ -930,6 +955,7 @@ async function seed() {
   offerRows.push(
     {
       company: 'Flipkart',
+      companyKey: companyKeyOf('Flipkart'),
       role: 'Product Manager Intern',
       baseSalary: 200_000,
       campus: CAMPUS,
@@ -940,6 +966,7 @@ async function seed() {
     },
     {
       company: 'Hindustan Unilever',
+      companyKey: companyKeyOf('Hindustan Unilever'),
       role: 'Marketing Intern',
       baseSalary: 175_000,
       campus: CAMPUS,
@@ -950,6 +977,44 @@ async function seed() {
     }
   );
   await Offer.insertMany(offerRows);
+
+  // ── Placement season: twelve days out, with a week of visits ──────────────
+  await PlacementSeason.create({
+    campus: CAMPUS,
+    name: 'Summer placements',
+    startsAt: at(12, 0),
+    endsAt: at(19, 23, 59),
+    audience: 'all',
+    setBy: staff._id,
+  });
+  // `create`, not `insertMany`: the company key is set by a validate hook.
+  const visits: Array<Pick<ICompanyVisit, 'company' | 'kind' | 'startsAt' | 'venue' | 'note'>> = [
+    { company: 'Bain & Company', kind: 'talk', startsAt: at(1, 18), venue: 'Main auditorium', note: 'Bring questions about the Mumbai office.' },
+    { company: 'Kearney', kind: 'test', startsAt: at(2, 10), venue: 'Computer lab 2', note: 'Ninety minutes, laptops provided.' },
+    { company: 'Goldman Sachs', kind: 'talk', startsAt: at(3, 17, 30), venue: 'Seminar hall 4', note: '' },
+    { company: 'Flipkart', kind: 'interviews', startsAt: at(5, 9), venue: 'Placement block', note: 'Shortlisted candidates only.' },
+  ];
+  await CompanyVisit.create(visits.map((visit) => ({ ...visit, campus: CAMPUS, addedBy: staff._id })));
+
+  // ── A month of AI use, for the admin's usage view ─────────────────────────
+  const aiUsage = await AiUsage.insertMany(
+    [...juniors, ...seniors].slice(0, 7).map((person, index) => ({
+      user: person._id,
+      campus: CAMPUS,
+      month: monthKey(),
+      feature: (['interview', 'interview', 'roast', 'debrief'] as const)[index % 4],
+      calls: 4 + ((index * 7) % 15),
+      inputTokens: 9_000 + index * 2_300,
+      outputTokens: 2_400 + index * 610,
+    }))
+  );
+  await AiQuotaCounter.deleteMany({ key: { $regex: `^(person:(${existingIds.join('|') || '-'}):|campus:${CAMPUS}:)` } });
+  const allowance = campusMonthly(0).window({ id: '', campus: CAMPUS }, new Date());
+  await AiQuotaCounter.create({
+    key: allowance.key,
+    used: aiUsage.reduce((sum, row) => sum + row.calls, 0),
+    expiresAt: allowance.resetsAt,
+  });
 
   // ── The Syndicate ────────────────────────────────────────────────────────
   await Bounty.insertMany([
@@ -1007,9 +1072,10 @@ async function seed() {
     [
       { name: 'Rhea Kapoor', company: 'Bain & Company', role: 'Consultant · alum', status: 'warm', days: 21 },
       { name: 'Vikram Sethi', company: 'Kearney', role: 'Principal', status: 'cold', days: 9 },
-      { name: 'Ananya Raghavan', company: 'McKinsey (summers)', role: 'Senior', status: 'advocate', days: 2 },
+      { name: 'Ananya Raghavan', company: 'McKinsey', role: 'Senior', status: 'advocate', days: 2 },
     ].map(({ days, ...contact }) => ({
       ...contact,
+      companyKey: companyKeyOf(contact.company),
       owner: juniors[0]._id,
       campus: CAMPUS,
       notes: '',
@@ -1079,6 +1145,7 @@ async function seed() {
   console.log(`Password: ${PASSWORD}   (every account)\n`);
   console.log(`Placement office:  ${STAFF_EMAIL}   (campus report)`);
   console.log(`Campus admin:      ${ADMIN_EMAIL}   (admin console)`);
+  console.log(`Unconfirmed alum:  ${ALUM_EMAIL}   (cannot post referrals until an admin confirms)`);
   console.log(`Another campus:    ${OUTSIDER_EMAIL}   (IIM Bangalore — sees none of the above)`);
   console.log(`Senior/moderator:  ${SENIORS[0].email}`);
   console.log(`Senior (mentor):   ${SENIORS[2].email}`);

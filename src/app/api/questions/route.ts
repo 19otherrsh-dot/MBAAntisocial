@@ -4,7 +4,8 @@ import { createQuestionSchema, questionQuerySchema, questionActionSchema } from 
 import { award, revoke, grantBadge } from '@/lib/gamification';
 import { notify } from '@/lib/notifications';
 import InterviewQuestion from '@/models/InterviewQuestion';
-import Application, { companyKeyOf } from '@/models/Application';
+import Application from '@/models/Application';
+import { companyKeyOf } from '@/lib/company';
 import { QUESTION_FRESHNESS_MONTHS } from '@/lib/constants';
 import type { QueryFilter } from 'mongoose';
 import type { IInterviewQuestion } from '@/models/InterviewQuestion';

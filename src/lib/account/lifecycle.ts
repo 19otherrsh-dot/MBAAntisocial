@@ -17,6 +17,8 @@ import Report from '@/models/Report';
 import InterviewQuestion from '@/models/InterviewQuestion';
 import InterviewSlot from '@/models/InterviewSlot';
 import CaseComp from '@/models/CaseComp';
+import AiUsage from '@/models/AiUsage';
+import PushSubscription from '@/models/PushSubscription';
 
 /**
  * Account export and deletion — the data-subject rights a commercial product
@@ -42,6 +44,8 @@ export async function exportAccount(userId: string) {
     bounties,
     slots,
     reports,
+    aiUsage,
+    devices,
   ] = await Promise.all([
     User.findById(id).lean(),
     Task.find({ user: id }).lean(),
@@ -58,6 +62,9 @@ export async function exportAccount(userId: string) {
     Bounty.find({ $or: [{ owner: id }, { slotsFilled: id }] }).lean(),
     InterviewSlot.find({ $or: [{ mentor: id }, { bookedBy: id }] }).lean(),
     Report.find({ reporter: id }).lean(),
+    AiUsage.find({ user: id }).lean(),
+    // Without the address and keys: they are credentials, not information.
+    PushSubscription.find({ user: id }).select('label createdAt').lean(),
   ]);
 
   return {
@@ -79,6 +86,8 @@ export async function exportAccount(userId: string) {
     splits: bounties,
     sessions: slots,
     reportsFiled: reports,
+    aiUsage,
+    notificationDevices: devices,
   };
 }
 
@@ -106,6 +115,8 @@ export async function deleteAccount(userId: string): Promise<void> {
     Task.deleteMany({ user: id }),
     Application.deleteMany({ user: id }),
     Contact.deleteMany({ owner: id }),
+    AiUsage.deleteMany({ user: id }),
+    PushSubscription.deleteMany({ user: id }),
     LedgerEntry.deleteMany({ user: id }),
     Notification.deleteMany({ $or: [{ user: id }, { actor: id }] }),
     Message.deleteMany({ $or: [{ sender: id }, { receiver: id }] }),

@@ -56,6 +56,9 @@ export const RATE_LIMITS = {
    * because the failure mode is a bill rather than a slow page.
    */
   ai: { limit: 40, windowSeconds: 3600 },
+  /** Page views, reported by the browser. */
+  analytics: { limit: 120, windowSeconds: 300 },
+  pushTest: { limit: 5, windowSeconds: 600 },
   chat: { limit: 60, windowSeconds: 300 },
   /** Account export and deletion: rare, and expensive. */
   account: { limit: 5, windowSeconds: 3600 },

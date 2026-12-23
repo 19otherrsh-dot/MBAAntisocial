@@ -578,10 +578,33 @@ export const NOTIFICATION_KINDS = [
   'badge_earned',
   'moderation_action',
   'round_upcoming',
+  'company_visit',
   'intel_requested',
   'question_upvoted',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+// ───────────────────────── Placement season ─────────────────────────
+
+/** Who a season or a company visit is for. */
+export const SEASON_AUDIENCES = ['all', 'first_years', 'second_years'] as const;
+export type SeasonAudience = (typeof SEASON_AUDIENCES)[number];
+
+export const SEASON_AUDIENCE_LABEL: Record<SeasonAudience, string> = {
+  all: 'Everyone',
+  first_years: 'First-years',
+  second_years: 'Second-years',
+};
+
+export const VISIT_KINDS = ['talk', 'test', 'interviews', 'other'] as const;
+export type VisitKind = (typeof VISIT_KINDS)[number];
+
+export const VISIT_KIND_META: Record<VisitKind, { label: string; tone: Tone }> = {
+  talk: { label: 'Pre-placement talk', tone: 'blue' },
+  test: { label: 'Test', tone: 'amber' },
+  interviews: { label: 'Interviews', tone: 'violet' },
+  other: { label: 'Event', tone: 'slate' },
+};
 
 // ───────────────────────── Shared UI vocabulary ─────────────────────────
 

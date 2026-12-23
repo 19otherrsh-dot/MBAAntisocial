@@ -3,6 +3,7 @@ import { PDFParse } from 'pdf-parse';
 import { route } from '@/lib/api/handler';
 import { ApiError } from '@/lib/api/errors';
 import { requireModel, streamAsText } from '@/lib/ai';
+import { aiMeter } from '@/lib/ai-usage/meter';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@/lib/constants';
 
 /** Upper bound on the text handed to the model, so one CV cannot cost a fortune. */
@@ -93,14 +94,17 @@ Rules:
 
 The candidate is ${actor.name}, a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campus}. Start straight in with the critique.`;
 
-  const result = streamText({
-    model,
-    system,
-    messages: [
-      { role: 'user', content: `Here is the text extracted from my resume:\n\n${extractedText}` },
-    ],
-    onError: () => {},
-  });
-
-  return streamAsText(result);
+  return aiMeter.run(actor, 'roast', (reportTokens) =>
+    streamAsText(
+      streamText({
+        model,
+        system,
+        messages: [
+          { role: 'user', content: `Here is the text extracted from my resume:\n\n${extractedText}` },
+        ],
+        onEnd: ({ totalUsage }) => reportTokens(totalUsage),
+        onError: () => {},
+      })
+    )
+  );
 });

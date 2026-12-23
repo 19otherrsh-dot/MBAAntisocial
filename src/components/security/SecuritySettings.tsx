@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { signOut } from 'next-auth/react';
+import { leave } from '@/lib/client/leave';
 import { Download, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
@@ -270,7 +270,7 @@ function CodeActionDialog({
 function SignOutEverywhereDialog({ onClose }: { onClose: () => void }) {
   const run = useAction(async () => {
     await api.delete('/api/me/sessions');
-    await signOut({ callbackUrl: '/login?error=signed_out_everywhere' });
+    await leave('/login?error=signed_out_everywhere', { sessionAlive: false });
   });
   return (
     <Dialog

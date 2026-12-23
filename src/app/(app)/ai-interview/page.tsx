@@ -7,9 +7,10 @@ import { BookOpen, CalendarClock, ClipboardCheck, RotateCcw, Send, Square } from
 import Button from '@/components/ui/Button';
 import { Banner, Chip } from '@/components/ui/Display';
 import { Input, Select } from '@/components/ui/Field';
+import AiAllowance from '@/components/ai/AiAllowance';
 import Markdown from '@/components/ui/Markdown';
 import { useApiQuery } from '@/lib/client/hooks';
-import { api, errorMessage, notifyMutation } from '@/lib/client/api';
+import { api, errorMessage, isLimitReached, notifyMutation } from '@/lib/client/api';
 import { readTextStream } from '@/lib/client/stream';
 import {
   ROLE_TRACKS,
@@ -66,6 +67,8 @@ function Interview() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Trying again cannot help once an allowance is used up.
+  const [limitReached, setLimitReached] = useState(false);
   const [grounded, setGrounded] = useState(0);
   const [debrief, setDebrief] = useState<{ result: Debrief; rubric: RubricCriterion[] } | null>(null);
   const [scoring, setScoring] = useState(false);
@@ -106,6 +109,7 @@ function Interview() {
       // Stopping is the user's own choice, not an error to report.
       if (!(caught instanceof DOMException && caught.name === 'AbortError')) {
         setError(errorMessage(caught) || 'The interviewer dropped off. Try again.');
+        setLimitReached(isLimitReached(caught));
       }
     } finally {
       setBusy(false);
@@ -144,6 +148,7 @@ function Interview() {
       setDebrief({ result: result.debrief, rubric: result.rubric });
     } catch (caught) {
       setError(errorMessage(caught));
+      setLimitReached(isLimitReached(caught));
     } finally {
       setScoring(false);
     }
@@ -228,6 +233,8 @@ function Interview() {
             Start the interview
           </Button>
 
+          <AiAllowance />
+
           <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>
             It will not hand you answers, and it will say when one was weak. Answer three or more
             questions to get a scorecard on the same rubric your seniors use.
@@ -295,7 +302,8 @@ function Interview() {
             <Banner
               variant="danger"
               action={
-                !debrief && (
+                !debrief &&
+                !limitReached && (
                   <Button size="sm" variant="secondary" onClick={() => void ask(messages)}>
                     Try again
                   </Button>

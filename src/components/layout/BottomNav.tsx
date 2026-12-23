@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { signOut } from 'next-auth/react';
+import { leave } from '@/lib/client/leave';
 import { LogOut, UserRound, X } from 'lucide-react';
 import { NAV_GROUPS, TABS, canSee, isActive, sectionForPath } from './navigation';
 import ThemeToggle from './ThemeToggle';
@@ -148,7 +148,7 @@ export default function BottomNav() {
               </span>
               <span className={styles.sheetLabel}>Profile and settings</span>
             </Link>
-            <button type="button" className={styles.sheetItem} onClick={() => signOut({ callbackUrl: '/login' })}>
+            <button type="button" className={styles.sheetItem} onClick={() => leave('/login')}>
               <span className={styles.sheetIcon}>
                 <LogOut size={18} />
               </span>

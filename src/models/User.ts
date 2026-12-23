@@ -78,6 +78,14 @@ export interface IUser {
   /** §6.5 — recorded before a user can contribute or download resources. */
   honorCodeAcceptedAt?: Date;
   onboardedAt?: Date;
+  /**
+   * When staff confirmed this person really graduated from here. Ticking
+   * "alumni" at sign-up is a claim; posting referrals needs this.
+   */
+  alumniConfirmedAt?: Date;
+  alumniConfirmedBy?: Types.ObjectId;
+  /** Turned off "help improve the app": no analytics events at all. */
+  analyticsOptOut: boolean;
   suspendedAt?: Date;
   suspendedBy?: Types.ObjectId;
   suspensionReason: string;
@@ -202,6 +210,9 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
 
     honorCodeAcceptedAt: { type: Date },
     onboardedAt: { type: Date },
+    alumniConfirmedAt: { type: Date },
+    alumniConfirmedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    analyticsOptOut: { type: Boolean, default: false },
     suspendedAt: { type: Date },
     suspendedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     suspensionReason: { type: String, default: '', maxlength: 500 },

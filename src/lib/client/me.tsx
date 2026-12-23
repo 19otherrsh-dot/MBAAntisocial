@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { signOut } from 'next-auth/react';
+import { leave } from '@/lib/client/leave';
 import { useApiQuery } from './hooks';
 import type { SessionType, UserRole } from '@/lib/constants';
 
@@ -42,6 +42,9 @@ export interface Me {
   specializations: string[];
   mentorProfile: MentorProfile;
   canMentor: boolean;
+  canPostReferrals: boolean;
+  analyticsAvailable: boolean;
+  analyticsOptOut: boolean;
   points: number;
   karma: number;
   streak: number;
@@ -112,7 +115,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
     const onUnauthorized = () => {
       if (leaving) return;
       leaving = true;
-      void signOut({ callbackUrl: '/login?error=session_ended' });
+      void leave('/login?error=session_ended', { sessionAlive: false });
     };
     window.addEventListener('api:unauthorized', onUnauthorized);
     return () => window.removeEventListener('api:unauthorized', onUnauthorized);

@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { z, type ZodType } from 'zod';
 import { auth } from '@/lib/auth';
 import connectDB from '@/lib/mongodb';
+import { canPostReferrals } from '@/lib/alumni';
 import User from '@/models/User';
 import { hasStepUp } from '@/lib/security/two-factor';
 import { ApiError, toErrorResponse } from './errors';
@@ -22,6 +23,7 @@ export interface Actor {
   canModerate: boolean;
   canReadReport: boolean;
   isAdmin: boolean;
+  canPostReferrals: boolean;
   twoFactorEnabled: boolean;
   /** This session's id, which step-up grants are bound to. */
   sid: string;
@@ -132,7 +134,7 @@ export function route<TBody = undefined, TQuery = undefined>(
  */
 async function resolveActor(userId: string, authAt: number | undefined, sid: string | undefined): Promise<Actor> {
   const user = await User.findById(userId)
-    .select('name email campus batch year role suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt')
+    .select('name email campus batch year role suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt')
     .lean();
 
   if (!user) throw ApiError.unauthorized();
@@ -163,6 +165,7 @@ async function resolveActor(userId: string, authAt: number | undefined, sid: str
     canModerate: MODERATOR_ROLES.includes(user.role),
     canReadReport: STAFF_ROLES.includes(user.role),
     isAdmin: ADMIN_ROLES.includes(user.role),
+    canPostReferrals: canPostReferrals(user),
     twoFactorEnabled: Boolean(user.twoFactor?.enabledAt),
     sid: sid ?? '',
   };

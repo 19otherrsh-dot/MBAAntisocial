@@ -1,0 +1,37 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
+
+.cardName { font-size: var(--t-md); font-weight: 620; overflow-wrap: anywhere; }
+.cardFacts { font-size: var(--t-sm); color: var(--text-secondary); }
+.cardVisit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-sm);
+  font-weight: 560;
+  color: var(--amber-text);
+}
+
+/* Sections on a company's own page */
+.rounds { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-3) var(--s-3) 0; }
+.entry { padding: var(--s-3); border-radius: var(--r-md); }
+.entry + .entry { border-top: 1px solid var(--line); border-radius: 0; }
+.entryText { font-size: var(--t-base); line-height: 1.5; overflow-wrap: anywhere; }
+.entryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  margin-top: 4px;
+  font-size: var(--t-xs);
+  color: var(--text-muted);
+}
+.money { font-weight: 620; font-variant-numeric: tabular-nums; }

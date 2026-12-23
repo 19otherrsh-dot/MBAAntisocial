@@ -5,6 +5,7 @@ import { env, isEmailDomainAllowed, campusForEmail, isCampusBound } from '@/lib/
 import { issueToken, VERIFY_EMAIL_TTL_MS } from '@/lib/tokens';
 import { sendVerificationEmail } from '@/lib/email';
 import User from '@/models/User';
+import { track } from '@/lib/analytics/track';
 
 /**
  * Account creation.
@@ -69,6 +70,7 @@ export const POST = publicRoute({ body: registerSchema, rateLimit: 'register' },
       : {}),
   });
 
+  await track(String(user._id), { name: 'signed_up', props: { method: 'password' } });
   if (verification) await sendVerificationEmail(user.email, user.name, verification.raw);
 
   return created({

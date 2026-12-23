@@ -1,7 +1,8 @@
 import { route, ok } from '@/lib/api/handler';
 import { ApiError } from '@/lib/api/errors';
 import { updateApplicationSchema, objectId } from '@/lib/validation';
-import Application, { companyKeyOf, serialiseRound } from '@/models/Application';
+import Application, { serialiseRound } from '@/models/Application';
+import { companyKeyOf } from '@/lib/company';
 import Task from '@/models/Task';
 import { APPLICATION_STAGE_META } from '@/lib/constants';
 

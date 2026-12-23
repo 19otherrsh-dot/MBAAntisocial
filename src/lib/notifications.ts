@@ -11,7 +11,7 @@ import { CHANNELS, type Delivery } from './notify/channels';
  * Every module routes through `notify` rather than writing to the collection,
  * so preference checks, self-notification suppression, and copy conventions are
  * enforced once. The in-app record is always written; every other way of
- * reaching someone (realtime, email, and whatever comes next) is a channel in
+ * reaching someone (realtime, email, push, and whatever comes next) is a channel in
  * `notify/channels.ts`, each deciding for itself whether it carries a kind.
  */
 
@@ -37,6 +37,7 @@ const PREFERENCE_GATE: Partial<Record<NotificationKind, keyof PrefFlags>> = {
   slot_rescheduled: 'sessionReminders',
   task_due_soon: 'deadlineReminders',
   comp_deadline: 'deadlineReminders',
+  company_visit: 'deadlineReminders',
   post_reply: 'feedComments',
 };
 

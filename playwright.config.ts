@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { generateVAPIDKeys } from 'web-push';
 
 /**
  * End-to-end tests against a production build.
@@ -10,6 +11,21 @@ import { defineConfig, devices } from '@playwright/test';
  * itself unless one is already running on the port.
  */
 const PORT = Number(process.env.E2E_PORT ?? 3000);
+/** Stands in for PostHog; `e2e/analytics.spec.ts` listens here. */
+export const ANALYTICS_PORT = PORT + 1;
+
+/** Optional services switched on for the run, with throwaway keys that reach nothing. */
+function optionalServices(): Record<string, string> {
+  const vapid = generateVAPIDKeys();
+  return {
+    GOOGLE_GENERATIVE_AI_API_KEY: 'e2e-placeholder',
+    VAPID_PUBLIC_KEY: vapid.publicKey,
+    VAPID_PRIVATE_KEY: vapid.privateKey,
+    VAPID_SUBJECT: 'mailto:e2e@example.com',
+    POSTHOG_KEY: 'e2e-placeholder',
+    POSTHOG_HOST: `http://127.0.0.1:${ANALYTICS_PORT}`,
+  };
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -31,6 +47,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm start',
+    env: optionalServices(),
     port: PORT,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

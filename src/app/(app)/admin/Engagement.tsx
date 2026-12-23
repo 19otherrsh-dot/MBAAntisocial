@@ -5,6 +5,7 @@ import { Stat, Banner } from '@/components/ui/Display';
 import { useApiQuery } from '@/lib/client/hooks';
 import { cn } from '@/lib/utils';
 import type { Engagement as Data } from '@/lib/admin/engagement';
+import Columns from './Columns';
 import appStyles from '../app.module.css';
 import styles from './engagement.module.css';
 
@@ -21,9 +22,6 @@ export default function Engagement() {
 
   if (error) return <Banner variant="danger">{error}</Banner>;
   if (loading || !data) return <div className="skeleton" style={{ height: 420 }} />;
-
-  const peak = Math.max(1, ...data.weeks.map((week) => week.active));
-  const latest = data.weeks.length - 1;
 
   return (
     <div className="stack gap-5">
@@ -73,28 +71,15 @@ export default function Engagement() {
             </tbody>
           </table>
         ) : (
-          <>
-            <div className={styles.columns} role="list" aria-label="People active each week">
-              {data.weeks.map((week, index) => {
-                const description = `Week from ${short(week.start)}: ${week.active} active, ${week.joined} joined`;
-                return (
-                  <div key={week.start} className={styles.column} role="listitem" tabIndex={0} aria-label={description}>
-                    <span className={styles.tooltip} aria-hidden>
-                      {description}
-                    </span>
-                    {/* Only the latest value is labelled; hover or the table gives the rest. */}
-                    {index === latest && <span className={styles.columnValue}>{week.active}</span>}
-                    <span className={styles.bar} style={{ height: `${(week.active / peak) * 85}%` }} />
-                  </div>
-                );
-              })}
-            </div>
-            <div className={styles.axis} aria-hidden>
-              {data.weeks.map((week, index) => (
-                <span key={week.start}>{index === latest ? 'This week' : short(week.start)}</span>
-              ))}
-            </div>
-          </>
+          <Columns
+            label="People active each week"
+            points={data.weeks.map((week, index) => ({
+              key: week.start,
+              label: index === data.weeks.length - 1 ? 'This week' : short(week.start),
+              value: week.active,
+              description: `Week from ${short(week.start)}: ${week.active} active, ${week.joined} joined`,
+            }))}
+          />
         )}
       </section>
 

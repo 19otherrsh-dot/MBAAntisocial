@@ -4,6 +4,7 @@ import { createOfferSchema } from '@/lib/validation';
 import { MIN_REPORTABLE_COHORT } from '@/lib/constants';
 import { ApiError } from '@/lib/api/errors';
 import { toBand } from '@/lib/money';
+import { publicOffer } from '@/lib/offers';
 import User from '@/models/User';
 
 /**
@@ -66,22 +67,7 @@ export const GET = route({}, async ({ actor }) => {
       avgBonus: Math.round(s.avgBonus),
       count: s.count,
     })),
-    recent: recent.map((offer) => {
-      const base = toBand(offer.baseSalary);
-      return {
-        _id: String(offer._id),
-        company: offer.company,
-        role: offer.role,
-        location: offer.location,
-        track: offer.track,
-        offerType: offer.offerType,
-        baseBand: base,
-        hasBonus: offer.signingBonus > 0,
-        // Month precision only. A day-level timestamp plus a company name is
-        // enough for a batch to work out who.
-        reportedMonth: new Date(offer.createdAt).toISOString().slice(0, 7),
-      };
-    }),
+    recent: recent.map(publicOffer),
     totalReports,
     minCohort: MIN_REPORTABLE_COHORT,
     suppressedTracks: totalReports > 0 && stats.length === 0,

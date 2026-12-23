@@ -1,39 +1,15 @@
-import type { INotification } from '@/models/Notification';
 import type { NotificationKind } from '../constants';
-import type { CalendarEvent } from '../calendar';
 import { generateIcs } from '../calendar';
 import { publish } from '../pusherServer';
 import { userChannel } from '../realtime';
 import { sendEmail } from '../email';
 import { env } from '../env';
+import { configuredPushSender } from '../push/sender';
+import { MongoSubscriptionStore } from '../push/subscriptions';
+import type { Delivery, NotificationChannel } from './channel';
+import { WebPushChannel } from './push';
 
-/**
- * Delivery channels for a notification that has already been recorded.
- *
- * `notify()` decides *whether* and *what*; each channel decides only *how* it
- * delivers. Adding web push or SMS is a new class appended to `CHANNELS`, with
- * no change to `notify()` or its callers.
- */
-export interface Recipient {
-  id: string;
-  name: string;
-  email: string;
-  prefs: { email: boolean };
-}
-
-export interface Delivery {
-  notification: Pick<INotification, 'kind' | 'title' | 'body' | 'href'> & { _id: unknown };
-  recipient: Recipient;
-  /** A calendar event to offer alongside, where the channel can carry one. */
-  calendar?: CalendarEvent;
-}
-
-export interface NotificationChannel {
-  readonly name: string;
-  /** Whether this channel carries this delivery at all. */
-  accepts(delivery: Delivery): boolean;
-  send(delivery: Delivery): Promise<void>;
-}
+export type { Delivery, NotificationChannel, Recipient } from './channel';
 
 /** Live push to the person's open tabs. */
 export class RealtimeChannel implements NotificationChannel {
@@ -59,6 +35,7 @@ export const EMAIL_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKi
   'task_due_soon',
   'comp_deadline',
   'round_upcoming',
+  'company_visit',
   'moderation_action',
 ]);
 
@@ -81,4 +58,8 @@ export class EmailChannel implements NotificationChannel {
   }
 }
 
-export const CHANNELS: readonly NotificationChannel[] = [new RealtimeChannel(), new EmailChannel()];
+export const CHANNELS: readonly NotificationChannel[] = [
+  new RealtimeChannel(),
+  new EmailChannel(),
+  new WebPushChannel(configuredPushSender(), new MongoSubscriptionStore()),
+];

@@ -17,6 +17,8 @@ import { useApiQuery, useNow } from '@/lib/client/hooks';
 import { endOfDay } from '@/lib/time';
 import { useMe } from '@/lib/client/me';
 import { useGame } from '@/lib/client/game';
+import SeasonPanel from '@/components/season/SeasonPanel';
+import type { SeasonOverview } from '@/components/season/types';
 import Mascot from '@/components/game/Mascot';
 import g from '@/components/game/game.module.css';
 import { Chip, Stat, Banner, Avatar } from '@/components/ui/Display';
@@ -165,6 +167,11 @@ export default function HomePage() {
   const tasks = useApiQuery<TaskResponse>('/api/tasks', { includeCompleted: 'false' });
   const bookings = useApiQuery<{ slots: SlotRow[] }>('/api/sessions', { view: 'bookings', limit: 5 });
   const comps = useApiQuery<{ comps: CompRow[] }>('/api/comps', { saved: 'true' });
+
+  // In season, the day's plan takes the place of the plain list of rounds: it
+  // starts with those same rounds.
+  const season = useApiQuery<SeasonOverview>('/api/season');
+  const inSeason = season.data !== null && season.data.phase.state !== 'off';
 
   const firstName = me?.name.split(' ')[0] ?? 'there';
 
@@ -337,7 +344,7 @@ export default function HomePage() {
         </div>
 
         <div className="stack gap-5">
-          <PipelinePanel />
+          {inSeason ? <SeasonPanel overview={season.data!} /> : !season.loading && <PipelinePanel />}
 
           <section className={styles.panel}>
             <div className={styles.panelHead}>

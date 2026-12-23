@@ -14,6 +14,8 @@ interface OutgoingEmail {
   subject: string;
   /** Plain-text lead paragraph. */
   intro: string;
+  /** Headed lists between the lead and the button, e.g. the weekly digest. */
+  sections?: Array<{ heading: string; lines: string[] }>;
   action: { label: string; url: string };
   /** Plain-text footnote, e.g. how long the link lasts. */
   footnote: string;
@@ -29,14 +31,24 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function render(message: OutgoingEmail): { html: string; text: string } {
-  const text = `${message.intro}\n\n${message.action.label}: ${message.action.url}\n\n${message.footnote}`;
+export function renderEmail(message: OutgoingEmail): { html: string; text: string } {
+  const sections = message.sections ?? [];
+  const sectionText = sections.map(({ heading, lines }) => `${heading}\n${lines.map((line) => `- ${line}`).join('\n')}\n\n`).join('');
+  const sectionHtml = sections
+    .map(
+      ({ heading, lines }) =>
+        `<p style="margin:0 0 6px;font-weight:600;font-size:15px">${escapeHtml(heading)}</p>
+    <ul style="margin:0 0 24px;padding-left:20px;font-size:15px;line-height:1.55">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
+    `
+    )
+    .join('');
+  const text = `${message.intro}\n\n${sectionText}${message.action.label}: ${message.action.url}\n\n${message.footnote}`;
   const html = `<!doctype html>
 <html><body style="margin:0;padding:32px 16px;background:#f6f5f1;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1b19">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e4e1d8;border-radius:14px;padding:28px">
     <p style="margin:0 0 20px;font-weight:700;font-size:16px">MBA<span style="color:#5b47f5">Antisocial</span></p>
     <p style="margin:0 0 24px;font-size:15px;line-height:1.55">${escapeHtml(message.intro)}</p>
-    <p style="margin:0 0 24px"><a href="${escapeHtml(message.action.url)}" style="display:inline-block;background:#5b47f5;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:9px">${escapeHtml(message.action.label)}</a></p>
+    ${sectionHtml}<p style="margin:0 0 24px"><a href="${escapeHtml(message.action.url)}" style="display:inline-block;background:#5b47f5;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:9px">${escapeHtml(message.action.label)}</a></p>
     <p style="margin:0;font-size:13px;line-height:1.5;color:#6f6c64">${escapeHtml(message.footnote)}</p>
   </div>
 </body></html>`;
@@ -45,7 +57,7 @@ function render(message: OutgoingEmail): { html: string; text: string } {
 
 /** Sends one email. Returns false when it could not be delivered. */
 export async function sendEmail(message: OutgoingEmail): Promise<boolean> {
-  const { html, text } = render(message);
+  const { html, text } = renderEmail(message);
 
   if (!env.RESEND_API_KEY) {
     if (!env.isProduction) {

@@ -1,0 +1,35 @@
+.hero {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-accent);
+  background: var(--accent-soft);
+}
+.heroNumber {
+  font-size: clamp(2.5rem, 9vw, 3.75rem);
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
+}
+.heroTitle { font-size: var(--t-lg); font-weight: 660; line-height: 1.3; }
+.heroNote { font-size: var(--t-sm); color: var(--text-secondary); margin-top: 2px; }
+
+.planList { display: flex; flex-direction: column; list-style: none; padding: 0; margin: 0; }
+.planItem { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); }
+.planItem + .planItem { border-top: 1px solid var(--line); }
+.planMark { width: 8px; height: 8px; border-radius: var(--r-full); background: var(--line-strong); flex-shrink: 0; }
+.planUrgent { background: var(--amber); }
+
+.day { font-size: var(--t-xs); font-weight: 620; color: var(--text-muted); padding: var(--s-3) var(--s-3) 0; }
+.cancelled { text-decoration: line-through; color: var(--text-muted); }
+
+/* The countdown, on its own line so a long season name cannot squeeze the title. */
+.panelNote {
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}

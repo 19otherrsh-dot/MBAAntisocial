@@ -8,6 +8,7 @@ import { env, campusForEmail } from './env';
 import { ssoProviders, decideSsoSignIn, providerVerifiedEmail } from './sso';
 import { getBatchOptions } from './constants';
 import { recordAudit } from './audit';
+import { track } from '@/lib/analytics/track';
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -93,6 +94,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         target: { type: 'user', id: String(created._id) },
         detail: { provider: account.provider },
       });
+      await track(String(created._id), { name: 'signed_up', props: { method: 'sso' } });
       return true;
     },
 

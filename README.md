@@ -50,7 +50,8 @@ slots, five juniors, a booked session, a completed session carrying both sides o
 the feedback rubric, a resource library, four competitions, a feed with real
 threads, tracked pipelines and interview intel, and data for every newer page —
 opportunities, whispers, offer benchmarks, splits, a study room, contacts, and a
-DM thread. Every account uses the password `seedpassword123`.
+DM thread — plus a placement season twelve days out with a week of company visits.
+Every account uses the password `seedpassword123`.
 
 | Account | Role |
 | --- | --- |
@@ -60,6 +61,7 @@ DM thread. Every account uses the password `seedpassword123`.
 | `priya@iima.ac.in` | Senior, mentor — has a completed session with feedback |
 | `sneha@iima.ac.in` | Junior — has bookings, tasks, a pipeline, and an overdue item |
 | `meera@iima.ac.in` | Junior — has a completed session and an open message thread |
+| `kabir@iima.ac.in` | Alum nobody has confirmed — cannot post referrals until an admin does |
 | `rohan@iimb.ac.in` | Junior at IIM Bangalore — another campus, which must see none of the above |
 
 ### Scripts
@@ -158,6 +160,14 @@ Interview Intel for the company being practised, and finishes with a scorecard
 on the same rubric seniors use. The resume roast reads the PDF in memory and
 keeps nothing.
 
+**What it costs is bounded.** Every model call goes through `aiMeter.run()`
+(`src/lib/ai-usage/`), which takes one request from each `AiQuota` before the
+model is called: a daily one per person and a monthly one per campus. The take
+is a single conditional update, so parallel requests cannot slip past, and it
+is handed back if the call fails. Over the limit, the model is never called and
+the person is told when the allowance returns. Admins see the month's use, by
+feature and without names, under AI usage.
+
 ### The game layer
 
 `src/lib/game/` holds the rules as pure functions — levels, daily quests,
@@ -194,6 +204,25 @@ endpoint for this campus's people, and that its records cannot be reached by
 id. CI also audits production dependencies; Dependabot and CodeQL watch the
 rest. CI
 (`.github/workflows/ci.yml`) runs all of it against a MongoDB service.
+
+## Placements
+
+**Company pages** (`/companies/<key>`) gather what the campus knows about one
+employer: questions, offers, mock hosts, visits, open opportunities, and — for
+the viewer only — their own process and contacts. Each section is a
+`CompanySource` in `src/lib/companies/sources.ts`; a new kind of information is
+a new entry. They meet on `companyKeyOf()` (`src/lib/company.ts`), which reads
+"Bain", "Bain & Company" and "BAIN & CO." as one employer. Changing its rules
+needs a migration to re-key stored rows.
+
+**Season mode** (`/season`). The placement office sets the dates and adds
+company visits; students get a countdown, their shortlists, the week's visits,
+and a plan of at most four things for today. Each suggestion is a pure
+`PlanRule` (`src/lib/season/plan.ts`), ordered by priority. Reminders about a
+visit go only to people tracking that company.
+
+**Referrals** can be posted only by alumni an admin has confirmed
+(`src/lib/alumni.ts`). Ticking "alumni" at sign-up is a claim, not proof.
 
 ## Running an institute
 
@@ -241,7 +270,21 @@ recorded with who, what, when, and why.
 channel that accepts it (`src/lib/notify/channels.ts`): realtime via Pusher,
 and email via Resend for the kinds that matter — bookings, cancellations,
 reschedules, reminders, deadlines, moderation. Each person can turn email off
-in Profile. A new channel (web push, Slack) implements one interface.
+in Profile. A new channel implements one interface.
+
+**Web push.** With VAPID keys set, Profile offers "Notify me on this device".
+Messages are encrypted for that browser, sent through its maker's push service
+(only those hosts are accepted, so the server cannot be pointed elsewhere), and
+shown by `public/sw.js`. A device follows whoever is signed in on it, and is
+dropped on sign-out, "sign out everywhere", a password reset, or when the push
+service says it is gone. On iPhone, push works only once the site has been
+added to the Home Screen.
+
+**Product analytics.** Off unless `POSTHOG_KEY` is set. Events are a closed,
+typed list (`src/lib/analytics/events.ts`) sent from our server under a keyed
+pseudonym, never from the browser: no names, emails, companies, or typed text,
+and anyone can opt out in Profile. `AnalyticsSink` is the one interface to
+implement for another provider.
 
 **Calendar invites.** Bookings email an `.ics` invite (RFC 5545, a stable UID
 per session) to both sides; a reschedule updates the same event and a cancel
@@ -249,7 +292,7 @@ removes it, in Google, Outlook and Apple Calendar alike.
 
 **Reminders.** `src/lib/jobs/reminders.ts` is a list of rules — a session in
 24 hours and in 1 hour, a task due soon, a saved competition's deadline, an
-interview round tomorrow. Each send is claimed in `ReminderLog` first, so a
+interview round tomorrow, a tracked company's visit. Each send is claimed in `ReminderLog` first, so a
 reminder goes out once however often the job runs. `/api/cron/reminders` runs
 them; `.github/workflows/reminders.yml` calls it hourly (Vercel's free plan
 runs crons only daily, which `vercel.json` keeps as a fallback).
@@ -484,8 +527,6 @@ Hidden content stays reviewable, including when the call was wrong.
   via calendar integration, which needs per-institute OAuth. Mentors supply a
   standing room link; a booking without one flags that a link is still needed
   rather than silently booking a session nobody can join.
-- **Web push.** `notify()` fans out to in-app, realtime and email channels;
-  web push is one more `NotificationChannel`, not yet written.
 - **SAML and SCIM.** SSO is OIDC (Google, Microsoft). An institute on SAML-only
   identity needs an OIDC bridge, and accounts are provisioned on first sign-in
   rather than pushed by a directory.

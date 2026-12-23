@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button';
 import { Banner, Segmented } from '@/components/ui/Display';
 import Markdown from '@/components/ui/Markdown';
 import { errorMessage } from '@/lib/client/api';
+import AiAllowance from '@/components/ai/AiAllowance';
 import { readTextStream } from '@/lib/client/stream';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@/lib/constants';
 import { cn, formatFileSize } from '@/lib/utils';
@@ -106,6 +107,7 @@ export default function ResumeRoastPage() {
           </div>
 
           {error && <Banner variant="danger">{error}</Banner>}
+          <AiAllowance />
 
           <div className="stack gap-2">
             <input

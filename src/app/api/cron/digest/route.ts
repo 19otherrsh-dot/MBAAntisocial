@@ -1,34 +1,19 @@
 import { NextResponse } from 'next/server';
 import { isCronAuthorized } from '@/lib/cron';
-import { Resend } from 'resend';
 import User from '@/models/User';
 import Resource from '@/models/Resource';
 import InterviewSlot from '@/models/InterviewSlot';
-import DigestEmail from '@/emails/DigestEmail';
 import connectDB from '@/lib/mongodb';
 import { env } from '@/lib/env';
-
-/**
- * Constructed per request rather than at module scope.
- *
- * `new Resend(undefined)` throws, and at module scope that throw happens while
- * Next collects page data — so a missing key failed the entire production build
- * rather than the one route that needs it. Email is optional infrastructure;
- * it must not be able to break a deploy that does not use it.
- */
-function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return null;
-  return new Resend(key);
-}
+import { sendEmail } from '@/lib/email';
+import { pluralise } from '@/lib/utils';
 
 export async function GET(request: Request) {
   if (!isCronAuthorized(request)) {
     return new NextResponse('Unauthorized', { status: 401 });
   }
 
-  const resend = getResend();
-  if (!resend) {
+  if (!env.emailConfigured) {
     return NextResponse.json(
       { error: 'Email is not configured. Set RESEND_API_KEY to enable the digest.' },
       { status: 503 }
@@ -80,22 +65,29 @@ export async function GET(request: Request) {
 
       // Send emails
       for (const user of campusUsers) {
-        try {
-          await resend.emails.send({
-            from: env.EMAIL_FROM,
-            to: user.email,
-            subject: 'Your Weekly Campus Digest',
-            react: DigestEmail({
-              userName: user.name,
-              campus,
-              topResources: topResources.map(r => ({ title: r.title, course: r.course, upvotes: r.upvoteCount })),
-              openSessionsCount,
-            }) as React.ReactElement,
-          });
-          sentCount++;
-        } catch (err) {
-          console.error(`Failed to send digest to ${user.email}`, err);
-        }
+        // `sendEmail` reports a failure rather than throwing, so one bad address
+        // does not stop the rest of the campus.
+        const sent = await sendEmail({
+          to: user.email,
+          subject: 'Your weekly campus digest',
+          intro: `Hi ${user.name.split(' ')[0]} — this week at ${campus}.`,
+          sections: [
+            ...(topResources.length > 0
+              ? [
+                  {
+                    heading: 'Most useful new notes',
+                    lines: topResources.map((r) => `${r.title} (${r.course}) — ${pluralise(r.upvoteCount, 'upvote')}`),
+                  },
+                ]
+              : []),
+            ...(openSessionsCount > 0
+              ? [{ heading: 'Mock sessions', lines: [`${pluralise(openSessionsCount, 'open slot')} to book`] }]
+              : []),
+          ],
+          action: { label: 'Book a session', url: `${env.APP_URL}/sessions` },
+          footnote: 'You asked for this weekly summary. Turn it off in your profile, under Notifications.',
+        });
+        if (sent) sentCount++;
       }
     }
 

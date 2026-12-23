@@ -2,6 +2,9 @@ import { google } from '@ai-sdk/google';
 import { ApiError } from './api/errors';
 import { env } from './env';
 
+/** Whether this deployment has an AI provider at all. */
+export const aiConfigured = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
+
 /**
  * Shared plumbing for the AI routes.
  *
@@ -11,7 +14,7 @@ import { env } from './env';
  * change short of a deploy.
  */
 export function requireModel() {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+  if (!aiConfigured) {
     throw new ApiError(
       503,
       'ai_unavailable',

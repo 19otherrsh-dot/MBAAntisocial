@@ -1,6 +1,7 @@
 'use client';
 
 import StepUpGate from '@/components/security/StepUpGate';
+import AiUsage from './AiUsage';
 import Engagement from './Engagement';
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,7 +18,14 @@ import { COMP_CATEGORIES, ROLE_META, USER_ROLES, type CompCategory, type UserRol
 import { cn, formatDate, formatDateTime, timeAgo, toDateTimeLocalValue } from '@/lib/utils';
 import styles from '../app.module.css';
 
-type Tab = 'people' | 'engagement' | 'comps' | 'audit';
+const TABS = [
+  { value: 'people', label: 'People' },
+  { value: 'engagement', label: 'Engagement' },
+  { value: 'ai', label: 'AI usage' },
+  { value: 'comps', label: 'Competitions' },
+  { value: 'audit', label: 'Audit log' },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
 
 export default function AdminPage() {
   return (
@@ -34,8 +42,7 @@ function Admin() {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get('tab');
-  const tab: Tab =
-    requested === 'engagement' || requested === 'comps' || requested === 'audit' ? requested : 'people';
+  const tab: Tab = TABS.find((entry) => entry.value === requested)?.value ?? 'people';
 
   if (me && me.role !== 'admin') {
     return (
@@ -62,16 +69,12 @@ function Admin() {
         ariaLabel="Admin section"
         value={tab}
         onChange={(next) => router.replace(`/admin?tab=${next}`, { scroll: false })}
-        options={[
-          { value: 'people' as const, label: 'People' },
-          { value: 'engagement' as const, label: 'Engagement' },
-          { value: 'comps' as const, label: 'Competitions' },
-          { value: 'audit' as const, label: 'Audit log' },
-        ]}
+        options={[...TABS]}
       />
 
       {tab === 'people' && <People />}
       {tab === 'engagement' && <Engagement />}
+      {tab === 'ai' && <AiUsage />}
       {tab === 'comps' && <Competitions />}
       {tab === 'audit' && <AuditTrail />}
     </>
@@ -94,15 +97,16 @@ interface Person {
   lastActiveAt: string | null;
   sso: string[];
   twoFactor: boolean;
+  unconfirmedAlum: boolean;
   isYou: boolean;
 }
 
-type PersonAction = { person: Person; kind: 'role' | 'suspend' | 'restore' | 'security' };
+type PersonAction = { person: Person; kind: 'role' | 'suspend' | 'restore' | 'confirm' | 'security' };
 
 function People() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<UserRole | ''>('');
-  const [status, setStatus] = useState<'all' | 'active' | 'suspended'>('all');
+  const [status, setStatus] = useState<'all' | 'active' | 'suspended' | 'unconfirmed'>('all');
   const [page, setPage] = useState(1);
   const [acting, setActing] = useState<PersonAction | null>(null);
   const debounced = useDebounced(search, 250);
@@ -158,6 +162,7 @@ function People() {
             { value: 'all' as const, label: 'All' },
             { value: 'active' as const, label: 'Active' },
             { value: 'suspended' as const, label: 'Suspended' },
+            { value: 'unconfirmed' as const, label: 'Unconfirmed alumni' },
           ]}
         />
       </div>
@@ -184,6 +189,7 @@ function People() {
                     <Chip tone={person.role === 'admin' ? 'rose' : person.role === 'moderator' ? 'violet' : 'slate'}>
                       {ROLE_META[person.role].label}
                     </Chip>
+                    {person.unconfirmedAlum && <Chip tone="amber">Not confirmed</Chip>}
                     {person.suspended && <Chip tone="rose">Suspended</Chip>}
                     {person.sso.length > 0 && <Chip outline>SSO</Chip>}
                     {person.twoFactor && <Chip outline>2-step on</Chip>}
@@ -193,6 +199,17 @@ function People() {
               </div>
               {!person.isYou && (
                 <div className="row gap-2 wrap" style={{ justifyContent: 'flex-end' }}>
+                  {person.unconfirmedAlum && !person.suspended && (
+                    <Button
+                      size="sm"
+                      variant="soft"
+                      icon={<UserCheck size={14} />}
+                      aria-label={`Confirm ${person.name} as an alum`}
+                      onClick={() => setActing({ person, kind: 'confirm' })}
+                    >
+                      Confirm
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="secondary"
@@ -334,39 +351,58 @@ function PersonSecurityDialog({ person, onClose, onDone }: { person: Person; onC
 function PersonDialog({ action, onClose, onDone }: { action: PersonAction; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const { person } = action;
-  const kind = action.kind as 'role' | 'suspend' | 'restore';
+  const kind = action.kind as 'role' | 'suspend' | 'restore' | 'confirm';
   const [role, setRole] = useState<UserRole>(person.role);
   const [reason, setReason] = useState('');
+
+  const copy = {
+    role: {
+      title: `Change ${person.name}'s role`,
+      confirm: 'Save role',
+      done: 'Role updated',
+      danger: false,
+      body: 'Takes effect on their next click. Every change is kept in the audit log.',
+    },
+    suspend: {
+      title: `Suspend ${person.name}?`,
+      confirm: 'Suspend',
+      done: 'Account suspended',
+      danger: true,
+      body: 'They are signed out at once and cannot sign back in. Their content stays.',
+    },
+    restore: {
+      title: `Restore ${person.name}?`,
+      confirm: 'Restore',
+      done: 'Account restored',
+      danger: false,
+      body: `They can sign in again.${person.suspensionReason ? ` Suspended for: “${person.suspensionReason}”.` : ''}`,
+    },
+    confirm: {
+      title: `Confirm ${person.name} as an alum?`,
+      confirm: 'Confirm',
+      done: 'Alum confirmed',
+      danger: false,
+      body: 'Check they really graduated from here. Once confirmed they can post job referrals that students will trust.',
+    },
+  }[kind];
 
   const submit = useAction(async () => {
     await api.patch('/api/admin/users', {
       userId: person._id,
-      action: kind === 'role' ? 'set_role' : kind,
+      action: kind === 'role' ? 'set_role' : kind === 'confirm' ? 'confirm_alumni' : kind,
       ...(kind === 'role' ? { role } : {}),
       reason: reason.trim(),
     });
-    toast.success(kind === 'role' ? 'Role updated' : kind === 'suspend' ? 'Account suspended' : 'Account restored', 'Recorded in the audit log.');
+    toast.success(copy.done, 'Recorded in the audit log.');
     onDone();
   });
-
-  const copy = {
-    role: { title: `Change ${person.name}'s role`, confirm: 'Save role', danger: false },
-    suspend: { title: `Suspend ${person.name}?`, confirm: 'Suspend', danger: true },
-    restore: { title: `Restore ${person.name}?`, confirm: 'Restore', danger: false },
-  }[kind];
 
   return (
     <Dialog
       open
       onClose={onClose}
       title={copy.title}
-      description={
-        kind === 'suspend'
-          ? 'They are signed out at once and cannot sign back in. Their content stays.'
-          : kind === 'restore'
-            ? `They can sign in again.${person.suspensionReason ? ` Suspended for: “${person.suspensionReason}”.` : ''}`
-            : 'Takes effect on their next click. Every change is kept in the audit log.'
-      }
+      description={copy.body}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={submit.pending}>
@@ -595,6 +631,12 @@ const ACTION_LABEL: Record<string, string> = {
   'comp.created': 'Added a competition',
   'comp.updated': 'Edited a competition',
   'comp.archived': 'Archived a competition',
+  'alumni.confirmed': 'Confirmed an alum',
+  'season.saved': 'Set a placement season',
+  'season.removed': 'Removed a placement season',
+  'visit.created': 'Added a company visit',
+  'visit.updated': 'Edited a company visit',
+  'visit.cancelled': 'Cancelled a company visit',
   'security.two_factor_enabled': 'Turned on two-step verification',
   'security.two_factor_disabled': 'Turned off two-step verification',
   'security.two_factor_reset': 'Reset someone’s two-step verification',

@@ -263,7 +263,8 @@ function CreateJobDialog({ onClose, onCreated }: { onClose: () => void; onCreate
   };
 
   const meta = OPPORTUNITY_KIND_META[form.kind];
-  const canPostReferral = me?.role === 'alumni' || me?.role === 'admin' || me?.role === 'moderator';
+  const canPostReferral = me?.canPostReferrals ?? false;
+  const awaitingConfirmation = me?.role === 'alumni' && !canPostReferral;
 
   return (
     <Dialog
@@ -297,6 +298,11 @@ function CreateJobDialog({ onClose, onCreated }: { onClose: () => void; onCreate
         ).map((value) => ({ value, label: OPPORTUNITY_KIND_META[value].label }))}
         hint={meta.blurb}
       />
+      {awaitingConfirmation && (
+        <Banner variant="info">
+          Referrals open up once your campus confirms you as an alum. An admin can do that from the admin console.
+        </Banner>
+      )}
 
       <Input
         label="Title"

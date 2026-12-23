@@ -1,10 +1,17 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, request } from '@playwright/test';
+import { authFile } from './global-setup';
 import { as, open, totpNow } from './helpers';
 
 test.describe('as an admin', () => {
   test.use(as('admin'));
 
-test('an admin sets up two-step verification, changes a role, and the change appears in the audit log', async ({ page }) => {
+test('an admin sets up two-step verification, changes a role, and the change appears in the audit log', async ({ page, baseURL }) => {
+  const alum = await request.newContext({ baseURL, storageState: authFile('kabir') });
+  const postReferral = async () => {
+    const data = { title: 'Consulting summer roles', kind: 'alumni_referral', description: 'I can refer two people to my team.' };
+    return (await alum.post('/api/jobs', { data })).status();
+  };
+
   await open(page, '/admin');
 
   // The console is locked until two-step verification is on.
@@ -34,6 +41,21 @@ test('an admin sets up two-step verification, changes a role, and the change app
   await dialog.getByLabel('Note for the record').fill('Runs the consult club');
   await page.getByRole('button', { name: 'Save role' }).click();
   await expect(page.getByText('Role updated')).toBeVisible();
+
+  // Someone who only ticked "alumni" at sign-up cannot offer referrals until an admin vouches for them.
+  expect(await postReferral()).toBe(403);
+  await page.getByLabel('Search people').fill('');
+  await page.getByRole('tab', { name: 'Unconfirmed alumni' }).click();
+  await page.getByRole('button', { name: 'Confirm Kabir Anand as an alum' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByText('Alum confirmed')).toBeVisible();
+  await expect(page.getByText('Nobody matches')).toBeVisible();
+  expect(await postReferral()).toBe(201);
+  await alum.dispose();
+
+  await page.getByRole('tab', { name: 'AI usage' }).click();
+  await expect(page.getByText('Requests this month')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Where it goes' })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Audit log' }).click();
   const trail = page.getByRole('main');

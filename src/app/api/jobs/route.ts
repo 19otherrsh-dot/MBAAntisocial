@@ -58,8 +58,12 @@ export const GET = route({ query: jobQuerySchema }, async ({ actor, query }) => 
  * now one kind among several, and that kind is still restricted.
  */
 export const POST = route({ body: createJobSchema, rateLimit: 'post' }, async ({ actor, body }) => {
-  if (body.kind === 'alumni_referral' && actor.role !== 'alumni' && !actor.canModerate) {
-    throw ApiError.forbidden('Only alumni can post a referral offer.');
+  if (body.kind === 'alumni_referral' && !actor.canPostReferrals) {
+    throw ApiError.forbidden(
+      actor.role === 'alumni'
+        ? 'Your campus has not confirmed you as an alum yet. You can post referrals once an admin does.'
+        : 'Only alumni can post a referral offer.'
+    );
   }
 
   const job = await Job.create({

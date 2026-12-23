@@ -3,10 +3,11 @@
 import { useCallback, useEffect, ViewTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { signOut } from 'next-auth/react';
+import { leave } from '@/lib/client/leave';
 import { LogOut, UserRound } from 'lucide-react';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
+import { PushReconciler, ScreenReporter } from './ShellEffects';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
 import { titleForPath } from './navigation';
@@ -79,7 +80,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
             </Link>
             <button
               className={cn(styles.iconButton, styles.desktopOnly)}
-              onClick={() => signOut({ callbackUrl: '/login' })}
+              onClick={() => leave('/login')}
               aria-label="Sign out"
               title="Sign out"
             >
@@ -104,6 +105,8 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
 
       {/* Announces a streak milestone once, without a modal or a guilt trip. */}
       {me && <StreakAnnouncer />}
+      <PushReconciler />
+      <ScreenReporter />
       {me && <MessageBadgeListener userId={me.id} onMessagesPage={pathname.startsWith('/messages')} />}
     </div>
   );

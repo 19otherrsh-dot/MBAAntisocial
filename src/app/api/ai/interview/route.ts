@@ -3,9 +3,10 @@ import { streamText, generateObject } from 'ai';
 import { route, ok } from '@/lib/api/handler';
 import { ApiError } from '@/lib/api/errors';
 import { requireModel, streamAsText } from '@/lib/ai';
+import { aiMeter } from '@/lib/ai-usage/meter';
 import { award } from '@/lib/gamification';
 import InterviewQuestion from '@/models/InterviewQuestion';
-import { companyKeyOf } from '@/models/Application';
+import { companyKeyOf } from '@/lib/company';
 import {
   MENTOR_RUBRIC,
   ROLE_TRACKS,
@@ -103,30 +104,29 @@ export const POST = route({ body: bodySchema, rateLimit: 'ai' }, async ({ actor,
       .join('\n\n');
 
     try {
-      const { object } = await generateObject({
-        model,
-        schema: debriefSchema,
-        system: `You are an experienced alumni interviewer writing a debrief after a mock interview for ${target}. The candidate is ${candidate}.
+      const object = await aiMeter.run(actor, 'debrief', async (reportTokens) => {
+        const { object, usage } = await generateObject({
+          model,
+          schema: debriefSchema,
+          system: `You are an experienced alumni interviewer writing a debrief after a mock interview for ${target}. The candidate is ${candidate}.
 
 Score the candidate from ${RATING_MIN} (weak) to ${RATING_MAX} (excellent) on each criterion:
 ${MENTOR_RUBRIC.map((criterion) => `- ${criterion.key}: ${criterion.label} — ${criterion.help}`).join('\n')}
 
 Be honest and specific. Quote or point to what they actually said. Do not inflate scores to be kind: a 3 is a normal, respectable answer. "strengths" and "improvements" are short, concrete sentences the candidate can act on before a real interview. "verdict" is two sentences at most.`,
-        prompt: `Transcript:\n\n${transcript}`,
+          prompt: `Transcript:\n\n${transcript}`,
+        });
+        await reportTokens(usage);
+        return object;
       });
       await award(actor.id, 'ai_debrief', { entityType: 'ai' });
       return ok({ debrief: object, rubric: MENTOR_RUBRIC });
     } catch (error) {
+      // Reaching a limit is an answer in itself, not a failed debrief.
+      if (error instanceof ApiError) throw error;
       console.error('[ai] debrief failed:', error);
       throw new ApiError(502, 'ai_unavailable', 'Could not write the debrief. Try again in a moment.');
     }
-  }
-
-  // A turn that carries a new answer counts towards practice quests. Capped
-  // daily in the rule table, so it cannot be farmed by spamming the chat.
-  const last = body.messages[body.messages.length - 1];
-  if (last?.role === 'user' && last.content.trim().length >= 20) {
-    await award(actor.id, 'ai_answer', { entityType: 'ai' });
   }
 
   const grounding = await loadGrounding(actor.campus, body.company);
@@ -153,17 +153,29 @@ Rules of engagement:
 6. Keep each reply under 150 words. This is a fast-paced conversation.
 ${groundingBlock}`;
 
-  const result = streamText({
-    model,
-    system,
-    // An empty history means "begin": the model needs one user turn to answer.
-    messages:
-      body.messages.length > 0
-        ? body.messages
-        : [{ role: 'user' as const, content: 'I am ready. Start the interview.' }],
-    // Reported by `streamAsText`; this only stops the SDK logging it twice.
-    onError: () => {},
+  const response = await aiMeter.run(actor, 'interview', (reportTokens) => {
+    const result = streamText({
+      model,
+      system,
+      // An empty history means "begin": the model needs one user turn to answer.
+      messages:
+        body.messages.length > 0
+          ? body.messages
+          : [{ role: 'user' as const, content: 'I am ready. Start the interview.' }],
+      onEnd: ({ totalUsage }) => reportTokens(totalUsage),
+      // Reported by `streamAsText`; this only stops the SDK logging it twice.
+      onError: () => {},
+    });
+    return streamAsText(result, { 'X-Grounded-Questions': String(grounding.length) });
   });
 
-  return streamAsText(result, { 'X-Grounded-Questions': String(grounding.length) });
+  // A turn that carries a new answer counts towards practice quests, once the
+  // interviewer has replied to it. Capped daily in the rule table, so it cannot
+  // be farmed by spamming the chat.
+  const last = body.messages[body.messages.length - 1];
+  if (last?.role === 'user' && last.content.trim().length >= 20) {
+    await award(actor.id, 'ai_answer', { entityType: 'ai' });
+  }
+
+  return response;
 });
