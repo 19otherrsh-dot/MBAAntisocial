@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 23 December 2026 · **Version:** 0.8.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 23 December 2026 · **Version:** 0.9.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -39,12 +39,12 @@ In the alumni app:
 | **Chapters** | Join by city, industry or interest. A lead describes the chapter and runs free events for it, and sees nothing else |
 | **Help** | Say what you offer students, when, and how many requests a month; hold sessions; run programmes; post referral openings and choose who to put forward; connect a calendar |
 | **You** | Profile, privacy, the record of what they agreed to, a copy of their data, leaving |
-| **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; events and the door; memberships; payments, refunds and a check against Razorpay; chapters and their leads; reported posts; activity log |
+| **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; events and the door; memberships; payments, refunds and a check against Razorpay; chapters and their leads; reported posts; activity log. **Insights**: who joined and came back, help given, events, how good the list is, as counts to download. A getting-started list that ticks itself, and a guide |
 
 Roles: `student` (first-year), `mentor` (shown as Senior — can host mocks), `alumni`,
 `moderator`, `placement_office`, `alumni_office` (runs the alumni app; admins can too), `admin`. A role belongs to a membership, so one person
 can be an alum at one college and an admin at another. Separately, an **operator** runs
-the platform across colleges.
+the platform across colleges, and can hold a college's trial to agreed goals (`/platform` → **Pilot**).
 
 ## 2. State at handoff
 
@@ -54,12 +54,13 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 150 student, 92 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 28 student, 62 alumni, 6 with both apps running, passing |
+| Unit and integration tests | 151 student, 102 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 31 student, 74 alumni, 6 with both apps running, passing |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
-| Load test (version 0.3.0, not repeated since), 25 signed-in clients, one local server | 220–350 req/s on the main APIs, p99 90–180 ms; home page 96/s, p99 520 ms; 0 errors |
+| Load test, 25 people at once at a college of 20,000 alumni, one local server | Both apps inside 800 ms for 99% of requests, 0 errors. Home pages: 77 a second (student), 98 (alumni). Alumni office pages, 3 staff at once: 0.25 s or less. **Not yet run on the live setup** |
+| Restore drill, on a local database | A real dump, restored and compared: passes. Missing records, lost indexes, broken links and unreadable secrets were each caught. **Not yet done with an Atlas backup** |
 | Lighthouse (version 0.3.0) | Accessibility and best practices 100; performance 92–100 (75 on the slowest phone profile) |
 
 **Built but not yet tried for real:** push on a physical Android phone and iPhone; a live
@@ -237,7 +238,7 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
 3. Set `CALENDAR_SYNC=google,microsoft`. Some colleges' IT departments must approve an app
    before their people can use it.
 
-Versions 0.7.0 and 0.8.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
+Versions 0.7.0 to 0.9.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -275,6 +276,7 @@ which fails with a readable message.
 | `DATA_ENCRYPTION_KEY` | **Set in production** | Encrypts two-step secrets. Keep separate from `AUTH_SECRET`; never rotate without a re-encryption plan |
 | `APP_URL` | **Set in production** | Public `https://` origin |
 | `STUDENT_APP_URL`, `ALUMNI_APP_URL` | With both apps | Where each lives, so an invitation points to the right one |
+| `SUPPORT_EMAIL` | **Set in production** | An address someone reads. Shown on the privacy pages, and in `/.well-known/security.txt` for reports of security problems |
 | `APP_ENV`, `STAGING_EMAIL_ALLOW` | Staging only | See §4a. `APP_ENV` must be set when building |
 | `CAMPUS_EMAIL_DOMAINS` | Older way | `iima.ac.in=IIM Ahmedabad,…`. Still works for the original colleges; set domains on `/platform` instead. A college needs one for single sign-on |
 | `ALLOWED_EMAIL_DOMAINS` | Recommended | Who may register at all |
@@ -340,6 +342,7 @@ packages/core/src/   shared by both; never imports from an app
   payments/          Razorpay, settling, refunds, GST, invoices, checking the books
   dues/              membership plans, terms and cards
   uploads/           files sent straight to the file store
+  reporting/         the alumni office's figures, and how a trial is going
   reputation/        what counts as help, and what it is called
   calendars/         Google and Microsoft, and keeping both sides' calendars right
   routes/            endpoints both apps serve
@@ -350,7 +353,7 @@ packages/core/src/   shared by both; never imports from an app
   models/            Mongoose models
 packages/ui/src/     design tokens, primitives, and the sign-in pages both apps use
 migrations/          data migrations (migrate-mongo)
-scripts/             seed, index sync, rehearsal, platform access, load test
+scripts/             seed, index sync, rehearsal, restore check, platform access, load test
 ```
 
 **The seams that matter** — each is the one place to change a whole behaviour:
@@ -388,6 +391,8 @@ scripts/             seed, index sync, rehearsal, platform access, load test
 | `DELIVERIES` in `packages/core/src/payments/deliveries.ts` | What is handed over when something is paid for, and taken back. Something new to sell is one more entry |
 | `runBy()` in `packages/core/src/events/people.ts`, and `organiserRoute()` in `apps/alumni/src/lib/organiser.ts` | Who may run which events |
 | `UPLOAD_KINDS` in `packages/core/src/uploads/kinds.ts` | What can be uploaded, how big, and who can open it |
+| `officeReport()` in `packages/core/src/reporting/report.ts` | Every figure in Insights and its download. Each subject is its own file beside it |
+| `STEPS` in `apps/alumni/src/components/office/FirstSteps.tsx` | What a new alumni office is told to do first |
 | `ALUMNI_CHORES` in `packages/core/src/alumni/chores.ts` | What the alumni app does regularly |
 
 **Data model, briefly:** `Institute` (a college: name, domains, look, apps, plan),
@@ -417,7 +422,11 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
 - **Campus isolation.** Every query is filtered by the caller's campus. This is
   application code, so it is tested from outside: `apps/student/e2e/isolation.spec.ts` signs in as
   another campus, reads every endpoint looking for this campus's people, and tries to
-  reach this campus's records by id. **Add every new read endpoint to its list.**
+  reach this campus's records by id. **Add every new read endpoint to its list.** In both
+  apps `e2e/routes.spec.ts` finds every API address from the folders and checks that it
+  refuses strangers, and staff addresses refuse members. A new address meant for people who
+  are not signed in has to be named there. In the alumni app it also tries one college's
+  ids at every address that reads by id, as another college.
 - **Two colleges, one person.** Each request acts as one membership, chosen among the
   person's own. Colleagues at one college are never shown that someone belongs to another.
 - **Operators** are named from the command line only, and `/platform` always needs two-step
@@ -435,6 +444,9 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
   emails on campus-bound domains.
 - **Headers.** Strict Content Security Policy, HSTS over HTTPS, frame and referrer
   policies (`next.config.ts`).
+- **Whether people come back** is worked out from three dates on a profile: the first, second
+  and latest day they came. Nothing about what they did. Insights shows only counts.
+- **Reporting a problem.** `SECURITY.md`, and `/.well-known/security.txt` once `SUPPORT_EMAIL` is set.
 - **Audit log.** Role changes, suspensions, two-step changes, sign-outs, report
   resolutions, hidden content, competition edits, SSO joins, password resets, account
   deletions — who, what, when, why. The model refuses edits.
@@ -486,7 +498,47 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
 | Every deploy with schema changes | `npm run db:migrate && npm run db:indexes` |
 | Weekly | Merge Dependabot updates after CI passes; glance at Sentry and Engagement |
 | Each new college | `/platform` → **Add a college**, then **Invite** its first admin. If `ALLOWED_EMAIL_DOMAINS` is set, add its domain there too |
-| Quarterly | Test a backup restore into a scratch cluster |
+| Before the first college, then quarterly | Restore a backup and check it: below |
+| Before the first college, and before a much bigger one | Load test on staging: below |
+
+**Restoring a backup, and proving it works**
+
+1. In Atlas, open the cluster's **Backup** page and restore a snapshot to a **different** cluster.
+   Never over the live one. Nothing else should write to that cluster meanwhile.
+2. On your machine, with `MONGODB_URI` and `DATA_ENCRYPTION_KEY` as they are live, run:
+   ```bash
+   RESTORED_MONGODB_URI="mongodb+srv://…the restored copy…" npm run db:check-restore
+   ```
+   It only reads. It says how old the copy is, and checks that nothing is missing, that indexes
+   are there, that people still belong to colleges, and that sealed secrets still open.
+3. Write down how long the restore took: that is how long a bad day lasts. Delete the copy, which
+   holds real people's data.
+
+If the live database is gone, add `-- --alone`. If there are no indexes, run `npm run db:indexes` on
+the copy, then point `MONGODB_URI` in Vercel at it.
+
+**Load test, on staging**
+
+Ask Vercel first: load tests without notice can break their terms. Never aim it at production.
+
+1. With `MONGODB_URI` pointing at the **staging** database:
+   ```bash
+   npm run seed:volume
+   ```
+   This adds "Load Test College" with 20,000 invented alumni. Its passwords are in the code for
+   anyone to read, so take it away again afterwards.
+2. Run it for each app:
+   ```bash
+   LOAD_URL=https://staging.example.com npm run load-test
+   ```
+   ```bash
+   LOAD_APP=alumni LOAD_URL=https://alumni-staging.example.com npm run load-test
+   ```
+   It fails if anything returns errors or is slower than 800 ms for one request in a hundred.
+3. Clean up:
+   ```bash
+   npm run seed:volume -- --remove
+   ```
 
 **Common requests**
 
@@ -517,6 +569,10 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
 | "Used today's AI replies" | Resets at midnight campus time. `/admin` → AI usage shows the month; raise the limits in the environment |
 | A college must stop using it for now | `/platform` → **Pause**. Nobody there gets in; nothing is deleted |
 | A college reaches a limit | `/platform` → **Edit** → **Limits** |
+| Is a college's trial working? | `/platform` → **Pilot**. Agree the goals with the college before it starts |
+| Alumni are not answering students | They get one reminder after three days. Office → Insights shows how many have waited a week |
+| The college's staff are stuck | Office → **Guide** |
+| People's data may have leaked | Stop it first: **Pause** the college, or take the site offline. Keep the host's logs, delete nothing, and call the lawyer the same hour. The legal time limits are short |
 | The weekly digest did not go out | `/platform` → Background work: read the error, then **Try again**. It carries on from where it stopped |
 | Reminders not arriving | Check the GitHub "Reminders" workflow runs and its secrets; call `/api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>` and read the JSON counts; check Resend's log |
 | "Too many attempts" at sign-in | Ten tries per account per 15 min, or 150 from one network. Waits out; with several servers, set the Upstash keys |
@@ -552,11 +608,11 @@ npm run test:import -- http://localhost:3001   # 50,000 rows, on a freshly seede
 ```
 
 ```bash
-npm run load-test                    # against a running build; fails over budget
+npm run seed:volume && npm run load-test    # against a running build; LOAD_APP=alumni for the other
 ```
 
 GitHub Actions on every push: **verify** (audit, typecheck, lint, all tests, a migration
-rehearsal), **e2e** for each app (migrations, build, Playwright on desktop and phone),
+rehearsal, a backup restored and checked), **e2e** for each app (migrations, build, Playwright on desktop and phone),
 **e2e-both** (both apps on one database, with a stand-in calendar), and
 **image** (builds and starts the Docker image of each app). Plus CodeQL, an
 hourly reminders job, and Dependabot.
@@ -580,6 +636,13 @@ each time; against a long-running local server, restart it between runs or the
 - **The directory can be copied slowly.** A member can read about 2,900 people in ten
   minutes, minus what those people hide. That is slowed down, not prevented.
 - **Alumni privacy and terms pages** are drafts and need a lawyer.
+- **Nobody's age is asked.** Some undergraduates are under 18, and the law treats them differently.
+  Ask the lawyer before a general college's students join.
+- **Sign-ins and page views are not logged,** only what staff do. The lawyer may say they must be.
+- **The activity log, invoices and the do-not-email list are kept for ever.** Decide how long with
+  the lawyer.
+- **AI practice** sends what students type to Google. Use a paid Gemini plan, and read its terms:
+  on a free one Google may use it.
 - **Years are first or second only.** A college can list programmes and their lengths, but
   the student app still works in two years.
 - **Points and karma belong to the person,** not to each college. Someone at two colleges has
@@ -605,20 +668,18 @@ each time; against a long-running local server, restart it between runs or the
 
 ## 11. Recommended next steps
 
-In order:
+The software is ready for a pilot. What is left before real people join needs the owner:
 
-1. **Before the first campus:** set every "Set in production" variable; Atlas on a
-   paid tier with backups, and one restore actually tested; a staging deployment
-   (a second Vercel project and database) to try releases on; Resend domain
-   verification.
-2. **Legal (India).** Terms and privacy reviewed by counsel for the DPDP Act 2023; a
-   data processing agreement institutes can sign; a named grievance officer; a breach
-   notification procedure. Pages exist at `/legal/terms` and `/legal/privacy`.
-3. **Pilot one campus** for 4–6 weeks. Watch Engagement weekly; collect feedback in
-   person.
-4. **During the pilot:** an outside penetration test; a load test against the
-   production deployment; billing.
-5. **Then:** the remaining SSO protocols if an institute needs them.
+1. **Set it up:** staging and live copies (§4, §4a), a paid Atlas database with backups, email on
+   your own domain, `SUPPORT_EMAIL`, and every "Set in production" variable.
+2. **Prove it there:** restore a backup and run the load test (§8). Try payments (§4c), uploads
+   and push on real accounts and phones.
+3. **Lawyer:** the privacy notices, the consent wording, an agreement with each college, under-18s,
+   and what to do if data leaks.
+4. **Outside security test,** then fix and retest.
+5. **Pilot two colleges,** one business school and one general, free, for about eight weeks. Set the
+   goals under `/platform` → **Pilot** first.
+6. **Then decide.** If people join but do not come back, fix that before building more.
 
 ## 12. Accounts the owner holds
 

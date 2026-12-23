@@ -89,7 +89,9 @@ Every account uses the password `seedpassword123`.
 | `npm run test:e2e` / `test:e2e:alumni` | Playwright, desktop and phone, against a production build (reseeds the database) |
 | `npm run test:e2e:both` | The same with both apps running, for what happens between them. Build both first |
 | `npm run test:import -- <url>` | Import 50,000 rows while members use the alumni app (freshly seeded database) |
-| `npm run load-test` | Signed-in load test of the busiest reads; fails over a p99 budget |
+| `npm run seed:volume` | Adds a made-up college of 20,000 alumni to load-test against; `-- --remove` takes it away |
+| `npm run load-test` | Signed-in load test of the busiest reads; fails over a p99 budget. `LOAD_APP=alumni` for the other app |
+| `npm run db:check-restore` | Checks a restored backup against the live database, reading only |
 | `npm run verify` | typecheck → lint → test → build |
 
 ---
@@ -304,6 +306,10 @@ a chapter lead it contains only their chapters. Leads run free events only.
 
 **Files skip our server.** The browser is given permission to send one file to one place, and we look
 at what arrived before anything uses it. Whatever nobody used is deleted after a day.
+
+**Coming back is three dates.** A profile keeps the first, second and latest day someone came, and
+nothing about what they did. That is enough to say how many return, which is the question that
+matters. Insights shows counts, and says "too early" rather than 0% when there is nobody to count yet.
 
 ## Help between students and alumni
 

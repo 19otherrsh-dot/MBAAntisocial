@@ -11,6 +11,7 @@ import { useApiQuery } from '@campus/ui/client/hooks';
 import type { OfficeOverview } from '@/lib/records/service';
 import styles from '@/app/(app)/app.module.css';
 import CopyLink from './CopyLink';
+import FirstSteps from './FirstSteps';
 import Head from './Head';
 import Openings from './Openings';
 
@@ -44,7 +45,7 @@ export default function Overview() {
       <div className={styles.stack}>
         {!data.emailReady && <Banner variant="warning" title="Email is not set up">Invitations and news cannot be sent yet. You can still copy personal links, or share the QR code below. Ask the platform team to add email.</Banner>}
         {data.emailReady && !data.bouncesReady && <Banner variant="warning" title="Bounces are not being tracked">Emails go out, but addresses that do not work are not noticed. Ask the platform team to finish setting it up.</Banner>}
-        {counts.records === 0 && <Banner variant="info" title="Start with your list" action={<Link href="/office/import"><Button size="sm">Import</Button></Link>}>Upload the spreadsheet you already have. You will see what it does before anything changes.</Banner>}
+        <FirstSteps data={data} />
         {todo.length > 0 && (
           <section className={styles.card} aria-labelledby="todo">
             <h2 id="todo" className={styles.section}>Needs you</h2>

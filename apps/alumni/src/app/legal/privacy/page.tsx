@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ReachUs } from '@campus/ui/legal/ReachUs';
 
 export const metadata: Metadata = { title: 'Privacy' };
 
@@ -21,6 +22,9 @@ export default function PrivacyPage() {
         <li><strong>You choose, one by one,</strong> whether your email, phone and employer are seen by all alumni, only your batch, or nobody. What is hidden cannot be searched for either.</li>
         <li><strong>Your posts</strong> are seen by the audience you choose: the college, your batch or a chapter. The alumni office can also read a post that someone reports.</li>
       </ul>
+
+      <h2>Whether people come back</h2>
+      <p>With your profile we keep three dates: the first day you came, the next one, and the latest. Your college sees only totals, such as how many members came this month, so it can tell whether this is useful. We do not record which pages you open or how often.</p>
 
       <h2>If you help students</h2>
       <ul>
@@ -57,6 +61,16 @@ export default function PrivacyPage() {
         <li><strong>Leave.</strong> You, then Delete account, removes your profile, posts, replies and photos. Bookings lose your name. Receipts are kept, because tax law makes your college keep them, but they are no longer linked to an account. You can also ask your college to delete its own record of you.</li>
       </ul>
 
+      <h2>How long it is kept</h2>
+      <ul>
+        <li><strong>Your profile and what you post:</strong> until you delete them or leave.</li>
+        <li><strong>Your college’s record of you:</strong> as long as the college keeps it. The rows of an uploaded file are cleared after 30 days.</li>
+        <li><strong>A request to join:</strong> a year. <strong>Notifications:</strong> 90 days. <strong>Which emails were sent to you:</strong> 180 days.</li>
+        <li><strong>The activity log:</strong> your college has a log of actions such as someone joining or a refund being made. It carries the name of the person at the time, and stays after an account is deleted, so that the college can show what was done.</li>
+        <li><strong>What you agreed to:</strong> kept after you leave, but no longer linked to your name.</li>
+        <li><strong>If you leave,</strong> your address stays on a list of people your college must not email again.</li>
+      </ul>
+
       <h2>Services that handle data for us</h2>
       <ul>
         <li><strong>Database and web hosting</strong> store everything above.</li>
@@ -64,11 +78,13 @@ export default function PrivacyPage() {
         <li><strong>Razorpay</strong>, only if you pay for something. It is told your name, email and what you are buying.</li>
         <li><strong>Cloudinary</strong> stores event photos.</li>
         <li><strong>Google or Microsoft</strong>, only if you choose to sign in with them, or connect your calendar. A connected calendar receives your sessions: the time, the kind of session and the student’s name.</li>
+        <li><strong>Sentry</strong>, if it is switched on, tells us when something breaks: the page and what failed. Not your name, your address, or what you typed.</li>
       </ul>
       <p>There is no advertising, no tracking by other companies, and nothing about you is sold.</p>
 
       <h2>Reaching a person</h2>
       <p>Your college’s alumni office is responsible for its list and can answer questions about it.</p>
+      <ReachUs />
     </>
   );
 }

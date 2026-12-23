@@ -44,7 +44,7 @@ export async function updateProfile(member: Member, change: ProfileChange): Prom
   const { visibility, name, ...rest } = change;
   // Set one by one, so a request naming only some of them leaves the others alone.
   const levels = Object.fromEntries(Object.entries(visibility ?? {}).map(([field, level]) => [`visibility.${field}`, level]));
-  await AlumniProfile.updateOne({ _id }, { $set: { ...rest, ...levels } }, { runValidators: true });
+  await AlumniProfile.updateOne({ _id }, { $set: { ...rest, ...levels, ...(name || Object.keys(rest).length ? { detailsAt: new Date() } : {}) } }, { runValidators: true });
   if (name && name !== member.actor.name) {
     await User.updateOne({ _id: member.actor.id }, { $set: { name } }, { runValidators: true });
     await carryName(member.actor.id, name);

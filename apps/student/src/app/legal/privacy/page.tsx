@@ -1,3 +1,4 @@
+import { ReachUs } from '@campus/ui/legal/ReachUs';
 import styles from '../../(app)/app.module.css';
 
 export const metadata = {
@@ -64,7 +65,7 @@ export default function PrivacyPage() {
 
       <h2>Services that process data for us</h2>
       <ul>
-        <li><strong>Database hosting</strong> — stores your account and activity.</li>
+        <li><strong>Database and web hosting</strong> — store your account and activity, and run the site.</li>
         <li><strong>Cloudinary</strong> — stores files you upload as resources or profile pictures.</li>
         <li><strong>Resend</strong> — sends account emails (confirmation, password reset, digest).</li>
         <li>
@@ -87,6 +88,10 @@ export default function PrivacyPage() {
           notifications to devices you turned them on for. They are encrypted on the way, so the
           carrier cannot read them.
         </li>
+        <li>
+          <strong>Sentry</strong>, if it is switched on — tells us when something breaks: the page
+          and what failed. Not your name, your email, or what you typed.
+        </li>
       </ul>
       <p>Each processes data only to provide its part of the service.</p>
 
@@ -106,6 +111,16 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
+      <h2>How long it is kept</h2>
+      <ul>
+        <li>What is yours stays until you delete it or your account. Notifications go after 90 days, and study rooms when they end.</li>
+        <li>
+          Your institute has a log of actions such as a role being changed or an account being
+          suspended. It carries the name of the person at the time, and stays after an account is
+          deleted, so that the institute can show what was done.
+        </li>
+      </ul>
+
       <h2>Security</h2>
       <p>
         Passwords are stored as bcrypt hashes and are never readable, including by us. Sessions are
@@ -119,6 +134,7 @@ export default function PrivacyPage() {
         contact your institute&apos;s placement or student affairs office, who hold the relationship
         with us.
       </p>
+      <ReachUs />
     </div>
   );
 }

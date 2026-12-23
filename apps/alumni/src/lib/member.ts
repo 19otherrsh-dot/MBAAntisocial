@@ -1,5 +1,6 @@
 import type { ZodType } from 'zod';
 import { profileOf } from '@campus/core/alumni/members';
+import { noteVisit } from '@campus/core/reporting/visits-store';
 import type { Viewer } from '@campus/core/alumni/visibility';
 import { ApiError } from '@campus/core/api/errors';
 import { route, type Actor, type RouteContext } from '@campus/core/api/handler';
@@ -17,6 +18,7 @@ export interface Member {
 export async function memberOf(actor: Actor): Promise<Member> {
   if (!actor.isVerified) throw new ApiError(403, 'not_confirmed', 'Your college has not confirmed you yet.');
   const profile = await profileOf(actor.id, actor.campus);
+  if (profile) await noteVisit(profile);
   return { actor, profile, viewer: { userId: actor.id, campus: actor.campus, gradYear: profile?.gradYear ?? null } };
 }
 

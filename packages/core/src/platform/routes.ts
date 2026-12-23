@@ -7,7 +7,8 @@ import { brandCss } from '../branding/palette';
 import { instituteFor } from '../institutes/directory';
 import { instituteLimits, usageOf } from '../plans/usage';
 import { METRIC_META, PLANS } from '../plans/registry';
-import { brandCollege, collegeKey, createCollege, listColleges, setCollegeStatus, updateCollege } from './colleges';
+import { brandCollege, collegeById, collegeKey, createCollege, listColleges, setCollegeStatus, setPilot, updateCollege } from './colleges';
+import { pilotFields, pilotProgress } from '../reporting/pilot';
 import { brandingFields, collegeFields } from './schemas';
 
 const id = z.string().regex(/^[0-9a-f]{24}$/i, 'That does not look like a valid id.');
@@ -22,11 +23,18 @@ export const postCollege = route({ requireOperator: true, body: collegeFields, r
   created(await createCollege(actor, body))
 );
 
+/** How a college’s trial is going. Counts only: running the platform is no reason to see a college’s people. */
+export const getPilot = route({ requireOperator: true, query: z.object({ id }) }, async ({ query }) => {
+  const institute = await collegeById(query.id);
+  return ok({ pilot: institute.pilot, progress: institute.pilot && (await pilotProgress(institute.key, institute.pilot)) });
+});
+
 const change = z.discriminatedUnion('action', [
   z.object({ action: z.literal('update'), id, college: collegeFields }),
   z.object({ action: z.literal('pause'), id, reason: z.string().trim().min(1, 'Say why. The college’s admins will see it.').max(500) }),
   z.object({ action: z.literal('resume'), id, reason }),
   z.object({ action: z.literal('invite'), id, ...inviteFields.shape }),
+  z.object({ action: z.literal('pilot'), id, pilot: pilotFields.nullable() }),
   z.object({ action: z.literal('retry_job'), id }),
 ]);
 
@@ -41,6 +49,9 @@ export const patchPlatform = route({ requireOperator: true, body: change, rateLi
       return ok({ done: true });
     case 'invite':
       return ok(await invite({ id: actor.id, name: actor.name, role: 'operator' }, { ...body, campus: await collegeKey(body.id) }));
+    case 'pilot':
+      await setPilot(actor, body.id, body.pilot);
+      return ok({ done: true });
     case 'retry_job':
       await retryJob(body.id);
       return ok({ done: true });

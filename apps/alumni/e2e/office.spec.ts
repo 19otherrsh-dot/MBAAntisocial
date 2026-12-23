@@ -115,3 +115,44 @@ test('the office is locked until two-step verification is on', async ({ browser 
   await expect(page).toHaveURL(/\/me#security$/);
   await expect(page.getByRole('button', { name: 'Set up two-step verification' })).toBeVisible();
 });
+
+test('the office can see how it is going, and take the figures with it', async ({ page }) => {
+  await page.goto('/office');
+  await page.getByRole('navigation', { name: /office/i }).getByRole('link', { name: 'Insights' }).click();
+  await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible();
+  const reach = page.getByRole('region', { name: 'Reach' });
+  await expect(reach).toContainText('Working email');
+  // Three of the four seeded members came back within a month, whatever else has happened since.
+  await page.getByLabel('Period').selectOption('365');
+  await expect(page.getByRole('region', { name: 'Coming back' })).toContainText('3 of 4');
+  await expect(page.getByRole('region', { name: 'Events' })).toContainText('Different alumni');
+  // Nobody is named.
+  for (const name of ['Nandini', 'Farhan', 'Ishaan', 'Lakshmi']) await expect(page.getByRole('main')).not.toContainText(name);
+  await fitsTheScreen(page);
+
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download' }).click();
+  expect((await file).suggestedFilename()).toBe('alumni-report.csv');
+
+  await page.getByRole('region', { name: 'By batch' }).getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/office\/records\?state=not_joined&gradFrom=\d{4}/);
+  await expect(page.getByRole('status').first()).toContainText('record');
+});
+
+test('a new office is told what to do next, and how', async ({ browser }) => {
+  // The other college has one member and has not started.
+  const page = await another(browser, 'otherOffice');
+  await page.goto('/office');
+  const steps = page.getByRole('region', { name: 'Getting started' });
+  await expect(steps.getByRole('listitem')).toHaveCount(6);
+  await expect(steps.getByText(/of 6 done/)).toBeVisible();
+  await fitsTheScreen(page);
+  await steps.getByRole('link', { name: 'Invite' }).click();
+  await expect(page).toHaveURL(/\/office\/email/);
+
+  await page.goto('/office/guide');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await fitsTheScreen(page);
+  await page.goto('/office/guide#mentors');
+  await expect(page.locator('#mentors')).toBeInViewport();
+});

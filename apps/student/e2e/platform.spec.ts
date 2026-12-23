@@ -101,5 +101,24 @@ test('a college is added from the screen, and people join it with new and existi
   await page.getByRole('button', { name: `Resume ${COLLEGE}` }).click();
   await expect(card.getByText('Open', { exact: true })).toBeVisible();
 
+  // A trial, held to what was agreed. Only a college with the alumni app has one.
+  await expect(page.getByRole('button', { name: `Pilot at ${COLLEGE}` })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pilot at IIM Ahmedabad' }).click();
+  const pilot = page.getByRole('dialog');
+  await pilot.getByRole('button', { name: 'Start the pilot' }).click();
+  await expect(pilot.getByRole('textbox', { name: 'Weeks' })).toHaveAttribute('aria-invalid', 'true');
+  await pilot.getByLabel('Weeks').fill('6');
+  await pilot.getByLabel('Join, of those with an email').fill('20');
+  await pilot.getByLabel('Come back within 30 days').fill('15');
+  await pilot.getByLabel('Requests answered in 7 days').fill('50');
+  await pilot.getByRole('button', { name: 'Start the pilot' }).click();
+  await expect(pilot.getByText('Day 1 of 42.')).toBeVisible();
+  await expect(pilot.getByText('The goal is 20%.')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await pilot.evaluate((box) => box.scrollWidth - box.clientWidth)).toBeLessThanOrEqual(0);
+  await pilot.getByRole('button', { name: 'Change the goals' }).click();
+  await pilot.getByRole('button', { name: 'Stop tracking it' }).click();
+  await expect(pilot.getByRole('button', { name: 'Start the pilot' })).toBeVisible();
+
   await Promise.all([dean, meera, stranger].map((visit) => visit.context().close()));
 });

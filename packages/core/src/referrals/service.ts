@@ -20,7 +20,7 @@ export const MAX_WAITING = 5;
 const MAX_OPEN_PER_ALUM = 10;
 const MAX_DAYS_OPEN = 90;
 
-const PLACES: Record<ReferralSide, Place> = { author: { app: 'alumni', href: '/help/referrals' }, student: { app: 'student', href: '/referrals?view=mine' } };
+export const PLACES: Record<ReferralSide, Place> = { author: { app: 'alumni', href: '/help/referrals' }, student: { app: 'student', href: '/referrals?view=mine' } };
 
 export const openingSchema = z.object({
   title: z.string().trim().min(3, 'Say what the job is.').max(120),

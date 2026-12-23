@@ -1,6 +1,6 @@
 {
   "name": "mba-antisocial",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "engines": {
     "node": ">=20.9.0"
@@ -21,6 +21,7 @@
     "test": "npm run test --workspaces --if-present",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run build:alumni",
     "seed": "tsx scripts/seed.ts",
+    "seed:volume": "tsx scripts/seed-volume.ts",
     "platform:grant": "tsx scripts/platform-operator.ts grant",
     "platform:revoke": "tsx scripts/platform-operator.ts revoke",
     "worker": "npm run worker -w @campus/student",
@@ -28,6 +29,7 @@
     "db:indexes": "tsx scripts/sync-indexes.ts",
     "db:migrate": "migrate-mongo up -f migrate-mongo-config.cjs",
     "db:rehearse": "tsx scripts/rehearse-migration.ts",
+    "db:check-restore": "tsx scripts/check-restore.ts",
     "db:migrate:status": "migrate-mongo status -f migrate-mongo-config.cjs",
     "db:migrate:create": "migrate-mongo create -f migrate-mongo-config.cjs",
     "test:e2e": "npm run test:e2e -w @campus/student",

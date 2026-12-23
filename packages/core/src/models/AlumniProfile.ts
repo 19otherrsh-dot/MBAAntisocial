@@ -1,5 +1,6 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 import { HELP_TOPIC_IDS, type HelpTopic } from '../alumni/topics';
+import type { Visits } from '../reporting/visits';
 import { GUARDED, LEVEL_IDS, type Guarded, type Level } from '../alumni/visibility';
 
 /** How someone was accepted as a graduate of this college. */
@@ -32,6 +33,10 @@ export interface IAlumniProfile {
   /** Agreed to news by email from the college. */
   collegeEmail: boolean;
   joinedVia: JoinedVia;
+  /** The days they first, next and last came. Enough to count who comes back, and no more: see `reporting/visits`. */
+  visits?: Visits;
+  /** When they last changed what it says about them. */
+  detailsAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -62,6 +67,8 @@ const AlumniProfileSchema = new Schema<IAlumniProfile>(
     listed: { type: Boolean, default: false },
     collegeEmail: { type: Boolean, default: false },
     joinedVia: { type: String, enum: JOINED_VIA, required: true },
+    visits: { type: new Schema({ first: { type: Date, required: true }, second: Date, last: { type: Date, required: true } }, { _id: false }) },
+    detailsAt: { type: Date },
   },
   { timestamps: true }
 );
@@ -70,6 +77,7 @@ AlumniProfileSchema.index({ user: 1 });
 AlumniProfileSchema.index({ campus: 1, listed: 1, name: 1 });
 AlumniProfileSchema.index({ campus: 1, gradYear: 1 });
 AlumniProfileSchema.index({ campus: 1, chapters: 1 });
+AlumniProfileSchema.index({ campus: 1, createdAt: 1 });
 
 const AlumniProfile =
   (mongoose.models.AlumniProfile as Model<IAlumniProfile>) || mongoose.model<IAlumniProfile>('AlumniProfile', AlumniProfileSchema);

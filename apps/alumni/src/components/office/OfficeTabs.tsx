@@ -11,9 +11,11 @@ const TABS = [
   ['/organise', 'Events'],
   ['/office/memberships', 'Memberships'],
   ['/office/payments', 'Payments'],
+  ['/office/insights', 'Insights'],
   ['/office/reports', 'Reported posts'],
   ['/office/log', 'Activity'],
   ['/office/settings', 'Settings'],
+  ['/office/guide', 'Guide'],
 ] as const;
 
 export default function OfficeTabs() {

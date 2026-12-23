@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import InstituteModel from '../models/Institute';
+import InstituteModel, { type Pilot } from '../models/Institute';
 import { ApiError } from '../api/errors';
 import { recordAudit } from '../audit';
 import { env } from '../env';
@@ -74,7 +74,7 @@ function changedFields(before: Institute, after: Record<string, unknown>): strin
   return Object.keys(after).filter((field) => canonical(before[field as keyof Institute]) !== canonical(after[field]));
 }
 
-async function find(id: string): Promise<Institute> {
+export async function collegeById(id: string): Promise<Institute> {
   institutes.forget();
   const institute = (await institutes.list()).find((entry) => entry.id === id);
   if (!institute) throw ApiError.notFound('That college no longer exists.');
@@ -96,7 +96,7 @@ async function save(by: { id: string; name: string; role: string }, institute: I
 
 export async function updateCollege(by: Operator, id: string, input: CollegeFields): Promise<void> {
   await assertHostIsFree(input.hosts);
-  await save({ ...by, role: 'operator' }, await find(id), input, 'college.updated');
+  await save({ ...by, role: 'operator' }, await collegeById(id), input, 'college.updated');
 }
 
 /** A college's admin changing how their own college looks. */
@@ -108,7 +108,7 @@ export async function brandCollege(by: { id: string; name: string; role: string;
 
 /** Pausing keeps everything and lets nobody in until it is resumed. */
 export async function setCollegeStatus(by: Operator, id: string, status: 'active' | 'paused', reason: string): Promise<void> {
-  const institute = await find(id);
+  const institute = await collegeById(id);
   if (institute.status === status) return;
   await InstituteModel.updateOne({ _id: id }, { $set: { status } });
   institutes.forget();
@@ -117,6 +117,19 @@ export async function setCollegeStatus(by: Operator, id: string, status: 'active
     action: status === 'paused' ? 'college.paused' : 'college.resumed',
     target: { type: 'college', id, label: institute.name },
     detail: { reason },
+  });
+}
+
+/** Begins a trial, changes what it is measured by, or ends it. */
+export async function setPilot(by: Operator, id: string, pilot: Pilot | null): Promise<void> {
+  const institute = await collegeById(id);
+  await InstituteModel.updateOne({ _id: id }, pilot ? { $set: { pilot } } : { $unset: { pilot: 1 } }, { runValidators: true });
+  institutes.forget();
+  await recordAudit({
+    actor: auditAs(by, institute.key),
+    action: 'college.pilot',
+    target: { type: 'college', id, label: institute.name },
+    detail: pilot ? { weeks: pilot.weeks, ...pilot.goals } : { ended: true },
   });
 }
 
@@ -134,5 +147,5 @@ export async function listColleges() {
 }
 
 export async function collegeKey(id: string): Promise<string> {
-  return (await find(id)).key;
+  return (await collegeById(id)).key;
 }

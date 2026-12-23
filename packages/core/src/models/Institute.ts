@@ -9,6 +9,13 @@ export interface Programme {
   durationYears: number;
 }
 
+/** A trial: when it began, how long it runs, and what share, in percent, each measure should reach. */
+export interface Pilot {
+  startedAt: Date;
+  weeks: number;
+  goals: { joined: number; returned: number; answered: number };
+}
+
 /**
  * A college on the platform.
  *
@@ -37,12 +44,15 @@ export interface IInstitute {
   plan: string;
   /** Limits agreed for this college alone, over the plan's. */
   limits: Map<string, number> | Record<string, number>;
+  /** Set while the college is trying it out, with what would make the trial a success. */
+  pilot?: Pilot;
   status: 'active' | 'paused';
   createdBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
 
+const percent = { type: Number, required: true, min: 1, max: 100 };
 const InstituteSchema = new Schema<IInstitute>(
   {
     key: { type: String, required: true, unique: true, trim: true, maxlength: 120, immutable: true },
@@ -70,6 +80,12 @@ const InstituteSchema = new Schema<IInstitute>(
     },
     plan: { type: String, default: 'pilot', maxlength: 40 },
     limits: { type: Map, of: Number, default: () => new Map() },
+    pilot: {
+      type: new Schema(
+        { startedAt: { type: Date, required: true }, weeks: { type: Number, required: true, min: 1, max: 52 }, goals: { joined: percent, returned: percent, answered: percent } },
+        { _id: false }
+      ),
+    },
     status: { type: String, enum: ['active', 'paused'], default: 'active' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },

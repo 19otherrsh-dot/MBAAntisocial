@@ -7,6 +7,7 @@ import { pageMeta, paginate, paginationSchema, type Actor } from '@campus/core/a
 import { recordAudit } from '@campus/core/audit';
 import { env } from '@campus/core/env';
 import { instituteFor } from '@campus/core/institutes/directory';
+import { AlumniEvent } from '@campus/core/models/AlumniEvent';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import AlumniRecord, { type IAlumniRecord } from '@campus/core/models/AlumniRecord';
 import AlumniPost from '@campus/core/models/AlumniPost';
@@ -124,18 +125,35 @@ export async function emailLink(by: Actor, id: string): Promise<{ delivered: boo
   return { delivered };
 }
 
+const has = (field: string) => ({ $gt: [`$${field}`, null] });
+const countWhere = (...all: object[]) => ({ $sum: { $cond: [{ $and: all }, 1, 0] } });
+const NOT_HERE = { $not: has('claimedBy') };
+
+/** How many there are in each state, in one pass: a long list is slow to go through once for each. */
+async function countRecords(campus: string) {
+  const [found] = await AlumniRecord.aggregate<Record<'records' | 'joined' | 'invited' | 'noEmail' | 'wrongPerson' | 'askedToDelete', number>>([
+    { $match: { campus } },
+    { $group: {
+      _id: null, records: { $sum: 1 }, joined: countWhere(has('claimedBy')), invited: countWhere(NOT_HERE, has('invitedAt')),
+      noEmail: countWhere(NOT_HERE, { $eq: ['$email', ''] }), wrongPerson: countWhere(has('disputedAt')), askedToDelete: countWhere(has('erasureRequestedAt')),
+    } },
+    { $project: { _id: 0 } },
+  ]);
+  return found ?? { records: 0, joined: 0, invited: 0, noEmail: 0, wrongPerson: 0, askedToDelete: 0 };
+}
+
 /** The office's front page. */
 export async function overview(campus: string) {
   const institute = await instituteFor(campus);
-  const count = (state: keyof typeof STATES) => AlumniRecord.countDocuments({ campus, ...STATES[state] });
-  const [records, joined, invited, noEmail, wrongPerson, askedToDelete, members, listed, waiting, reported, help] = await Promise.all([
-    AlumniRecord.countDocuments({ campus }), count('joined'), count('invited'), count('no_email'), count('wrong_person'), count('asked_to_delete'),
+  const [records, members, listed, waiting, reported, help, news, events] = await Promise.all([
+    countRecords(campus),
     AlumniProfile.countDocuments({ campus }), AlumniProfile.countDocuments({ campus, listed: true }),
     JoinRequest.countDocuments({ campus, status: 'waiting' }), AlumniPost.countDocuments({ campus, 'reports.0': { $exists: true } }),
     helpFigures(campus),
+    AlumniPost.countDocuments({ campus, official: true }), AlumniEvent.countDocuments({ campus, status: { $ne: 'draft' } }),
   ]);
   return {
-    counts: { records, joined, invited, noEmail, wrongPerson, askedToDelete, members, listed, waiting, reported },
+    counts: { ...records, members, listed, waiting, reported, news, events },
     help,
     usage: await usageOf(institute),
     joinOpen: institute.alumniOffice.joinOpen, replyTo: institute.alumniOffice.replyTo, slug: institute.slug, college: institute.name,

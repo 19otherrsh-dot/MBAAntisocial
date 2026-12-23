@@ -20,6 +20,7 @@ export const STAND_INS_PORT = PORT + 50;
 function optionalServices(): Record<string, string> {
   const vapid = generateVAPIDKeys();
   return {
+    SUPPORT_EMAIL: 'help@example.com',
     GOOGLE_GENERATIVE_AI_API_KEY: 'e2e-placeholder',
     VAPID_PUBLIC_KEY: vapid.publicKey,
     VAPID_PRIVATE_KEY: vapid.privateKey,

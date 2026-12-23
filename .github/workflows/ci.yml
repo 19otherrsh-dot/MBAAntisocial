@@ -68,6 +68,13 @@ jobs:
       - name: Migrations apply, undo, and apply again without losing anything
         run: npm run db:migrate && npm run seed && npm run db:rehearse
 
+      # A backup is only worth having if it can be gone back to.
+      - name: A backup restores, and passes its check
+        run: |
+          npm run db:indexes
+          docker exec ${{ job.services.mongo.id }} sh -c "mongodump --quiet --db mba-antisocial-ci --archive | mongorestore --quiet --archive --nsFrom 'mba-antisocial-ci.*' --nsTo 'restored.*'"
+          RESTORED_MONGODB_URI=mongodb://127.0.0.1:27017/restored npm run db:check-restore
+
   e2e:
     # Runs alongside `verify`: a real browser against a production build,
     # desktop and phone, over a freshly seeded database. One job per app.

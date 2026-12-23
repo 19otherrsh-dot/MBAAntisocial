@@ -58,6 +58,22 @@ it('a college is created, changed and paused, each on its own audit log', async 
   assert.deepEqual(log[1].detail.fields, ['name']);
 });
 
+it('a pilot is set, changed and ended, and written to the college’s log', async () => {
+  const { id, key } = await lib.colleges.createCollege(operator, college('Pilot Uni', { apps: { student: true, alumni: true } }));
+  assert.equal((await lib.colleges.collegeById(id)).pilot, null);
+  const startedAt = new Date('2026-01-05');
+  await lib.colleges.setPilot(operator, id, { startedAt, weeks: 8, goals: { joined: 20, returned: 20, answered: 50 } });
+  const { pilot } = await lib.directory.instituteFor(key);
+  assert.deepEqual([pilot?.startedAt, pilot?.weeks, pilot?.goals.joined], [startedAt, 8, 20]);
+  // Editing the college leaves its pilot alone.
+  await lib.colleges.updateCollege(operator, id, college('Pilot University', { apps: { student: true, alumni: true } }));
+  assert.equal((await lib.colleges.collegeById(id)).pilot?.weeks, 8);
+  await assert.rejects(lib.colleges.setPilot(operator, id, { startedAt, weeks: 0, goals: { joined: 0, returned: 20, answered: 50 } }));
+  await lib.colleges.setPilot(operator, id, null);
+  assert.equal((await lib.colleges.collegeById(id)).pilot, null);
+  assert.equal(await lib.AuditLog.countDocuments({ campus: key, action: 'college.pilot' }), 2);
+});
+
 it('an invitation makes a new account at the college, once', async () => {
   const { key } = await lib.colleges.createCollege(operator, college('Invite Uni'));
   const { url, delivered } = await lib.invitations.invite(operator, { campus: key, email: 'Dean@invite.edu', role: 'admin' });

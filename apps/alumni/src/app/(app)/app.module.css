@@ -46,7 +46,7 @@
 .tableWrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .rowActions { display: flex; gap: var(--s-1); justify-content: flex-end; }
 
-.tabs { display: flex; gap: var(--s-1); margin-bottom: var(--s-5); padding-bottom: var(--s-2); overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; margin-bottom: var(--s-5); padding-bottom: var(--s-2); overflow-x: auto; border-bottom: 1px solid var(--line); }
 .tab { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); font-size: var(--t-sm); font-weight: 560; color: var(--text-secondary); white-space: nowrap; }
 .tab:hover { background: var(--surface-hover); }
 .tabHere, .tabHere:hover { background: var(--accent-soft); color: var(--accent-text); }
@@ -76,3 +76,14 @@
   .cards td[data-label]::before { content: attr(data-label) ' '; color: var(--text-secondary); }
   .cards .rowActions { justify-content: flex-start; margin-top: var(--s-2); }
 }
+
+/* A list of things to do, ticked off as they happen. */
+.steps { display: flex; flex-direction: column; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: flex-start; gap: var(--s-3); }
+.steps li > svg { flex-shrink: 0; margin-top: 2px; }
+
+.guide { max-width: 760px; }
+.guide section { scroll-margin-top: var(--s-6); }
+.guide ol, .guide ul { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding-left: var(--s-5); line-height: 1.6; }
+.guide ol { list-style: decimal; }
+.guide ul { list-style: disc; }

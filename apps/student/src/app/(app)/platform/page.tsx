@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Globe, Pause, Pencil, Play, Plus, RotateCw, Search, ShieldAlert, UserPlus } from 'lucide-react';
+import { Flag, Globe, Pause, Pencil, Play, Plus, RotateCw, Search, ShieldAlert, UserPlus } from 'lucide-react';
 import { PLANS, type PlanId } from '@campus/core/plans/registry';
 import { pluralise, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
@@ -17,6 +17,7 @@ import StepUpGate from '@campus/ui/security/StepUpGate';
 import { useMe } from '@/lib/client/me';
 import styles from '../app.module.css';
 import CollegeDialog from './CollegeDialog';
+import PilotDialog from './PilotDialog';
 import type { CollegeRow } from './college-form';
 
 interface PlatformData {
@@ -27,7 +28,7 @@ interface PlatformData {
   };
 }
 
-type Open = { kind: 'create' } | { kind: 'edit' | 'invite' | 'pause'; college: CollegeRow } | null;
+type Open = { kind: 'create' } | { kind: 'edit' | 'invite' | 'pause' | 'pilot'; college: CollegeRow } | null;
 
 export default function PlatformPage() {
   const { me } = useMe();
@@ -100,6 +101,7 @@ function Platform() {
 
       {open?.kind === 'create' && <CollegeDialog college={null} onClose={close} onDone={done} />}
       {open?.kind === 'edit' && <CollegeDialog college={open.college} onClose={close} onDone={done} />}
+      {open?.kind === 'pilot' && <PilotDialog college={open.college} onClose={close} />}
       {open?.kind === 'pause' && <PauseDialog college={open.college} onClose={close} onDone={done} />}
       {open?.kind === 'invite' && (
         <InviteDialog
@@ -115,7 +117,7 @@ function Platform() {
 
 interface CollegeCardProps {
   college: CollegeRow;
-  onOpen: (kind: 'edit' | 'invite' | 'pause') => void;
+  onOpen: (kind: 'edit' | 'invite' | 'pause' | 'pilot') => void;
   onResume: () => void;
 }
 
@@ -148,6 +150,11 @@ function CollegeCard({ college, onOpen, onResume }: CollegeCardProps) {
               <Button size="sm" variant="secondary" icon={<UserPlus size={14} />} aria-label={`Invite someone to ${college.name}`} onClick={() => onOpen('invite')}>
                 Invite
               </Button>
+              {college.apps.alumni && (
+                <Button size="sm" variant="secondary" icon={<Flag size={14} />} aria-label={`Pilot at ${college.name}`} onClick={() => onOpen('pilot')}>
+                  Pilot
+                </Button>
+              )}
               {college.status === 'active' ? (
                 <Button size="sm" variant="ghost" icon={<Pause size={14} />} aria-label={`Pause ${college.name}`} onClick={() => onOpen('pause')}>
                   Pause

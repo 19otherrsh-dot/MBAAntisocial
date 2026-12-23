@@ -658,6 +658,7 @@ const ACTION_LABEL: Record<string, string> = {
   'college.created': 'Created the college',
   'college.updated': 'Changed the college’s settings',
   'college.branded': 'Changed the college’s look',
+  'college.pilot': 'Set the pilot’s goals',
   'college.paused': 'Paused the college',
   'college.resumed': 'Resumed the college',
   'platform.granted': 'Gave platform access',

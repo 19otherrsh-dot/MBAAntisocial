@@ -5,6 +5,7 @@ import { companyKeyOf } from '@campus/core/company';
 import { keysOf } from '@campus/core/alumni/identity';
 import type { HelpTopic } from '@campus/core/alumni/topics';
 import type { Level } from '@campus/core/alumni/visibility';
+import { startOfDay } from '@campus/core/time';
 import { institutes } from '@campus/core/institutes/directory';
 import AlumniImport, { AlumniImportRow } from '@campus/core/models/AlumniImport';
 import AlumniPost from '@campus/core/models/AlumniPost';
@@ -91,7 +92,7 @@ export async function clearAlumni(): Promise<void> {
 export const ALUMNI_EMAILS = [...MEMBERS.map((person) => person.email), ...NOT_JOINED.map(([, email]) => email).filter(Boolean), 'vivek@example.com', 'alumni@iima.ac.in', 'alumni@iimb.ac.in', 'leela@example.com'];
 
 export async function seedAlumni(password: string): Promise<void> {
-  await Institute.updateMany({ key: { $in: [HERE, THERE] } }, { $set: { 'apps.alumni': true } });
+  await Institute.updateMany({ key: { $in: [HERE, THERE] } }, { $set: { 'apps.alumni': true }, $unset: { pilot: 1 } });
   institutes.forget();
   const office = await staff('Alumni Office', 'alumni@iima.ac.in', HERE, password);
   await staff('Alumni Office', 'alumni@iimb.ac.in', THERE, password);
@@ -113,6 +114,8 @@ export async function seedAlumni(password: string): Promise<void> {
   await AlumniProfile.updateMany({ campus: HERE, user: { $in: [ishaan, lakshmi] } }, { $set: { chapters: [pune._id] } });
   await AlumniProfile.updateOne({ campus: HERE, user: farhan }, { $set: { chapters: [fintech._id] } });
 
+  await seedVisits([[nandini, 200, 3], [farhan, 120, 12], [ishaan, 75, null], [lakshmi, 40, 9]]);
+
   await AlumniPost.create([
     { campus: HERE, author: office._id, official: true, audience: 'college', text: 'The new library wing opens in January. If you gave a book to the old one, come and see where it went.', likes: [nandini, lakshmi], createdAt: new Date(Date.now() - 3 * DAY) },
     { campus: HERE, author: nandini, audience: 'college', text: 'My team in Mumbai is hiring two pricing analysts. Happy to talk to anyone from the 2024 or 2025 batches before they apply.', likes: [farhan], replies: [{ author: lakshmi, text: 'Sending someone your way.' }], createdAt: new Date(Date.now() - DAY) },
@@ -131,6 +134,16 @@ export async function seedAlumni(password: string): Promise<void> {
   // Accepting people writes to the log as it would for real; a demo starts without that noise.
   await AuditLog.collection.deleteMany({ campus: { $in: [HERE, THERE] }, action: 'alumni.joined' satisfies AuditAction, actor: { $in: people.map((person) => new Types.ObjectId(String(person._id))) } });
   console.log(`Created ${people.length} alumni, ${NOT_JOINED.length} people to invite, 2 chapters and an alumni office at each of 2 colleges.`);
+}
+
+/** When each of them joined, and how many days later they came again, so the college's report has something to say. */
+async function seedVisits(people: ReadonlyArray<[user: Types.ObjectId, joinedAgo: number, backAfter: number | null]>): Promise<void> {
+  await AlumniProfile.collection.bulkWrite(people.map(([user, joinedAgo, backAfter]) => {
+    const createdAt = new Date(Date.now() - joinedAgo * DAY);
+    const first = startOfDay(createdAt);
+    const second = backAfter === null ? null : startOfDay(new Date(createdAt.getTime() + backAfter * DAY));
+    return { updateOne: { filter: { campus: HERE, user }, update: { $set: { createdAt, visits: { first, last: second ?? first, ...(second ? { second } : {}) } } } } };
+  }));
 }
 
 /** Something ahead, something tomorrow with people booked, and something past. All free: money needs a Razorpay account. */

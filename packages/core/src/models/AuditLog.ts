@@ -36,6 +36,7 @@ export const AUDIT_ACTIONS = [
   'college.created',
   'college.updated',
   'college.branded',
+  'college.pilot',
   'college.paused',
   'college.resumed',
   'records.imported',

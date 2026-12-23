@@ -70,6 +70,8 @@ const AlumniRecordSchema = new Schema<IAlumniRecord>(
 AlumniRecordSchema.index({ campus: 1, keys: 1 });
 // The records screen, and picking people to invite.
 AlumniRecordSchema.index({ campus: 1, gradYear: -1, _id: 1 });
+// For finding whose address turned out not to work.
+AlumniRecordSchema.index({ campus: 1, email: 1 });
 AlumniRecordSchema.index({ importId: 1 }, { partialFilterExpression: { importId: { $exists: true } } });
 // Nobody joins one college twice.
 AlumniRecordSchema.index({ claimedBy: 1, campus: 1 }, { unique: true, partialFilterExpression: { claimedBy: { $exists: true } } });

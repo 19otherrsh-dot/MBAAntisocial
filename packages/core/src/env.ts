@@ -35,6 +35,9 @@ const envSchema = z.object({
   /** Public origin, used to build absolute meeting/callback URLs. */
   APP_URL: z.string().url().default('http://localhost:3000'),
 
+  /** The platform's own address, for questions about privacy and reports of security problems. Shown publicly. */
+  SUPPORT_EMAIL: z.email().optional(),
+
   /** Where each app lives, so one can link to another. APP_URL is this app's own. */
   STUDENT_APP_URL: z.string().url().optional(),
   ALUMNI_APP_URL: z.string().url().optional(),

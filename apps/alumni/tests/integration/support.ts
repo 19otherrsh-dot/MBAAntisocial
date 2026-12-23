@@ -49,7 +49,10 @@ export const load = async () => ({
   money: await import('@campus/core/payments/office'),
   booking: await import('@campus/core/events/booking'),
   // Every model has to be here before the test database gets its unique indexes, or nothing stops a second reminder.
-  reminders: { ...(await import('@campus/core/jobs/reminders')), ...(await import('@campus/core/events/reminders')), ...(await import('@campus/core/dues/reminders')) },
+  reminders: { ...(await import('@campus/core/jobs/reminders')), ...(await import('@campus/core/events/reminders')), ...(await import('@campus/core/dues/reminders')), ...(await import('@campus/core/mentoring/reminders')) },
+  report: { ...(await import('@campus/core/reporting/report')), ...(await import('@campus/core/reporting/pilot')) },
+  Programme: (await import('@campus/core/models/MentoringProgramme')).default,
+  Referral: (await import('@campus/core/models/Referral')).ReferralRequest,
   manage: await import('@campus/core/events/manage'),
   reading: await import('@campus/core/events/read'),
   door: await import('@campus/core/events/checkin'),

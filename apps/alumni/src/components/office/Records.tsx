@@ -36,10 +36,11 @@ interface Results {
 function Records() {
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  const [state, setState] = useState(useSearchParams().get('state') ?? '');
+  const params = useSearchParams();
+  const [state, setState] = useState(params.get('state') ?? '');
   const [q, setQ] = useState('');
-  const [text, setText] = useState(EVERYONE);
-  const [narrowing, setNarrowing] = useState(false);
+  const [text, setText] = useState(() => ({ ...EVERYONE, gradFrom: params.get('gradFrom') ?? '', gradTo: params.get('gradTo') ?? '' }));
+  const [narrowing, setNarrowing] = useState(params.has('gradFrom'));
   const [editing, setEditing] = useState<RecordRow | 'new' | null>(null);
   const [link, setLink] = useState<{ name: string; url: string } | null>(null);
   const [naming, setNaming] = useState(false);
