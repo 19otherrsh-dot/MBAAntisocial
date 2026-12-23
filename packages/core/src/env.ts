@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { CAMPUSES } from './constants';
 
+/** An address on this machine. */
+const standIn = z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/).optional();
+
 /**
  * Validated environment. Importing this module fails fast at boot with a
  * readable message rather than surfacing `undefined` deep inside a request.
@@ -111,7 +114,10 @@ const envSchema = z.object({
    */
   CALENDAR_SYNC: z.string().default(''),
   /** For tests: a stand-in for Google and Microsoft. On this machine only, so it can never point tokens elsewhere. */
-  CALENDAR_STAND_IN: z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/).optional(),
+  CALENDAR_STAND_IN: standIn,
+  /** The same, for Razorpay and for the file store. */
+  PAYMENTS_STAND_IN: standIn,
+  FILE_STORE_STAND_IN: standIn,
 
   /** Product analytics (PostHog project API key). Optional; off without it. */
   POSTHOG_KEY: z.string().min(1).optional(),

@@ -234,7 +234,8 @@ export async function resolveActor(
   };
 }
 
-async function assertStepUp(actor: Actor): Promise<void> {
+/** Two-step verification, recently passed. `route` does this for staff options; call it only where staff and others share a route. */
+export async function assertStepUp(actor: Actor): Promise<void> {
   if (!actor.twoFactorEnabled) {
     throw new ApiError(
       403,

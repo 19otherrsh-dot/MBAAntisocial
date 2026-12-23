@@ -4,7 +4,9 @@ import { ApiError } from '@campus/core/api/errors';
 import type { Actor } from '@campus/core/api/handler';
 import { recordAudit } from '@campus/core/audit';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
+import { runBy, type Organiser } from '@campus/core/events/people';
 import Chapter, { CHAPTER_KINDS } from '@campus/core/models/Chapter';
+import { notify } from '@campus/core/notifications';
 import type { Member } from '../member';
 
 /** Groups within a college. Staff open and close them; people come and go as they like. */
@@ -28,8 +30,8 @@ export async function listChapters(member: Member) {
   ]);
   const size = new Map(sizes.map(({ _id, n }) => [String(_id), n]));
   const mine = new Set((member.profile?.chapters ?? []).map(String));
-  return chapters.map(({ _id, name, kind, about }) => ({
-    id: String(_id), name, kind, about, members: size.get(String(_id)) ?? 0, joined: mine.has(String(_id)),
+  return chapters.map(({ _id, name, kind, about, leads }) => ({
+    id: String(_id), name, kind, about, members: size.get(String(_id)) ?? 0, joined: mine.has(String(_id)), leading: (leads ?? []).some((lead) => String(lead) === member.actor.id),
   }));
 }
 export type ChapterCard = Awaited<ReturnType<typeof listChapters>>[number];
@@ -39,6 +41,52 @@ export async function setChapter(member: Member, id: string, joined: boolean): P
   if (joined && !(await Chapter.exists({ _id: id, ...open(member.actor.campus) }))) throw ApiError.notFound('That chapter has closed.');
   const chapter = new Types.ObjectId(id);
   await AlumniProfile.updateOne({ _id: member.profile._id }, joined ? { $addToSet: { chapters: chapter } } : { $pull: { chapters: chapter } });
+}
+
+const MOST_LEADS = 5;
+const nameOf = async (campus: string, users: readonly Types.ObjectId[]) =>
+  (await AlumniProfile.find({ campus, user: { $in: users } }).select('user name gradYear').lean()).map(({ user, name, gradYear }) => ({ id: String(user), name, gradYear }));
+
+export async function readChapter(member: Member, id: string) {
+  const { campus } = member.actor;
+  const chapter = await Chapter.findOne({ _id: id, ...open(campus) }).lean();
+  if (!chapter) throw ApiError.notFound('That chapter has closed.');
+  const leads = chapter.leads ?? [];
+  const [people, listed, who] = await Promise.all([
+    AlumniProfile.countDocuments({ campus, chapters: chapter._id }), AlumniProfile.countDocuments({ campus, chapters: chapter._id, listed: true }), nameOf(campus, leads),
+  ]);
+  return {
+    id, name: chapter.name, kind: chapter.kind, about: chapter.about, members: people, unlisted: people - listed, leads: who, joined: (member.profile?.chapters ?? []).some((each) => String(each) === id),
+    canManage: Boolean(member.actor.isAlumniOffice) || leads.some((lead) => String(lead) === member.actor.id),
+  };
+}
+export type ChapterView = Awaited<ReturnType<typeof readChapter>>;
+
+export const aboutSchema = z.object({ about: chapterSchema.shape.about });
+
+/** The one thing about a chapter its leads can change. Its name and kind are the office's. */
+export async function describeChapter(organiser: Organiser, id: string, about: string): Promise<void> {
+  const { chapter: reach, campus } = runBy(organiser) as { campus: string; chapter?: { $in: Types.ObjectId[] } };
+  const chapter = await Chapter.findOneAndUpdate({ $and: [{ _id: id }, reach ? { _id: reach } : {}], ...open(campus) }, { $set: { about } }, { runValidators: true }).lean();
+  if (!chapter) throw ApiError.notFound('That chapter is not one of yours.');
+  await recordAudit({ actor: organiser.actor, action: 'chapter.updated', target: { type: 'chapter', id, label: chapter.name } });
+}
+
+/** Puts someone in charge of a chapter, or stops them being. Only the office does this. */
+export async function setLead(by: Actor, id: string, user: string, leads: boolean): Promise<void> {
+  const { campus } = by;
+  const profile = await AlumniProfile.findOne({ campus, user }).select('name').lean();
+  if (leads && !profile) throw ApiError.notFound('They are not a member here.');
+  const lead = new Types.ObjectId(user);
+  const chapter = await Chapter.findOneAndUpdate(
+    leads ? { _id: id, ...open(campus), leads: { $ne: lead }, [`leads.${MOST_LEADS - 1}`]: { $exists: false } } : { _id: id, campus, leads: lead }, leads ? { $addToSet: { leads: lead } } : { $pull: { leads: lead } }
+  ).lean();
+  if (!chapter) throw ApiError.conflict(leads ? `They lead it already, or it has ${MOST_LEADS} leads, which is the most.` : 'They do not lead it.');
+  await recordAudit({ actor: by, action: leads ? 'chapter.lead_added' : 'chapter.lead_removed', target: { type: 'chapter', id, label: chapter.name }, detail: { lead: profile?.name ?? user } });
+  if (!leads) return;
+  // Someone who leads a chapter is in it.
+  await AlumniProfile.updateOne({ campus, user }, { $addToSet: { chapters: chapter._id } });
+  await notify({ user, kind: 'event', app: 'alumni', href: `/chapters/${id}`, title: `You now lead the ${chapter.name} chapter`, body: 'You can describe it and set up free events for its members.', actor: by.id });
 }
 
 export async function createChapter(by: Actor, input: z.infer<typeof chapterSchema>): Promise<{ id: string }> {

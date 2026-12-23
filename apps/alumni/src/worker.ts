@@ -8,7 +8,8 @@
  * picks up what is left. Run this beside it once colleges import or email often.
  */
 import '../../../scripts/load-env';
+import { ALUMNI_CHORES } from '@campus/core/alumni/chores';
 import { runWorker } from '@campus/core/jobs/worker';
 import { drainJobs } from '@/lib/jobs';
 
-void runWorker(drainJobs);
+void runWorker(drainJobs, ALUMNI_CHORES);

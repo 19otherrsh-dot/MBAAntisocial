@@ -36,6 +36,8 @@ export const EMAIL_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKi
   'session_reminder',
   'programme',
   'referral',
+  'event',
+  'membership',
   'feedback_requested',
   'task_due_soon',
   'comp_deadline',

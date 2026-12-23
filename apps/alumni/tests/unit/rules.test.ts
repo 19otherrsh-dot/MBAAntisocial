@@ -6,7 +6,7 @@ import { LEVEL_IDS, mayRead, readableWhere, redact, type Owner } from '@campus/c
 import { parseCsv, toCsv } from '@campus/core/csv';
 import { senderFor, toProvider } from '@campus/core/email';
 import { openLink, peekLink, signLink } from '@campus/core/security/signed';
-import { audiencesOf, mayWriteTo, parseAudience } from '@/lib/feed/audiences';
+import { audiencesOf, mayWriteTo, parseAudience } from '@campus/core/alumni/audiences';
 import { guessMapping, readRow } from '@/lib/imports/fields';
 import { ON_MATCH } from '@/lib/imports/merge';
 

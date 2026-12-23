@@ -2,6 +2,7 @@ import AlumniPost from '../models/AlumniPost';
 import AlumniProfile from '../models/AlumniProfile';
 import AlumniRecord from '../models/AlumniRecord';
 import { MailDelivery, MailSuppression } from '../models/Campaign';
+import Chapter from '../models/Chapter';
 import ConsentRecord from '../models/ConsentRecord';
 import JoinRequest from '../models/JoinRequest';
 import type { PersonalData } from '../account/personal-data';
@@ -44,6 +45,7 @@ export const ALUMNI_DATA: PersonalData = {
         { $unset: { claimedBy: 1, claimedAt: 1 }, ...(askColleges ? { $set: { erasureRequestedAt: new Date() } } : {}) }
       ),
       AlumniProfile.deleteMany({ user: id }),
+      Chapter.updateMany({ leads: id }, { $pull: { leads: id } }),
       JoinRequest.deleteMany({ $or: [{ user: id }, { email }] }),
       JoinRequest.updateMany({ $or: [{ 'vouches.by': id }, { doubts: id }] }, { $pull: { vouches: { by: id }, doubts: id } }),
       MailDelivery.deleteMany({ email }),

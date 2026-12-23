@@ -4,7 +4,7 @@ import { ReferralRequest } from '@campus/core/models/Referral';
 import { programmePlace } from '@campus/core/mentoring/programmes';
 import { SESSION_TYPE_META } from '@campus/core/constants';
 import { placeFor } from '@campus/core/sessions/service';
-import type { ReminderRule } from './reminders';
+import type { ReminderRule } from '@campus/core/jobs/reminders';
 
 /** Nudges about help between students and alumni. Each is sent once, to whichever app the person uses. */
 const DAY = 86_400_000;

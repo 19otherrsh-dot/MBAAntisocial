@@ -8,7 +8,7 @@ import AlumniProfile from '@campus/core/models/AlumniProfile';
 import Chapter from '@campus/core/models/Chapter';
 import User from '@campus/core/models/User';
 import type { Member } from '../member';
-import { audienceLabel, audiencesOf, mayWriteTo, parseAudience, readableBy, type Reader } from './audiences';
+import { audienceLabel, audiencesOf, mayWriteTo, parseAudience, readableBy, type Reader } from '@campus/core/alumni/audiences';
 
 const PAGE = 20;
 const REPLY_LIMIT = 500;

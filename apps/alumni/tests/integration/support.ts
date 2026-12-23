@@ -1,3 +1,6 @@
+import type { EventInput } from '@campus/core/events/manage';
+import type { Organiser } from '@campus/core/events/people';
+import { FakeProvider } from '@campus/core/testing/fake-provider';
 import type { Types } from 'mongoose';
 import type { Actor } from '@campus/core/api/handler';
 import type { Level } from '@campus/core/alumni/visibility';
@@ -34,6 +37,24 @@ export const load = async () => ({
   mailJob: await import('@/lib/mail/job'),
   preferences: await import('@/lib/mail/preferences'),
   events: await import('@/lib/mail/events'),
+  Chapter: (await import('@campus/core/models/Chapter')).default,
+  eventModels: await import('@campus/core/models/AlumniEvent'),
+  paymentModels: await import('@campus/core/models/Payment'),
+  duesModels: await import('@campus/core/models/Dues'),
+  Upload: (await import('@campus/core/models/Upload')).default,
+  Notice: (await import('@campus/core/models/Notification')).default,
+  organiser: await import('@/lib/organiser'),
+  account: await import('@campus/core/payments/account'),
+  settle: await import('@campus/core/payments/settle'),
+  money: await import('@campus/core/payments/office'),
+  booking: await import('@campus/core/events/booking'),
+  manage: await import('@campus/core/events/manage'),
+  reading: await import('@campus/core/events/read'),
+  door: await import('@campus/core/events/checkin'),
+  photos: await import('@campus/core/events/photos'),
+  dues: await import('@campus/core/dues/service'),
+  uploads: await import('@campus/core/uploads/service'),
+  store: await import('@campus/core/uploads/store'),
 });
 export type Lib = Awaited<ReturnType<typeof load>>;
 
@@ -76,7 +97,38 @@ export function helpers(lib: () => Lib) {
     return { id, progress: await lib().importing.importProgress(by.campus, id) };
   };
   const tokenOf = (url: string) => new URL(url).searchParams.get('token')!;
-  return { college, actor, office, alum, drain, upload, tokenOf };
+  const provider = new FakeProvider();
+  /** A college with an account to be paid into, and the two people running events use most. */
+  const sellingCollege = async (name: string, gstin = '27AAPFU0939F1ZV') => {
+    await college(name);
+    lib().account.usePaymentProvider(() => provider);
+    const staff = await office(name);
+    await lib().account.connectAccount(staff, { keyId: 'rzp_test_abc12345', keySecret: 'secret-secret' });
+    await lib().account.saveBilling(staff, { legalName: `${name} Alumni Association`, address: '1 Campus Road', gstin, state: '27', prefix: 'AA', sac: { event: '998596', dues: '999599' } });
+    return { staff, run: { actor: staff, chapters: null } };
+  };
+  const HOUR = 3_600_000;
+  const eventInput = (over: Partial<EventInput> = {}): EventInput => ({
+    title: 'Reunion', kind: 'reunion', about: '', startsAt: new Date(Date.now() + 48 * HOUR), endsAt: new Date(Date.now() + 52 * HOUR), venue: 'Main lawn', city: 'Pune', state: '', link: '',
+    audiences: ['college'], capacity: 10, maxGuests: 2, closesAt: new Date(Date.now() + 47 * HOUR), refundUntil: new Date(Date.now() + 24 * HOUR),
+    ticketTypes: [{ name: 'Alum', who: 'alum', price: 118_000, gstRate: 18, limit: 0 }, { name: 'Guest', who: 'guest', price: 50_000, gstRate: 18, limit: 0 }], ...over,
+  });
+  const FREE: EventInput['ticketTypes'] = [{ name: 'Alum', who: 'alum', price: 0, gstRate: 0, limit: 0 }, { name: 'Guest', who: 'guest', price: 0, gstRate: 0, limit: 0 }];
+  const publish = async (run: Organiser, over: Partial<EventInput> = {}) => {
+    const { id } = await lib().manage.createEvent(run, eventInput(over));
+    await lib().manage.publishEvent(run, id);
+    const event = await lib().manage.readRun(run, id);
+    const ticket = (who: 'alum' | 'guest') => event.ticketTypes.find((each) => each.who === who)!.id;
+    const party = (guests = 0, wait = false) => ({ ticket: ticket('alum'), guests: Array.from({ length: guests }, (_, i) => ({ name: `Guest ${i + 1}`, ticket: ticket('guest') })), wait });
+    return { id, party };
+  };
+  /** Pays, as they would on the payment page. */
+  const pay = async (paymentId: string) => {
+    const payment = (await lib().paymentModels.Payment.findById(paymentId).lean())!;
+    provider.pay(payment.orderId!);
+    return lib().settle.settle(payment);
+  };
+  return { college, actor, office, alum, drain, upload, tokenOf, provider, sellingCollege, eventInput, FREE, publish, pay, HOUR };
 }
 
 export const CHOICES = { directory: true, college_email: true };

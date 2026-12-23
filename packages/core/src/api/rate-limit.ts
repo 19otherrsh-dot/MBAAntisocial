@@ -58,6 +58,12 @@ export const RATE_LIMITS = {
   post: { limit: 12, windowSeconds: 300 },
   upload: { limit: 20, windowSeconds: 3600 },
   booking: { limit: 20, windowSeconds: 3600 },
+  /** An album from a reunion, one file at a time. */
+  photos: { limit: 150, windowSeconds: 3600 },
+  /** Asking whether a payment has gone through. The payment page asks every few seconds for a while. */
+  payment: { limit: 120, windowSeconds: 600 },
+  /** Checking a membership card. A shop near campus may do a lot of it. */
+  cardCheck: { limit: 120, windowSeconds: 600 },
   report: { limit: 10, windowSeconds: 3600 },
   /**
    * Calls that cost real money per request. Tighter than everything else
