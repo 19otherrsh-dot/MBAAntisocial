@@ -11,6 +11,8 @@
  * Imported first, as a side effect, so it runs before `src/lib/env.ts`
  * validates `process.env` at import time.
  */
+import path from 'node:path';
 import { config } from 'dotenv';
 
-config({ path: ['.env.local', '.env'], quiet: true });
+const root = path.join(__dirname, '..');
+config({ path: [path.join(root, '.env.local'), path.join(root, '.env')], quiet: true });

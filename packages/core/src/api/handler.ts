@@ -1,0 +1,254 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { z, type ZodType } from 'zod';
+import { auth } from '../auth';
+import connectDB from '../mongodb';
+import { canPostReferrals } from '../alumni';
+import User from '../models/User';
+import { hasStepUp } from '../security/two-factor';
+import { ApiError, toErrorResponse } from './errors';
+import { consume, type RateLimitName, clientIdentifier } from './rate-limit';
+import { ADMIN_ROLES, MENTOR_ROLES, MODERATOR_ROLES, STAFF_ROLES, type UserRole } from '../constants';
+
+/** The authenticated caller, resolved once per request. */
+export interface Actor {
+  id: string;
+  name: string;
+  email: string;
+  campus: string;
+  batch: string;
+  year: 1 | 2;
+  role: UserRole;
+  canMentor: boolean;
+  canModerate: boolean;
+  canReadReport: boolean;
+  isAdmin: boolean;
+  canPostReferrals: boolean;
+  twoFactorEnabled: boolean;
+  /** This session's id, which step-up grants are bound to. */
+  sid: string;
+}
+
+export interface RouteContext<TBody, TQuery> {
+  request: NextRequest;
+  actor: Actor;
+  body: TBody;
+  query: TQuery;
+  params: Record<string, string>;
+}
+
+interface RouteOptions<TBody, TQuery> {
+  /** Schema for the JSON request body. Omit for methods without one. */
+  body?: ZodType<TBody>;
+  /** Schema applied to URL search params. */
+  query?: ZodType<TQuery>;
+  /** Throttle bucket, keyed on the caller's user id. */
+  rateLimit?: RateLimitName;
+  /** Restrict the route to roles able to host sessions. */
+  requireMentor?: boolean;
+  /** Restrict the route to moderators and admins. */
+  requireModerator?: boolean;
+  /** Restrict the route to institute staff reading the campus report. */
+  requireStaff?: boolean;
+  /** Restrict the route to institute administrators. */
+  requireAdmin?: boolean;
+}
+
+/*
+ * Admin and moderator routes also require two-step verification, recently
+ * passed in this session. It is implied by `requireAdmin` and
+ * `requireModerator` rather than a separate flag, so a new privileged route
+ * cannot forget it.
+ */
+
+type Handler<TBody, TQuery> = (
+  ctx: RouteContext<TBody, TQuery>
+) => Promise<NextResponse | Response>;
+
+type NextRouteArgs = { params: Promise<Record<string, string>> };
+
+/**
+ * Wraps an authenticated route handler with the concerns every route in this
+ * app needs: session resolution, role gating, DB connection, body and query
+ * validation, throttling, and uniform error serialisation. Handlers below this
+ * line can assume a valid `actor` and parsed input, and may `throw ApiError`.
+ */
+export function route<TBody = undefined, TQuery = undefined>(
+  options: RouteOptions<TBody, TQuery>,
+  handler: Handler<TBody, TQuery>
+) {
+  return async (request: NextRequest, routeArgs?: NextRouteArgs): Promise<Response> => {
+    try {
+      const session = await auth();
+      if (!session?.user?.id) throw ApiError.unauthorized();
+
+      // Throttle on identity so one account cannot burn a shared IP's budget.
+      if (options.rateLimit) await consume(options.rateLimit, session.user.id);
+
+      /*
+       * Input is validated before the database is touched. A malformed request
+       * should cost a schema parse, not a connection from the pool — and it
+       * means a validation failure reports as 422 even when the database is
+       * unreachable, rather than being masked by a connection error.
+       */
+      const body = options.body ? await parseBody(request, options.body) : (undefined as TBody);
+      const query = options.query
+        ? parseQuery(request, options.query)
+        : (undefined as TQuery);
+
+      await connectDB();
+
+      const actor = await resolveActor(session.user.id, session.user.authAt, session.user.sid);
+
+      if (options.requireMentor && !actor.canMentor) {
+        throw ApiError.forbidden('Only seniors, alumni, and staff can do this.');
+      }
+      if (options.requireModerator && !actor.canModerate) {
+        throw ApiError.forbidden('Moderator access required.');
+      }
+      if (options.requireStaff && !actor.canReadReport) {
+        throw ApiError.forbidden('This report is limited to institute staff.');
+      }
+      if (options.requireAdmin && !actor.isAdmin) {
+        throw ApiError.forbidden('Admin access required.');
+      }
+      if (options.requireAdmin || options.requireModerator) await assertStepUp(actor);
+
+      const params = routeArgs ? await routeArgs.params : {};
+
+      return await handler({ request, actor, body, query, params });
+    } catch (error) {
+      return toErrorResponse(error);
+    }
+  };
+}
+
+/**
+ * Builds the caller from the database, not from the session token.
+ *
+ * A JWT is a snapshot taken at sign-in and valid for thirty days. Authorising
+ * from it meant a suspended account kept full access until the token expired, a
+ * revoked moderator stayed a moderator, and anything that could write to the
+ * token could grant itself a role. The token now proves only *who* is calling;
+ * what they may do is read fresh on every request, by primary key.
+ */
+async function resolveActor(userId: string, authAt: number | undefined, sid: string | undefined): Promise<Actor> {
+  const user = await User.findById(userId)
+    .select('name email campus batch year role suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt')
+    .lean();
+
+  if (!user) throw ApiError.unauthorized();
+
+  if (user.suspendedAt) {
+    throw new ApiError(403, 'suspended', 'This account is suspended. Contact your campus moderator.');
+  }
+
+  // A password change signs out every session that existed before it.
+  if (user.passwordChangedAt && (authAt ?? 0) < user.passwordChangedAt.getTime()) {
+    throw ApiError.unauthorized('Your password changed. Sign in again.');
+  }
+
+  // So does "sign out everywhere", by the person or an admin.
+  if (user.sessionsRevokedAt && (authAt ?? 0) < user.sessionsRevokedAt.getTime()) {
+    throw ApiError.unauthorized('You were signed out. Sign in again.');
+  }
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    campus: user.campus,
+    batch: user.batch,
+    year: user.year,
+    role: user.role,
+    canMentor: MENTOR_ROLES.includes(user.role),
+    canModerate: MODERATOR_ROLES.includes(user.role),
+    canReadReport: STAFF_ROLES.includes(user.role),
+    isAdmin: ADMIN_ROLES.includes(user.role),
+    canPostReferrals: canPostReferrals(user),
+    twoFactorEnabled: Boolean(user.twoFactor?.enabledAt),
+    sid: sid ?? '',
+  };
+}
+
+async function assertStepUp(actor: Actor): Promise<void> {
+  if (!actor.twoFactorEnabled) {
+    throw new ApiError(
+      403,
+      'two_factor_setup_required',
+      'Turn on two-step verification in your profile to use this.'
+    );
+  }
+  if (!(await hasStepUp(actor.id, actor.sid))) {
+    throw new ApiError(403, 'two_factor_required', 'Enter a code from your authenticator app to continue.');
+  }
+}
+
+/**
+ * Same wrapper for routes that must work without a session (registration).
+ * Throttling keys on client IP since there is no user yet.
+ */
+export function publicRoute<TBody = undefined, TQuery = undefined>(
+  options: Omit<RouteOptions<TBody, TQuery>, 'requireMentor' | 'requireModerator' | 'requireStaff' | 'requireAdmin'>,
+  handler: (ctx: Omit<RouteContext<TBody, TQuery>, 'actor'>) => Promise<NextResponse | Response>
+) {
+  return async (request: NextRequest, routeArgs?: NextRouteArgs): Promise<Response> => {
+    try {
+      if (options.rateLimit) await consume(options.rateLimit, clientIdentifier(request));
+
+      // Validate before connecting, as in `route` above.
+      const body = options.body ? await parseBody(request, options.body) : (undefined as TBody);
+      const query = options.query ? parseQuery(request, options.query) : (undefined as TQuery);
+
+      await connectDB();
+
+      const params = routeArgs ? await routeArgs.params : {};
+
+      return await handler({ request, body, query, params });
+    } catch (error) {
+      return toErrorResponse(error);
+    }
+  };
+}
+
+async function parseBody<T>(request: NextRequest, schema: ZodType<T>): Promise<T> {
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    throw ApiError.badRequest('Expected a JSON body.');
+  }
+  return schema.parse(raw);
+}
+
+function parseQuery<T>(request: NextRequest, schema: ZodType<T>): T {
+  const searchParams = new URL(request.url).searchParams;
+  const raw: Record<string, string> = {};
+  for (const [key, value] of searchParams) raw[key] = value;
+  return schema.parse(raw);
+}
+
+/** Shorthand for a successful JSON response. */
+export function ok<T>(data: T, init?: ResponseInit): NextResponse<T> {
+  return NextResponse.json(data, init);
+}
+
+export function created<T>(data: T): NextResponse<T> {
+  return NextResponse.json(data, { status: 201 });
+}
+
+/** Reusable cursor-free pagination inputs. */
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export type Pagination = z.infer<typeof paginationSchema>;
+
+export function paginate({ page, limit }: Pagination) {
+  return { skip: (page - 1) * limit, limit };
+}
+
+export function pageMeta({ page, limit }: Pagination, total: number) {
+  return { page, limit, total, hasMore: page * limit < total };
+}

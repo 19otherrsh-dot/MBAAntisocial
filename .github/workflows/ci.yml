@@ -112,6 +112,6 @@ jobs:
         with:
           name: playwright-report
           path: |
-            playwright-report/
-            test-results/
+            apps/*/playwright-report/
+            apps/*/test-results/
           retention-days: 7

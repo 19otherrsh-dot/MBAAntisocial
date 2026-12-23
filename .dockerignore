@@ -1,9 +1,11 @@
-node_modules
-.next
+**/node_modules
+**/.next
 .git
 .github
 .env*
 !.env.example
-tests
+**/tests
+**/e2e
+**/test-results
 *.log
-public/sw.js.map
+**/public/sw.js.map

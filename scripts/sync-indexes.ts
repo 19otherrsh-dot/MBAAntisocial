@@ -11,11 +11,11 @@ import './load-env';
 import mongoose from 'mongoose';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import connectDB from '../src/lib/mongodb';
+import connectDB from '@campus/core/mongodb';
 
 (async () => {
-  // Every model in src/models, so a new one cannot be left out by accident.
-  const dir = path.join(__dirname, '../src/models');
+  // Every model in packages/core/src/models, so a new one cannot be left out by accident.
+  const dir = path.join(__dirname, '../packages/core/src/models');
   for (const file of readdirSync(dir).filter((name) => name.endsWith('.ts')).sort()) {
     await import(path.join(dir, file));
   }

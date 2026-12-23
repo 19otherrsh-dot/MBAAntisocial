@@ -1,0 +1,35 @@
+{
+  "cookies": [
+    {
+      "name": "authjs.csrf-token",
+      "value": "869cc79c9d9e4bb26351c110f4b1b431a77275367f14098269eaf578d9b143f4%7Cd24408d31ba7d23f803d3ae2e7036e5805c58de5a3a725ec937c402f4474148a",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "authjs.callback-url",
+      "value": "http%3A%2F%2Flocalhost%3A3000",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "authjs.session-token",
+      "value": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwia2lkIjoiVF9CcGNYZ1VMWWl1NUtJOXZ0SF81d3lNV0lIT2FTbHFtb3NtYXh1TEM0NmJQRmlrMU95ZGVjNEJGZjZwTGNKUUVBLWJZbG1iNFA2aDFhdEkyRGNQRHcifQ..bIzCg3C7daRqSG_NAq-tng.ZBVJD1c_GyipAl2ojLzOBhG9538VfG6IeDRyAcbD3_z2NybRFADXNHNiwF-5pLBqZhaysCXUQJYp1CLBdpyvQN3HDD1iuJNdOcJnydCI4O8LSQI87TcU5ZWjPXz8uHFytbAO6h2qikxZQzcP11lHrvvr79bG1frgbZ4GdDC8VOC3hfAMlqlRoZzG11gz9kCoIVDkGSVMDPnRSXL2C-JvndMRDWA7IKZTk90kSCJhSNCq1gkt7EaNJ2yIp9bmtiUtT0PgC9stVnkDDctRKxlG_uKm95pIIjt3jU_x9w7I4tPmshAeTZFIC2jCPsL-hh_VV3m070pcO5CRx24QCIQz4Z9IGQKhPQnSLa1U6Z0e1bbPT06g7OVIQmvaGBpFJ7b88SyNHbeFJEKIaVB4iDx1eQUz32C5nEf-b8xarHwQwOas_iUxXz-QdF5XUHrxLRTDTpmGbB9E-c_dhz66pqxFYcH6kWNIk2kGuuFjgTjeNHtqHDSgljDaLLEMYYFk9mIipN2ACKvcJtOoJ4rl0Hb9nQ.XBMyz9ZEBvti54cRWxB-63qFZHplhxVSMvL7GHpOxJc",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1800615087,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}
