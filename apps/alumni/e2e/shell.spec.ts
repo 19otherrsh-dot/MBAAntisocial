@@ -43,6 +43,13 @@ test('every page fits the screen and has one heading, and the way around works b
   await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible();
 });
 
+test('a phone says whose college it is', async ({ browser }) => {
+  const page = await another(browser, 'nandini');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/directory');
+  await expect(page.getByRole('banner').getByText('IIM Ahmedabad')).toBeVisible();
+});
+
 test('links that are wrong say so', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('link', { name: 'Create an account' })).toHaveCount(0);

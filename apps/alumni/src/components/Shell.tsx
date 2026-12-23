@@ -44,7 +44,7 @@ export default function Shell({ brand, colleges, children }: {
           <Link href="/home" aria-label="Home" className={styles.wide}><Wordmark /></Link>
           <Link href="/home" aria-label="Home" className={styles.narrow}><LogoMark size={28} /></Link>
           {/* The switcher names the college when there is a logo or a choice. */}
-          {!brand && colleges.length < 2 && <span className={styles.college}>{viewer.college}</span>}
+          {!brand?.logoUrl && colleges.length < 2 && <span className={styles.college}>{viewer.college}</span>}
           <nav className={styles.top} aria-label="Main">{links}</nav>
           <div className={styles.end}>
             <College brand={brand} colleges={colleges} />

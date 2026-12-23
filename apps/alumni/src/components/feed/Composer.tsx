@@ -36,7 +36,7 @@ export default function Composer({ choices, onPosted }: { choices: Choice[]; onP
       <Textarea label="Share something" placeholder="A job opening, a city you have moved to, someone you are looking for" rows={3} maxLength={MAX} showCount={text.length > MAX - 300} value={text} onChange={(event) => setText(event.target.value)} error={post.fieldErrors.text} />
       {linking && <Input label="Link" type="url" placeholder="https://" value={link} onChange={(event) => setLink(event.target.value)} error={post.fieldErrors.link} />}
       <div className="row gap-3 wrap" style={{ alignItems: 'flex-end' }}>
-        <div style={{ flex: '1 1 180px' }}>
+        <div style={{ flex: '1 1 240px' }}>
           <Select label="Who can see it" value={audience} onChange={(event) => setAudience(event.target.value)} options={choices.map(({ value, label }) => ({ value, label: value === 'college' ? 'Everyone in the college' : label }))} />
         </div>
         {!linking && <Button variant="ghost" icon={<Link2 size={16} />} onClick={() => setLinking(true)}>Add a link</Button>}
