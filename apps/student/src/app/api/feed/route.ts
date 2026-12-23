@@ -1,3 +1,5 @@
+import { instituteNames } from '@campus/core/institutes/directory';
+import { seenFrom } from '@campus/core/membership/access';
 import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createPostSchema, postActionSchema, feedQuerySchema } from '@/lib/validation';
@@ -8,7 +10,7 @@ import { REACTION_KINDS, type ReactionKind } from '@campus/core/constants';
 import type { QueryFilter } from 'mongoose';
 import type { IPost } from '@campus/core/models/Post';
 
-const AUTHOR_FIELDS = 'name image year batch role campus';
+const AUTHOR_FIELDS = 'name image year batch role campus memberships';
 
 /**
  * The campus feed.
@@ -44,9 +46,10 @@ export const GET = route({ query: feedQuerySchema }, async ({ actor, query }) =>
       .lean(),
     Post.countDocuments(filter),
   ]);
+  const named = await withCollegeNames();
 
   return ok({
-    posts: posts.map((post) => serialisePost(post, actor.id)),
+    posts: posts.map((post) => serialisePost(named(seenFrom(post.campus, post)), actor.id)),
     pagination: pageMeta(query, total),
   });
 });
@@ -66,7 +69,8 @@ export const POST = route({ body: createPostSchema, rateLimit: 'post' }, async (
 
   const populated = await Post.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
 
-  return created({ post: serialisePost(populated!, actor.id) });
+  const named = await withCollegeNames();
+  return created({ post: serialisePost(named(seenFrom(populated!.campus, populated!)), actor.id) });
 });
 
 export const PATCH = route({ body: postActionSchema, rateLimit: 'write' }, async ({ actor, body }) => {
@@ -124,7 +128,8 @@ export const PATCH = route({ body: postActionSchema, rateLimit: 'write' }, async
         .populate('comments.author', AUTHOR_FIELDS)
         .lean();
 
-      return ok({ post: serialisePost(populated!, actor.id) });
+      const named = await withCollegeNames();
+      return ok({ post: serialisePost(named(seenFrom(populated!.campus, populated!)), actor.id) });
     }
 
     case 'mark_useful': {
@@ -182,6 +187,15 @@ type LeanPost = Omit<IPost, 'author' | 'reactions' | 'comments'> & {
   reactions?: unknown;
   comments?: unknown;
 };
+
+/** Posts can be shared across colleges, so the author's college is shown by name. */
+async function withCollegeNames() {
+  const nameOf = await instituteNames();
+  return <T extends { author: unknown }>(post: T): T => {
+    const author = post.author as { campus?: string } | null;
+    return author?.campus ? { ...post, author: { ...author, campus: nameOf(author.campus) } } : post;
+  };
+}
 
 function serialisePost(post: LeanPost, viewerId: string) {
   const reactions = toReactionMap(post.reactions);

@@ -1,3 +1,4 @@
+import { membersOf } from '@campus/core/membership/access';
 import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Resource from '@campus/core/models/Resource';
@@ -105,10 +106,10 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
     companiesCovered,
     studentsWithSessionIds,
   ] = await Promise.all([
-    User.countDocuments({ campus, year: 1 }),
-    User.countDocuments({ campus, year: 2 }),
-    User.countDocuments({ campus }),
-    User.countDocuments({ campus, lastCheckInAt: { $gte: activeSince }, suspendedAt: { $exists: false } }),
+    User.countDocuments(membersOf(campus, { year: 1 })),
+    User.countDocuments(membersOf(campus, { year: 2 })),
+    User.countDocuments(membersOf(campus)),
+    User.countDocuments({ ...membersOf(campus, { active: true }), lastCheckInAt: { $gte: activeSince } }),
     InterviewSlot.countDocuments({ campus, status: 'completed' }),
     InterviewSlot.countDocuments({ campus, status: 'no_show' }),
     InterviewSlot.countDocuments({ campus, status: 'available', startAt: { $gte: now } }),
@@ -117,8 +118,8 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
       status: 'available',
       startAt: { $gte: now, $lte: fortnight },
     }),
-    User.countDocuments({ campus, 'mentorProfile.acceptingBookings': true }),
-    User.countDocuments({ campus, year: 2 }),
+    User.countDocuments({ ...membersOf(campus), 'mentorProfile.acceptingBookings': true }),
+    User.countDocuments(membersOf(campus, { year: 2 })),
     Resource.countDocuments({ campus, hiddenAt: { $exists: false } }),
     Resource.distinct('course', { campus, hiddenAt: { $exists: false } }).then((v) => v.length),
     InterviewQuestion.countDocuments({ campus, hiddenAt: { $exists: false } }),

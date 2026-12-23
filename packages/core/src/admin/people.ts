@@ -1,5 +1,7 @@
 import { Types } from 'mongoose';
 import User from '../models/User';
+import { membersOf, membershipAt, membershipsOf } from '../membership/access';
+import { changeMembership } from '../membership/service';
 import { notify } from '../notifications';
 import { ApiError } from '../api/errors';
 import { recordAudit } from '../audit';
@@ -19,17 +21,20 @@ function auditActor(actor: Actor) {
 }
 
 async function loadTarget(actor: Actor, userId: string) {
-  // Campus-scoped: an admin can only see and act on their own campus.
-  const user = await User.findOne({ _id: userId, campus: actor.campus }).select('name role suspendedAt year alumniConfirmedAt');
-  if (!user) throw ApiError.notFound('That person is not on your campus.');
-  return user;
+  // Campus-scoped: an admin can only see and act on their own campus, and on
+  // the person's standing there. Their other colleges are not this admin's.
+  const user = await User.findOne({ _id: userId, ...membersOf(actor.campus) }).select('name campus memberships').lean();
+  const membership = user && membershipAt(user, actor.campus);
+  if (!user || !membership) throw ApiError.notFound('That person is not on your campus.');
+  const privilegedElsewhere = membershipsOf(user).some(
+    (other) => other.campus !== actor.campus && MODERATOR_ROLES.includes(other.role)
+  );
+  return { ...membership, name: user.name, privilegedElsewhere };
 }
 
 async function assertNotLastAdmin(campus: string, userId: string) {
   const others = await User.countDocuments({
-    campus,
-    role: { $in: ADMIN_ROLES },
-    suspendedAt: { $exists: false },
+    ...membersOf(campus, { role: { $in: ADMIN_ROLES }, active: true }),
     _id: { $ne: userId },
   });
   if (others === 0) {
@@ -49,13 +54,11 @@ export async function changeRole(actor: Actor, userId: string, role: UserRole, r
   }
 
   const before = user.role;
-  user.role = role;
-  // An admin choosing "alumni" is the confirmation.
-  if (role === 'alumni') {
-    user.alumniConfirmedAt = new Date();
-    user.alumniConfirmedBy = new Types.ObjectId(actor.id);
-  }
-  await user.save();
+  await changeMembership(userId, actor.campus, {
+    role,
+    // An admin choosing "alumni" is the confirmation.
+    ...(role === 'alumni' ? { alumniConfirmedAt: new Date(), alumniConfirmedBy: new Types.ObjectId(actor.id) } : {}),
+  });
 
   await recordAudit({
     actor: auditActor(actor),
@@ -81,10 +84,11 @@ export async function suspend(actor: Actor, userId: string, reason: string): Pro
   if (ADMIN_ROLES.includes(user.role)) await assertNotLastAdmin(actor.campus, userId);
 
   // Takes effect on the person's next request: the route wrapper reads this flag live.
-  await User.updateOne(
-    { _id: userId },
-    { $set: { suspendedAt: new Date(), suspendedBy: actor.id, suspensionReason: reason.slice(0, 500) } }
-  );
+  await changeMembership(userId, actor.campus, {
+    suspendedAt: new Date(),
+    suspendedBy: new Types.ObjectId(actor.id),
+    suspensionReason: reason.slice(0, 500),
+  });
   await recordAudit({
     actor: auditActor(actor),
     action: 'user.suspended',
@@ -96,10 +100,7 @@ export async function suspend(actor: Actor, userId: string, reason: string): Pro
 export async function restore(actor: Actor, userId: string, reason: string): Promise<void> {
   const user = await loadTarget(actor, userId);
   if (!user.suspendedAt) return;
-  await User.updateOne(
-    { _id: userId },
-    { $unset: { suspendedAt: 1, suspendedBy: 1 }, $set: { suspensionReason: '' } }
-  );
+  await changeMembership(userId, actor.campus, { suspendedAt: undefined, suspendedBy: undefined, suspensionReason: '' });
   await recordAudit({
     actor: auditActor(actor),
     action: 'user.restored',
@@ -115,7 +116,7 @@ export async function confirmAlumni(actor: Actor, userId: string, reason: string
   if (user.role !== 'alumni') throw ApiError.conflict('Only people with the alumni role need confirming.');
   if (user.alumniConfirmedAt) return;
 
-  await User.updateOne({ _id: userId }, { $set: { alumniConfirmedAt: new Date(), alumniConfirmedBy: actor.id } });
+  await changeMembership(userId, actor.campus, { alumniConfirmedAt: new Date(), alumniConfirmedBy: new Types.ObjectId(actor.id) });
   await recordAudit({
     actor: auditActor(actor),
     action: 'alumni.confirmed',
@@ -152,6 +153,10 @@ export async function resetTwoFactor(actor: Actor, userId: string, reason: strin
   if (userId === actor.id) throw ApiError.badRequest('Use a recovery code to reset your own two-step verification.');
   if (!reason) throw ApiError.badRequest('Give a reason. It goes in the audit log.');
   const user = await loadTarget(actor, userId);
+  // Two-step belongs to the account, so this would weaken another college too.
+  if (user.privilegedElsewhere) {
+    throw ApiError.forbidden('This person is staff at another college too. Ask the platform team to reset their two-step verification.');
+  }
   await clearTwoFactor(userId);
   await revokeAllSessions(userId);
   await recordAudit({

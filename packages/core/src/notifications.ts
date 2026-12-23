@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import Notification from './models/Notification';
+import { isLockedOut } from './membership/access';
 import User from './models/User';
 import type { NotificationKind } from './constants';
 import type { CalendarEvent } from './calendar';
@@ -54,8 +55,8 @@ export async function notify(input: NotifyInput): Promise<void> {
   // Nobody needs telling about something they just did themselves.
   if (input.actor && String(input.actor) === userId) return;
 
-  const recipient = await User.findById(userId).select('name email notificationPrefs suspendedAt').lean();
-  if (!recipient || recipient.suspendedAt) return;
+  const recipient = await User.findById(userId).select('name email notificationPrefs campus batch year role memberships suspendedAt').lean();
+  if (!recipient || isLockedOut(recipient)) return;
 
   const gate = PREFERENCE_GATE[input.kind];
   if (gate && recipient.notificationPrefs?.[gate] === false) return;

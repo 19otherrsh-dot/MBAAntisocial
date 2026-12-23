@@ -1,3 +1,4 @@
+import { membersOf, membershipAt } from '@campus/core/membership/access';
 import { Types } from 'mongoose';
 import User from '@campus/core/models/User';
 import LedgerEntry from '@campus/core/models/LedgerEntry';
@@ -43,9 +44,11 @@ export interface Engagement {
 
 export async function campusEngagement(campus: string, now = new Date()): Promise<Engagement> {
   // Students, seniors, alumni and moderators — not the staff who run it.
-  const members = await User.find({ campus, role: { $nin: STAFF_ROLES } })
-    .select('_id createdAt')
-    .lean();
+  const members = await User.find(membersOf(campus, { role: { $nin: STAFF_ROLES } }))
+    .select('_id campus batch year role createdAt memberships')
+    .lean()
+    // Joined this college, which for a second one is later than the account.
+    .then((people) => people.map((person) => ({ _id: person._id, createdAt: membershipAt(person, campus)?.joinedAt ?? person.createdAt })));
   const ids = members.map((member) => member._id as Types.ObjectId);
 
   const end = now.getTime();

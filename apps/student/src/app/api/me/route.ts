@@ -9,7 +9,22 @@ import { unreadCount } from '@campus/core/notifications';
 import User, { averageRating } from '@campus/core/models/User';
 import Message from '@campus/core/models/Message';
 import { analyticsEnabled, track } from '@campus/core/analytics/track';
-import { MENTOR_ROLES } from '@campus/core/constants';
+import { instituteNames } from '@campus/core/institutes/directory';
+import { membershipsOf, type WithMemberships } from '@campus/core/membership/access';
+import { changeMembership, type MembershipChange } from '@campus/core/membership/service';
+
+/** Every college the person can switch to, for the menu. */
+async function collegesOf(user: WithMemberships, actor: { membershipId?: string }) {
+  const nameOf = await instituteNames();
+  return membershipsOf(user)
+    .filter((membership) => !membership.suspendedAt)
+    .map((membership) => ({
+      id: String(membership._id),
+      name: nameOf(membership.campus),
+      role: membership.role,
+      active: String(membership._id) === actor.membershipId,
+    }));
+}
 
 /**
  * The live view of the signed-in user.
@@ -27,7 +42,7 @@ export const GET = route({}, async ({ actor }) => {
   const [user, unread, unreadMessages] = await Promise.all([
     User.findById(actor.id)
       .select(
-        'name email image campus batch year role bio specializations mentorProfile ' +
+        'name email image campus batch year role memberships bio specializations mentorProfile ' +
           'points karma streak longestStreak badges mentorRating menteeRating ' +
           'sessionsHosted sessionsAttended leaderboardOptIn notificationPrefs ' +
           'honorCodeAcceptedAt onboardedAt createdAt analyticsOptOut'
@@ -45,14 +60,15 @@ export const GET = route({}, async ({ actor }) => {
       name: user.name,
       email: user.email,
       image: user.image ?? '',
-      campus: user.campus,
-      batch: user.batch,
-      year: user.year,
-      role: user.role,
+      campus: actor.campusName ?? actor.campus,
+      batch: actor.batch,
+      year: actor.year,
+      role: actor.role,
+      colleges: await collegesOf(user, actor),
       bio: user.bio ?? '',
       specializations: user.specializations ?? [],
       mentorProfile: user.mentorProfile,
-      canMentor: MENTOR_ROLES.includes(user.role),
+      canMentor: actor.canMentor,
       canPostReferrals: actor.canPostReferrals,
       analyticsAvailable: analyticsEnabled,
       analyticsOptOut: user.analyticsOptOut ?? false,
@@ -89,6 +105,7 @@ export const PATCH = route(
   { body: updateProfileSchema, rateLimit: 'write' },
   async ({ actor, body }) => {
     const update: Record<string, unknown> = {};
+    const standing: MembershipChange = {};
 
     if (body.name !== undefined) update.name = body.name;
     if (body.image !== undefined) update.image = body.image;
@@ -111,21 +128,21 @@ export const PATCH = route(
      * allowed here is between student and the basic mentor role.
      */
     if (body.year !== undefined || body.batch !== undefined) {
-      const current = await User.findById(actor.id).select('onboardedAt role').lean();
+      const current = await User.findById(actor.id).select('onboardedAt').lean();
       if (current?.onboardedAt) {
         throw ApiError.forbidden('Year and batch are set at sign-up. Ask a campus admin to correct them.');
       }
-      if (body.batch !== undefined) update.batch = body.batch;
+      if (body.batch !== undefined) standing.batch = body.batch;
       if (body.year !== undefined) {
-        update.year = body.year;
-        if (current?.role === 'student' && body.year === 2) update.role = 'mentor';
-        if (current?.role === 'mentor' && body.year === 1) update.role = 'student';
+        standing.year = body.year;
+        if (actor.role === 'student' && body.year === 2) standing.role = 'mentor';
+        if (actor.role === 'mentor' && body.year === 1) standing.role = 'student';
       }
     }
 
     if (body.mentorProfile) {
       // Includes a second-year confirming their year in this same request.
-      if (!actor.canMentor && update.role !== 'mentor') {
+      if (!actor.canMentor && standing.role !== 'mentor') {
         throw ApiError.forbidden('Only seniors and alumni can offer sessions.');
       }
       for (const [key, value] of Object.entries(body.mentorProfile)) {
@@ -133,9 +150,11 @@ export const PATCH = route(
       }
     }
 
-    if (Object.keys(update).length === 0 && !body.markOnboarded) {
+    if (Object.keys(update).length + Object.keys(standing).length === 0 && !body.markOnboarded) {
       throw ApiError.badRequest('Nothing to update.');
     }
+
+    if (Object.keys(standing).length > 0) await changeMembership(actor.id, actor.campus, standing);
 
     const firstTime = !(await User.exists({ _id: actor.id, onboardedAt: { $exists: true } }));
     update.onboardedAt = new Date();

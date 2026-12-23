@@ -1,3 +1,4 @@
+import { seenFrom } from '@campus/core/membership/access';
 import { route, ok } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { slotActionSchema, objectId } from '@/lib/validation';
@@ -18,8 +19,8 @@ import type { CalendarEvent } from '@campus/core/calendar';
 import { env } from '@campus/core/env';
 import { serialiseSlot } from '../route';
 
-const MENTOR_FIELDS = 'name image year specializations mentorProfile karma mentorRating badges';
-const MENTEE_FIELDS = 'name image year batch';
+const MENTOR_FIELDS = 'name image year specializations mentorProfile karma mentorRating badges memberships';
+const MENTEE_FIELDS = 'name image year batch memberships';
 
 /**
  * Acts on a single slot: book, cancel, reschedule, or complete.
@@ -169,7 +170,7 @@ async function book(userId: string, campus: string, slotId: string, bookingNote:
     calendar: sessionEvent(booked, mentorName),
   });
 
-  return ok({ slot: serialiseSlot(booked, userId), needsMeetingLink: needsLink });
+  return ok({ slot: serialiseSlot(seenFrom(booked.campus, booked), userId), needsMeetingLink: needsLink });
 }
 
 // ───────────────────────── Cancel ─────────────────────────

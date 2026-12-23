@@ -1,5 +1,6 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { homeMembershipOf } from '../membership/access';
 import {
   USER_ROLES,
   SESSION_TYPES,
@@ -30,6 +31,22 @@ export interface PendingToken {
   expiresAt: Date;
 }
 
+/** A person's place at one college. */
+export interface Membership {
+  _id: Types.ObjectId;
+  campus: string;
+  role: UserRole;
+  batch: string;
+  year: 1 | 2;
+  joinedAt: Date;
+  alumniConfirmedAt?: Date;
+  alumniConfirmedBy?: Types.ObjectId;
+  /** Suspended at this college only; other memberships carry on. */
+  suspendedAt?: Date;
+  suspendedBy?: Types.ObjectId;
+  suspensionReason: string;
+}
+
 export interface IUser {
   _id: Types.ObjectId;
   name: string;
@@ -37,10 +54,16 @@ export interface IUser {
   password?: string;
   image?: string;
 
+  /**
+   * The home college. The role, batch, year, alumni confirmation and suspension
+   * on the account are a copy of that membership, written by `membership/service`.
+   */
   campus: string;
   batch: string;
   year: 1 | 2;
   role: UserRole;
+  /** What access is decided from. See `membership/access`. */
+  memberships: Membership[];
 
   bio: string;
   specializations: string[];
@@ -122,7 +145,6 @@ export interface IUser {
   dailyGoal: number;
   /** Streak shields banked; each covers one missed day beyond the grace day. */
   streakShields: number;
-  /** The highest level and achievement tiers already celebrated on screen. */
   /**
    * The highest level and achievement tiers already celebrated on screen.
    * `since` is unset until the first game-state load, which records the
@@ -154,6 +176,19 @@ const pendingTokenSchema = new Schema<PendingToken>(
   { _id: false }
 );
 
+const membershipSchema = new Schema<Membership>({
+  campus: { type: String, required: true, trim: true, maxlength: 120 },
+  role: { type: String, enum: USER_ROLES, default: 'student' },
+  batch: { type: String, required: true, trim: true, maxlength: 20 },
+  year: { type: Number, enum: [1, 2], required: true },
+  joinedAt: { type: Date, default: Date.now },
+  alumniConfirmedAt: { type: Date },
+  alumniConfirmedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  suspendedAt: { type: Date },
+  suspendedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  suspensionReason: { type: String, default: '', maxlength: 500 },
+});
+
 const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
   {
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
@@ -173,6 +208,7 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
     batch: { type: String, required: true, trim: true },
     year: { type: Number, enum: [1, 2], required: true },
     role: { type: String, enum: USER_ROLES, default: 'student' },
+    memberships: [membershipSchema],
 
     bio: { type: String, default: '', maxlength: 500 },
     specializations: [{ type: String, trim: true, maxlength: 40 }],
@@ -249,6 +285,12 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
   { timestamps: true }
 );
 
+// A new account starts as a member of its home college.
+UserSchema.pre('validate', function startAtHomeCollege() {
+  if (!this.isNew || this.memberships.length > 0 || !this.campus) return;
+  this.memberships.push(homeMembershipOf(this) as Membership);
+});
+
 UserSchema.pre('save', async function hashPassword() {
   if (!this.isModified('password') || !this.password) return;
   this.password = await bcrypt.hash(this.password, 12);
@@ -265,9 +307,11 @@ export function averageRating(summary?: RatingSummary): number | null {
   return Math.round((summary.sum / summary.count) * 10) / 10;
 }
 
+// Member lists, and one college's people by role.
+UserSchema.index({ 'memberships.campus': 1, 'memberships.role': 1 });
 // Leaderboard reads: campus + opted-in, sorted by a ledger.
-UserSchema.index({ campus: 1, leaderboardOptIn: 1, karma: -1 });
-UserSchema.index({ campus: 1, leaderboardOptIn: 1, points: -1 });
+UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, karma: -1 });
+UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, points: -1 });
 // One account per identity at each provider.
 UserSchema.index(
   { 'linkedAccounts.provider': 1, 'linkedAccounts.providerAccountId': 1 },
@@ -275,7 +319,7 @@ UserSchema.index(
 );
 
 // Mentor directory.
-UserSchema.index({ campus: 1, 'mentorProfile.acceptingBookings': 1 });
+UserSchema.index({ 'memberships.campus': 1, 'mentorProfile.acceptingBookings': 1 });
 
 const User =
   (mongoose.models.User as UserModel) ||

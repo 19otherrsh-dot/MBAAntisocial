@@ -1,3 +1,4 @@
+import { activeAnywhere } from '@campus/core/membership/access';
 import { publicRoute, ok } from '@campus/core/api/handler';
 import { emailOnlySchema } from '@/lib/validation';
 import { issueToken, PASSWORD_RESET_TTL_MS } from '@campus/core/tokens';
@@ -11,7 +12,7 @@ import User from '@campus/core/models/User';
  * comes back either way, and the email is the only place the answer appears.
  */
 export const POST = publicRoute({ body: emailOnlySchema, rateLimit: 'authEmail' }, async ({ body }) => {
-  const user = await User.findOne({ email: body.email, suspendedAt: { $exists: false } })
+  const user = await User.findOne({ email: body.email, ...activeAnywhere() })
     .select('name email')
     .lean();
 

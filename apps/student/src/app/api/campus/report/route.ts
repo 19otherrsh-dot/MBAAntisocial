@@ -17,7 +17,7 @@ const querySchema = z.object({
 export const GET = route({ query: querySchema, requireStaff: true, rateLimit: 'report' }, async ({ actor, query }) => {
   await connectDB();
 
-  const report = await buildCampusReport(actor.campus);
+  const report = { ...(await buildCampusReport(actor.campus)), campus: actor.campusName ?? actor.campus };
 
   if (query.format === 'csv') {
     const stamp = report.generatedAt.slice(0, 10);

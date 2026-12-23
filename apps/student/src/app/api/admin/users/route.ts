@@ -1,3 +1,4 @@
+import { membersOf, membershipAt } from '@campus/core/membership/access';
 import { z } from 'zod';
 import type { QueryFilter } from 'mongoose';
 import { route, ok, paginate, pageMeta } from '@campus/core/api/handler';
@@ -20,16 +21,13 @@ function escapeRegex(value: string) {
 
 /** The campus directory for admins: who is here, in what role, in what state. */
 export const GET = route({ query: querySchema, requireAdmin: true }, async ({ actor, query }) => {
-  const filter: QueryFilter<IUser> = { campus: actor.campus };
-  if (query.role) filter.role = query.role;
-  if (query.status === 'active') filter.suspendedAt = { $exists: false };
-  if (query.status === 'suspended') filter.suspendedAt = { $exists: true };
   // People who say they graduated from here and nobody has checked yet.
-  if (query.status === 'unconfirmed') {
-    filter.role = 'alumni';
-    filter.alumniConfirmedAt = { $exists: false };
-    filter.suspendedAt = { $exists: false };
-  }
+  const unconfirmedAlum = query.status === 'unconfirmed';
+  const filter: QueryFilter<IUser> = membersOf(actor.campus, {
+    role: query.role,
+    active: query.status === 'all' ? undefined : query.status !== 'suspended',
+    unconfirmedAlum,
+  });
   if (query.search) {
     const pattern = new RegExp(escapeRegex(query.search), 'i');
     filter.$or = [{ name: pattern }, { email: pattern }];
@@ -41,33 +39,38 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .select('name email image role year batch suspendedAt suspensionReason createdAt lastCheckInAt linkedAccounts.provider twoFactor.enabledAt alumniConfirmedAt')
+      .select('name email image campus role year batch memberships createdAt lastCheckInAt linkedAccounts.provider twoFactor.enabledAt')
       .lean(),
     User.countDocuments(filter),
     User.aggregate<{ _id: string; count: number }>([
-      { $match: { campus: actor.campus } },
-      { $group: { _id: '$role', count: { $sum: 1 } } },
+      { $match: membersOf(actor.campus) },
+      { $unwind: '$memberships' },
+      { $match: { 'memberships.campus': actor.campus } },
+      { $group: { _id: '$memberships.role', count: { $sum: 1 } } },
     ]),
   ]);
 
   return ok({
-    users: users.map((user) => ({
+    users: users.map((user) => {
+      const membership = membershipAt(user, actor.campus)!;
+      return {
       _id: String(user._id),
       name: user.name,
       email: user.email,
       image: user.image ?? '',
-      role: user.role,
-      year: user.year,
-      batch: user.batch,
-      suspended: Boolean(user.suspendedAt),
-      suspensionReason: user.suspensionReason ?? '',
-      joinedAt: user.createdAt,
+      role: membership.role,
+      year: membership.year,
+      batch: membership.batch,
+      suspended: Boolean(membership.suspendedAt),
+      suspensionReason: membership.suspensionReason ?? '',
+      joinedAt: membership.joinedAt ?? user.createdAt,
       lastActiveAt: user.lastCheckInAt ?? null,
       sso: (user.linkedAccounts ?? []).map((link) => link.provider),
       twoFactor: Boolean(user.twoFactor?.enabledAt),
-      unconfirmedAlum: user.role === 'alumni' && !user.alumniConfirmedAt,
+      unconfirmedAlum: membership.role === 'alumni' && !membership.alumniConfirmedAt,
       isYou: String(user._id) === actor.id,
-    })),
+      };
+    }),
     roleCounts: Object.fromEntries(roleCounts.map((row) => [row._id, row.count])),
     pagination: pageMeta(query, total),
   });

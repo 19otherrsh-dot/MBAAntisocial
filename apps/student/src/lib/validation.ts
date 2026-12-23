@@ -25,7 +25,6 @@ import {
   MAX_SLOT_LEAD_DAYS,
   RATING_MIN,
   RATING_MAX,
-  CAMPUSES,
   MENTOR_RUBRIC,
   MENTEE_RUBRIC,
 } from '@campus/core/constants';
@@ -65,8 +64,8 @@ export const registerSchema = z.object({
     .string()
     .min(10, 'Use at least 10 characters — length beats punctuation.')
     .max(200, 'That password is too long.'),
-  // A custom message, because zod's default enumerates all nineteen campuses.
-  campus: z.enum(CAMPUSES, { message: 'Pick your institute from the list.' }),
+  // Checked against the college directory by the route.
+  campus: z.string({ message: 'Pick your institute from the list.' }).trim().min(1, 'Pick your institute from the list.').max(120),
   batch: requiredText(4, 20, 'Batch'),
   year: z.coerce.number().int().refine((v) => v === 1 || v === 2, 'Pick year 1 or 2.'),
   isAlumni: z.boolean().default(false),

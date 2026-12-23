@@ -1,3 +1,4 @@
+import { seenFrom } from '@campus/core/membership/access';
 import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createQuestionSchema, questionQuerySchema, questionActionSchema } from '@/lib/validation';
@@ -10,7 +11,7 @@ import { QUESTION_FRESHNESS_MONTHS } from '@campus/core/constants';
 import type { QueryFilter } from 'mongoose';
 import type { IInterviewQuestion } from '@campus/core/models/InterviewQuestion';
 
-const CONTRIBUTOR_FIELDS = 'name image year batch karma badges';
+const CONTRIBUTOR_FIELDS = 'name image year batch karma badges memberships';
 
 /**
  * The campus interview-question bank.
@@ -61,7 +62,7 @@ export const GET = route({ query: questionQuerySchema }, async ({ actor, query }
   staleBefore.setMonth(staleBefore.getMonth() - QUESTION_FRESHNESS_MONTHS);
 
   return ok({
-    questions: questions.map((question) => serialiseQuestion(question, actor.id, staleBefore)),
+    questions: questions.map((question) => serialiseQuestion(seenFrom(question.campus, question), actor.id, staleBefore)),
     companies: companies.map((row) => ({ key: row._id, company: row.company, count: row.count })),
     pagination: pageMeta(query, total),
   });
@@ -127,7 +128,7 @@ export const POST = route({ body: createQuestionSchema, rateLimit: 'write' }, as
     .populate('contributor', CONTRIBUTOR_FIELDS)
     .lean();
 
-  return created({ question: serialiseQuestion(populated!, actor.id, new Date(0)) });
+  return created({ question: serialiseQuestion(seenFrom(actor.campus, populated!), actor.id, new Date(0)) });
 });
 
 export const PATCH = route({ body: questionActionSchema, rateLimit: 'write' }, async ({ actor, body }) => {

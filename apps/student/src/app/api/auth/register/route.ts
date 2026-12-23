@@ -1,7 +1,9 @@
 import { publicRoute, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { registerSchema } from '@/lib/validation';
-import { env, isEmailDomainAllowed, campusForEmail, isCampusBound } from '@campus/core/env';
+import { env, isEmailDomainAllowed } from '@campus/core/env';
+import { institutes } from '@campus/core/institutes/directory';
+import { decideSignup } from '@campus/core/institutes/signup';
 import { issueToken, VERIFY_EMAIL_TTL_MS } from '@campus/core/tokens';
 import { sendVerificationEmail } from '@campus/core/email';
 import User from '@campus/core/models/User';
@@ -15,27 +17,22 @@ import { track } from '@campus/core/analytics/track';
  * is enrolled into mentoring by the mere fact of being in year two.
  *
  * Campus is the boundary every query in the product is scoped by, so it cannot
- * be something the user merely claims. Where an email domain has been bound to
- * a campus (`CAMPUS_EMAIL_DOMAINS`), the address decides the campus and the
- * address has to be confirmed before the account can sign in.
+ * be something the user merely claims. Where a college has email domains, the
+ * address decides the college and has to be confirmed before the account can
+ * sign in. See `decideSignup`.
  */
 export const POST = publicRoute({ body: registerSchema, rateLimit: 'register' }, async ({ body }) => {
-  if (!isEmailDomainAllowed(body.email)) {
+  const proven = await institutes.byEmail(body.email);
+  // A college's own domain is always welcome; ALLOWED_EMAIL_DOMAINS limits the rest.
+  if (!proven && !isEmailDomainAllowed(body.email)) {
     throw ApiError.forbidden(
       'That email domain is not eligible yet. Use your institute address, or ask your campus lead to add it.'
     );
   }
 
-  const provenCampus = campusForEmail(body.email);
-  if (provenCampus && provenCampus !== body.campus) {
-    throw ApiError.unprocessable('Some fields need fixing.', {
-      campus: `That address belongs to ${provenCampus}. Pick it as your institute.`,
-    });
-  }
-  if (!provenCampus && isCampusBound(body.campus)) {
-    throw ApiError.unprocessable('Some fields need fixing.', {
-      email: `${body.campus} accounts need an institute email address.`,
-    });
+  const decision = decideSignup(await institutes.byKey(body.campus), proven);
+  if (!decision.allow) {
+    throw ApiError.unprocessable('Some fields need fixing.', { [decision.field]: decision.message });
   }
 
   const existing = await User.exists({ email: body.email });

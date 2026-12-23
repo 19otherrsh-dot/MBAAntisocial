@@ -1,0 +1,80 @@
+import mongoose, { Schema, type Model, type Types } from 'mongoose';
+
+/** The apps a college can switch on. */
+export const APP_IDS = ['student', 'alumni'] as const;
+export type AppId = (typeof APP_IDS)[number];
+
+export interface Programme {
+  name: string;
+  durationYears: number;
+}
+
+/**
+ * A college on the platform.
+ *
+ * `key` never changes: it is the value stored as `campus` on every record in
+ * the database, and what keeps one college's data apart from another's. The
+ * name people see is separate, so a college can be renamed without touching
+ * its data.
+ */
+export interface IInstitute {
+  _id: Types.ObjectId;
+  key: string;
+  name: string;
+  slug: string;
+  /** Addresses at these domains prove membership. */
+  emailDomains: string[];
+  /** With no email domain, whether anyone may pick this college at sign-up. Otherwise it is invitation only. */
+  openSignup: boolean;
+  /** Web addresses that open with this college's branding. */
+  hosts: string[];
+  branding: { logoUrl: string; colour: string };
+  programmes: Programme[];
+  departments: string[];
+  apps: Record<AppId, boolean>;
+  plan: string;
+  /** Limits agreed for this college alone, over the plan's. */
+  limits: Map<string, number> | Record<string, number>;
+  status: 'active' | 'paused';
+  createdBy?: Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const InstituteSchema = new Schema<IInstitute>(
+  {
+    key: { type: String, required: true, unique: true, trim: true, maxlength: 120, immutable: true },
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    slug: { type: String, required: true, unique: true, lowercase: true, maxlength: 60 },
+    emailDomains: [{ type: String, lowercase: true, trim: true, maxlength: 120 }],
+    openSignup: { type: Boolean, default: false },
+    hosts: [{ type: String, lowercase: true, trim: true, maxlength: 200 }],
+    branding: {
+      logoUrl: { type: String, default: '', maxlength: 500 },
+      colour: { type: String, default: '', maxlength: 7 },
+    },
+    programmes: [
+      {
+        _id: false,
+        name: { type: String, required: true, trim: true, maxlength: 80 },
+        durationYears: { type: Number, default: 2, min: 1, max: 6 },
+      },
+    ],
+    departments: [{ type: String, trim: true, maxlength: 80 }],
+    apps: { student: { type: Boolean, default: true }, alumni: { type: Boolean, default: false } },
+    plan: { type: String, default: 'pilot', maxlength: 40 },
+    limits: { type: Map, of: Number, default: () => new Map() },
+    status: { type: String, enum: ['active', 'paused'], default: 'active' },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  },
+  { timestamps: true }
+);
+
+// A domain or web address can point at one college only.
+InstituteSchema.index({ emailDomains: 1 }, { unique: true, partialFilterExpression: { 'emailDomains.0': { $exists: true } } });
+InstituteSchema.index({ hosts: 1 }, { unique: true, partialFilterExpression: { 'hosts.0': { $exists: true } } });
+
+const Institute =
+  (mongoose.models.Institute as Model<IInstitute>) || mongoose.model<IInstitute>('Institute', InstituteSchema);
+
+export default Institute;

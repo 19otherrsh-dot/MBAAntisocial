@@ -1,3 +1,4 @@
+import { membersOf, seenFrom } from '@campus/core/membership/access';
 import type { Actor } from '@campus/core/api/handler';
 import { companyKeyOf } from '@campus/core/company';
 import { MENTOR_ROLES, MIN_REPORTABLE_COHORT } from '@campus/core/constants';
@@ -91,14 +92,12 @@ const mentors = source(async ({ actor, key, now }) => {
   // Mentors type company names too, so they are matched by key, in memory. A
   // campus has hundreds of hosts at most.
   const hosts = await User.find({
-    campus: actor.campus,
+    ...membersOf(actor.campus, { role: { $in: MENTOR_ROLES }, active: true }),
     _id: { $ne: actor.id },
-    role: { $in: MENTOR_ROLES },
-    suspendedAt: { $exists: false },
     'mentorProfile.acceptingBookings': true,
     'mentorProfile.companies.0': { $exists: true },
   })
-    .select('name image year role mentorProfile.companies mentorProfile.headline mentorRating')
+    .select('name image campus batch year role memberships mentorProfile.companies mentorProfile.headline mentorRating')
     .limit(1000)
     .lean();
   const matching = hosts.filter((host) => host.mentorProfile.companies.some((name) => companyKeyOf(name) === key)).slice(0, 8);
@@ -118,7 +117,7 @@ const mentors = source(async ({ actor, key, now }) => {
       _id: String(host._id),
       name: host.name,
       image: host.image ?? '',
-      role: host.role,
+      role: seenFrom(actor.campus, host).role,
       headline: host.mentorProfile.headline,
       rating: averageRating(host.mentorRating),
       openSlots: own.length,

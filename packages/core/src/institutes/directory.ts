@@ -1,0 +1,139 @@
+import InstituteModel, { type AppId, type IInstitute, type Programme } from '../models/Institute';
+import { CAMPUSES } from '../constants';
+import { env } from '../env';
+
+/** A college, as the rest of the code sees it. Plain data. */
+export interface Institute {
+  id: string | null;
+  key: string;
+  name: string;
+  slug: string;
+  emailDomains: string[];
+  openSignup: boolean;
+  hosts: string[];
+  branding: { logoUrl: string; colour: string };
+  programmes: Programme[];
+  departments: string[];
+  apps: Record<AppId, boolean>;
+  plan: string;
+  limits: Record<string, number>;
+  status: 'active' | 'paused';
+}
+
+/** Finds colleges. Callers depend on this, not on where the list is kept. */
+export interface InstituteDirectory {
+  list(): Promise<Institute[]>;
+  byKey(key: string): Promise<Institute | null>;
+  byHost(host: string): Promise<Institute | null>;
+  /** The college an email address proves membership of. */
+  byEmail(email: string): Promise<Institute | null>;
+}
+
+export function slugify(name: string): string {
+  return name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+}
+
+/** A college nobody has configured yet: what every college was before they were records. */
+export function defaultInstitute(key: string): Institute {
+  return {
+    id: null, key, name: key, slug: slugify(key), emailDomains: [], openSignup: true, hosts: [],
+    branding: { logoUrl: '', colour: '' }, programmes: [], departments: [],
+    apps: { student: true, alumni: false }, plan: 'pilot', limits: {}, status: 'active',
+  };
+}
+
+/** The college whose domain the address is at. The most specific domain wins, so `alumni.x.edu` can differ from `x.edu`. */
+export function matchDomain<T extends { emailDomains: string[] }>(institutes: readonly T[], email: string): T | null {
+  const domain = email.split('@')[1]?.toLowerCase();
+  if (!domain) return null;
+  let best: { institute: T; length: number } | null = null;
+  for (const institute of institutes) {
+    for (const bound of institute.emailDomains) {
+      if ((domain === bound || domain.endsWith(`.${bound}`)) && bound.length > (best?.length ?? 0)) {
+        best = { institute, length: bound.length };
+      }
+    }
+  }
+  return best?.institute ?? null;
+}
+
+/** Adds domains still set through CAMPUS_EMAIL_DOMAINS, unless a college record already claims them. */
+export function withEnvDomains(institutes: Institute[], bound: ReadonlyMap<string, string>): Institute[] {
+  const claimed = new Set(institutes.flatMap((institute) => institute.emailDomains));
+  const extra = [...bound].filter(([domain]) => !claimed.has(domain));
+  if (extra.length === 0) return institutes;
+  return institutes.map((institute) => {
+    const own = extra.filter(([, key]) => key === institute.key).map(([domain]) => domain);
+    return own.length ? { ...institute, emailDomains: [...institute.emailDomains, ...own] } : institute;
+  });
+}
+
+function toInstitute(doc: IInstitute): Institute {
+  return {
+    id: String(doc._id), key: doc.key, name: doc.name, slug: doc.slug,
+    emailDomains: doc.emailDomains ?? [], openSignup: doc.openSignup ?? false, hosts: doc.hosts ?? [],
+    branding: { logoUrl: doc.branding?.logoUrl ?? '', colour: doc.branding?.colour ?? '' },
+    programmes: (doc.programmes ?? []).map(({ name, durationYears }) => ({ name, durationYears })),
+    departments: doc.departments ?? [],
+    apps: { student: doc.apps?.student ?? true, alumni: doc.apps?.alumni ?? false },
+    plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, status: doc.status,
+  };
+}
+
+/**
+ * Colleges from the database, held in memory for a short while: they are read
+ * on every request and change a few times a year. `forget()` makes a change
+ * visible at once on this server; others catch up within the window.
+ */
+export class MongoInstituteDirectory implements InstituteDirectory {
+  private cached: { at: number; value: Promise<Institute[]> } | null = null;
+
+  constructor(private readonly ttlMs = 15_000, private readonly clock: () => number = Date.now) {}
+
+  list(): Promise<Institute[]> {
+    const now = this.clock();
+    if (this.cached && now - this.cached.at < this.ttlMs) return this.cached.value;
+    const value = this.load();
+    this.cached = { at: now, value };
+    // A failed read must not be remembered.
+    value.catch(() => { if (this.cached?.value === value) this.cached = null; });
+    return value;
+  }
+
+  async byKey(key: string) {
+    return (await this.list()).find((institute) => institute.key === key) ?? null;
+  }
+
+  async byHost(host: string) {
+    const name = host.toLowerCase().replace(/:\d+$/, '');
+    return (await this.list()).find((institute) => institute.hosts.includes(name)) ?? null;
+  }
+
+  async byEmail(email: string) {
+    return matchDomain(await this.list(), email);
+  }
+
+  forget(): void {
+    this.cached = null;
+  }
+
+  private async load(): Promise<Institute[]> {
+    const docs = await InstituteModel.find().sort({ name: 1 }).lean<IInstitute[]>();
+    // Before the migration has run there are no records; the built-in list still works.
+    const institutes = docs.length ? docs.map(toInstitute) : CAMPUSES.map(defaultInstitute);
+    return withEnvDomains(institutes, env.campusDomains);
+  }
+}
+
+export const institutes = new MongoInstituteDirectory();
+
+/** A college's settings, or the defaults for one that has no record. */
+export async function instituteFor(key: string): Promise<Institute> {
+  return (await institutes.byKey(key)) ?? defaultInstitute(key);
+}
+
+/** Turns stored college keys into the names people see. */
+export async function instituteNames(): Promise<(key: string) => string> {
+  const names = new Map((await institutes.list()).map((institute) => [institute.key, institute.name]));
+  return (key) => names.get(key) ?? key;
+}

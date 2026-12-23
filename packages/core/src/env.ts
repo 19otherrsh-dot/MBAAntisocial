@@ -48,6 +48,9 @@ const envSchema = z.object({
    * Everything in the product is scoped by campus, so a campus the user simply
    * picks from a dropdown is not a boundary at all. Once a campus is listed
    * here, only its own addresses can register into it.
+   *
+   * Colleges now carry their own domains, set on the Platform page. This still
+   * works for the original list, and a college's own record wins.
    */
   CAMPUS_EMAIL_DOMAINS: z.string().default(''),
 
@@ -128,7 +131,7 @@ function parseCampusDomains(value: string): Map<string, string> {
     if (!domain || !campus) continue;
     if (!(CAMPUSES as readonly string[]).includes(campus)) {
       throw new Error(
-        `CAMPUS_EMAIL_DOMAINS names "${campus}", which is not in the campus list in src/lib/constants.ts.`
+        `CAMPUS_EMAIL_DOMAINS names "${campus}", which is not one of the original colleges. Set the domains of newer ones on the Platform page.`
       );
     }
     map.set(domain.toLowerCase(), campus);

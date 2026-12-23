@@ -1,3 +1,4 @@
+import { seenFrom } from '@campus/core/membership/access';
 import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createSlotSchema, slotQuerySchema } from '@/lib/validation';
@@ -7,8 +8,8 @@ import User from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
 import type { IInterviewSlot } from '@campus/core/models/InterviewSlot';
 
-const MENTOR_FIELDS = 'name image year specializations mentorProfile karma mentorRating badges';
-const MENTEE_FIELDS = 'name image year batch';
+const MENTOR_FIELDS = 'name image year specializations mentorProfile karma mentorRating badges memberships';
+const MENTEE_FIELDS = 'name image year batch memberships';
 
 /**
  * Lists sessions in one of three views.
@@ -50,7 +51,7 @@ export const GET = route({ query: slotQuerySchema }, async ({ actor, query }) =>
   ]);
 
   return ok({
-    slots: slots.map((slot) => serialiseSlot(slot, actor.id)),
+    slots: slots.map((slot) => serialiseSlot(seenFrom(slot.campus, slot), actor.id)),
     pagination: pageMeta(query, total),
   });
 });
@@ -90,7 +91,7 @@ export const POST = route(
       .populate('mentor', MENTOR_FIELDS)
       .lean();
 
-    return created({ slot: serialiseSlot(populated!, actor.id) });
+    return created({ slot: serialiseSlot(seenFrom(actor.campus, populated!), actor.id) });
   }
 );
 

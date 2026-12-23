@@ -1,3 +1,4 @@
+import { membersOf } from '@campus/core/membership/access';
 import { route, ok } from '@campus/core/api/handler';
 import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
@@ -36,13 +37,13 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
     offers,
     questionsLogged,
   ] = await Promise.all([
-    User.countDocuments({ campus }),
-    User.countDocuments({ campus, lastCheckInAt: { $gte: activeSince }, suspendedAt: { $exists: false } }),
+    User.countDocuments(membersOf(campus)),
+    User.countDocuments({ ...membersOf(campus, { active: true }), lastCheckInAt: { $gte: activeSince } }),
     InterviewSlot.countDocuments({ campus, status: 'completed' }),
     InterviewSlot.countDocuments({ campus, status: 'no_show' }),
     InterviewSlot.countDocuments({ campus, status: 'available', startAt: { $gte: new Date() } }),
-    User.countDocuments({ campus, 'mentorProfile.acceptingBookings': true }),
-    User.countDocuments({ campus, year: 2 }),
+    User.countDocuments({ ...membersOf(campus), 'mentorProfile.acceptingBookings': true }),
+    User.countDocuments(membersOf(campus, { year: 2 })),
     // Batch readiness: how many people have actually sat one, not how many
     // could have. This is the headline number for a placement cell.
     InterviewSlot.distinct('bookedBy', { campus, status: 'completed' }).then((ids) => ids.length),
@@ -52,7 +53,7 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
     InterviewQuestion.countDocuments({ campus, hiddenAt: { $exists: false } }),
   ]);
 
-  const firstYears = await User.countDocuments({ campus, year: 1 });
+  const firstYears = await User.countDocuments(membersOf(campus, { year: 1 }));
 
   return ok({
     engagement: {

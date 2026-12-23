@@ -4,7 +4,9 @@ import { z } from 'zod';
 import connectDB from './mongodb';
 import User from './models/User';
 import { authConfig } from './auth.config';
-import { env, campusForEmail } from './env';
+import { env } from './env';
+import { institutes } from './institutes/directory';
+import { isLockedOut } from './membership/access';
 import { ssoProviders, decideSsoSignIn, providerVerifiedEmail } from './sso';
 import { getBatchOptions } from './constants';
 import { recordAudit } from './audit';
@@ -44,15 +46,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       await connectDB();
       const email = (user.email ?? (profile?.email as string | undefined) ?? '').toLowerCase();
       const existing = email
-        ? await User.findOne({ email }).select('_id suspendedAt linkedAccounts').lean()
+        ? await User.findOne({ email }).select('_id campus batch year role memberships suspendedAt linkedAccounts').lean()
         : null;
 
+      const bound = email ? await institutes.byEmail(email) : null;
       const decision = decideSsoSignIn({
         provider: account.provider,
         email,
         emailVerified: providerVerifiedEmail(account.provider, profile as Record<string, unknown> | undefined),
-        boundCampus: email ? campusForEmail(email) : null,
-        existing: existing ? { id: String(existing._id), suspended: Boolean(existing.suspendedAt) } : null,
+        boundCampus: bound?.status === 'active' ? bound.key : null,
+        existing: existing ? { id: String(existing._id), suspended: isLockedOut(existing) } : null,
       });
 
       // Auth.js turns a returned path into a redirect, with the reason shown
@@ -169,7 +172,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const isMatch = await user.comparePassword(parsed.data.password);
         if (!isMatch) return null;
 
-        if (user.suspendedAt) throw new SuspendedError();
+        if (isLockedOut(user)) throw new SuspendedError();
 
         /*
          * Only accounts created with a pending confirmation are held back.

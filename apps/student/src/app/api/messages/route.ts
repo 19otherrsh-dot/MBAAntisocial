@@ -1,3 +1,4 @@
+import { seenFrom } from '@campus/core/membership/access';
 import { z } from 'zod';
 import { route, ok, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
@@ -77,7 +78,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   const reason = await assertCanMessage(actor.id, actor.role, query.peerId);
 
   const [peer, thread] = await Promise.all([
-    User.findById(query.peerId).select('name image year role').lean(),
+    User.findById(query.peerId).select('name image campus batch year role memberships').lean(),
     Message.find({
       $or: [
         { sender: actor.id, receiver: query.peerId },
@@ -100,8 +101,9 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
    * its first message exists. Without it the page could only render threads
    * already in the list, which made it impossible to start one at all.
    */
+  const { year, role } = seenFrom(actor.campus, peer);
   return ok({
-    peer: { _id: String(peer._id), name: peer.name, image: peer.image ?? '', year: peer.year, role: peer.role },
+    peer: { _id: String(peer._id), name: peer.name, image: peer.image ?? '', year, role },
     reason,
     // Newest 200, returned oldest-first for display.
     messages: thread.reverse().map((message) => ({

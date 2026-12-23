@@ -5,6 +5,10 @@ import { auth } from '../auth';
 import connectDB from '../mongodb';
 import { canPostReferrals } from '../alumni';
 import User from '../models/User';
+import type { AppId } from '../models/Institute';
+import { instituteFor } from '../institutes/directory';
+import { activeMembership } from '../membership/access';
+import { adoptMemberships } from '../membership/service';
 import { hasStepUp } from '../security/two-factor';
 import { ApiError, toErrorResponse } from './errors';
 import { consume, type RateLimitName, clientIdentifier } from './rate-limit';
@@ -27,7 +31,16 @@ export interface Actor {
   twoFactorEnabled: boolean;
   /** This session's id, which step-up grants are bound to. */
   sid: string;
+  /** The membership this request acts as, and the college's display name. */
+  membershipId?: string;
+  campusName?: string;
 }
+
+/** Which of their colleges the person is looking at. Only ever selects among their own. */
+export const ACTIVE_COLLEGE_COOKIE = 'active-college';
+
+/** Which app is running, set by its `next.config.ts`. */
+export const CURRENT_APP = (process.env.CAMPUS_APP ?? 'student') as AppId;
 
 export interface RouteContext<TBody, TQuery> {
   request: NextRequest;
@@ -98,7 +111,12 @@ export function route<TBody = undefined, TQuery = undefined>(
 
       await connectDB();
 
-      const actor = await resolveActor(session.user.id, session.user.authAt, session.user.sid);
+      const actor = await resolveActor(
+        session.user.id,
+        session.user.authAt,
+        session.user.sid,
+        request.cookies.get(ACTIVE_COLLEGE_COOKIE)?.value
+      );
 
       if (options.requireMentor && !actor.canMentor) {
         throw ApiError.forbidden('Only seniors, alumni, and staff can do this.');
@@ -132,14 +150,22 @@ export function route<TBody = undefined, TQuery = undefined>(
  * token could grant itself a role. The token now proves only *who* is calling;
  * what they may do is read fresh on every request, by primary key.
  */
-async function resolveActor(userId: string, authAt: number | undefined, sid: string | undefined): Promise<Actor> {
+async function resolveActor(
+  userId: string,
+  authAt: number | undefined,
+  sid: string | undefined,
+  wantedMembership: string | undefined
+): Promise<Actor> {
   const user = await User.findById(userId)
-    .select('name email campus batch year role suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt')
+    .select('name email campus batch year role memberships suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt createdAt')
     .lean();
 
   if (!user) throw ApiError.unauthorized();
 
-  if (user.suspendedAt) {
+  if (!user.memberships?.length) await adoptMemberships(userId);
+
+  const membership = activeMembership(user, wantedMembership);
+  if (!membership) {
     throw new ApiError(403, 'suspended', 'This account is suspended. Contact your campus moderator.');
   }
 
@@ -153,19 +179,26 @@ async function resolveActor(userId: string, authAt: number | undefined, sid: str
     throw ApiError.unauthorized('You were signed out. Sign in again.');
   }
 
+  const institute = await instituteFor(membership.campus);
+  if (institute.status !== 'active' || !institute.apps[CURRENT_APP]) {
+    throw new ApiError(403, 'college_unavailable', `${institute.name} is not open here right now. Contact your college's admin.`);
+  }
+
   return {
     id: user._id.toString(),
     name: user.name,
     email: user.email,
-    campus: user.campus,
-    batch: user.batch,
-    year: user.year,
-    role: user.role,
-    canMentor: MENTOR_ROLES.includes(user.role),
-    canModerate: MODERATOR_ROLES.includes(user.role),
-    canReadReport: STAFF_ROLES.includes(user.role),
-    isAdmin: ADMIN_ROLES.includes(user.role),
-    canPostReferrals: canPostReferrals(user),
+    campus: membership.campus,
+    campusName: institute.name,
+    membershipId: membership._id ? String(membership._id) : undefined,
+    batch: membership.batch,
+    year: membership.year,
+    role: membership.role,
+    canMentor: MENTOR_ROLES.includes(membership.role),
+    canModerate: MODERATOR_ROLES.includes(membership.role),
+    canReadReport: STAFF_ROLES.includes(membership.role),
+    isAdmin: ADMIN_ROLES.includes(membership.role),
+    canPostReferrals: canPostReferrals(membership),
     twoFactorEnabled: Boolean(user.twoFactor?.enabledAt),
     sid: sid ?? '',
   };

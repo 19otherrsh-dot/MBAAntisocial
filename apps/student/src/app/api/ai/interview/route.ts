@@ -88,7 +88,7 @@ async function loadGrounding(campus: string, company: string) {
 export const POST = route({ body: bodySchema, rateLimit: 'ai' }, async ({ actor, body }) => {
   const model = requireModel();
   const trackLabel = ROLE_TRACK_META[body.track].label;
-  const candidate = `${actor.name}, a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campus}`;
+  const candidate = `${actor.name}, a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campusName ?? actor.campus}`;
   const target = body.company ? `a ${trackLabel} role at ${body.company}` : `a ${trackLabel} role`;
 
   if (body.mode === 'debrief') {
@@ -134,7 +134,7 @@ Be honest and specific. Quote or point to what they actually said. Do not inflat
   const groundingBlock =
     grounding.length > 0
       ? `
-Candidates from ${actor.campus} were actually asked the questions below at ${body.company}. Treat them as your question bank: work through them in your own words, one at a time, adapting and following up as a real panel would. Do not read them out as a list and do not mention that you were given them.
+Candidates from ${actor.campusName ?? actor.campus} were actually asked the questions below at ${body.company}. Treat them as your question bank: work through them in your own words, one at a time, adapting and following up as a real panel would. Do not read them out as a list and do not mention that you were given them.
 ${grounding
   .map((entry, index) => `${index + 1}. [${ROUND_TYPE_META[entry.roundType].label}, ${entry.difficulty}] ${entry.question}`)
   .join('\n')}

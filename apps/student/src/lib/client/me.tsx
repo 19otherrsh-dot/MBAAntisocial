@@ -34,7 +34,10 @@ export interface Me {
   name: string;
   email: string;
   image: string;
+  /** The college being looked at, by name. */
   campus: string;
+  /** Every college they belong to. More than one shows a switcher. */
+  colleges: Array<{ id: string; name: string; role: UserRole; active: boolean }>;
   batch: string;
   year: 1 | 2;
   role: UserRole;

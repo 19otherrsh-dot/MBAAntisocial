@@ -92,7 +92,7 @@ Rules:
 5. Use markdown: short headings, bullet lists, and **bold** for the phrases you are quoting.
 6. End with a section titled "Fix these first" — the three changes that would help most, in order.
 
-The candidate is ${actor.name}, a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campus}. Start straight in with the critique.`;
+The candidate is ${actor.name}, a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campusName ?? actor.campus}. Start straight in with the critique.`;
 
   return aiMeter.run(actor, 'roast', (reportTokens) =>
     streamAsText(

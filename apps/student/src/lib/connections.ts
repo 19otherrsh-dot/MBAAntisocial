@@ -1,3 +1,4 @@
+import { membershipAt, sharedCampuses } from '@campus/core/membership/access';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Message from '@campus/core/models/Message';
 import Job from '@campus/core/models/Job';
@@ -46,24 +47,29 @@ export async function checkConnection(
 ): Promise<ConnectionCheck> {
   if (actorId === peerId) return { allowed: false };
 
-  if (MODERATOR_ROLES.includes(actorRole as never)) {
-    return { allowed: true, reason: 'moderator' };
-  }
-
   /*
    * Campus is checked before anything else. Nothing else in the product crosses
    * campuses, and an un-scoped inbox would be the one hole through which a
    * stranger at another institute could reach a student.
    */
   const [actor, peer] = await Promise.all([
-    User.findById(actorId).select('campus').lean(),
-    User.findById(peerId).select('campus role').lean(),
+    User.findById(actorId).select('campus batch year role memberships suspendedAt').lean(),
+    User.findById(peerId).select('campus batch year role memberships suspendedAt').lean(),
   ]);
 
   if (!actor || !peer) return { allowed: false };
 
   // Alumni keep access to their own campus after graduating.
-  if (actor.campus !== peer.campus) return { allowed: false };
+  const shared = sharedCampuses(actor, peer);
+  if (shared.length === 0) return { allowed: false };
+
+  // A moderator can reach the people they moderate, and nobody else's.
+  if (
+    MODERATOR_ROLES.includes(actorRole as never) &&
+    shared.some((campus) => MODERATOR_ROLES.includes(membershipAt(actor, campus)!.role))
+  ) {
+    return { allowed: true, reason: 'moderator' };
+  }
 
   const [sharedSession, priorMessage, openOffer] = await Promise.all([
     InterviewSlot.exists({

@@ -1,4 +1,6 @@
-import type { Types } from 'mongoose';
+import { membersOf, membershipAt } from '@campus/core/membership/access';
+import { changeMembership } from '@campus/core/membership/service';
+import { Types } from 'mongoose';
 import { route, ok, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createReportSchema, resolveReportSchema } from '@/lib/validation';
@@ -120,12 +122,13 @@ async function previewOf(
   }
 
   if (report.targetType === 'user') {
-    const user = await User.findOne({ _id: report.target, campus })
-      .select('name batch year suspendedAt')
+    const person = await User.findOne({ _id: report.target, ...membersOf(campus) })
+      .select('name campus batch year role memberships')
       .lean();
-    if (!user) return GONE;
+    const user = person && membershipAt(person, campus);
+    if (!person || !user) return GONE;
     return {
-      subject: user.name,
+      subject: person.name,
       text: `${user.year === 2 ? 'Second' : 'First'} year · ${user.batch}`,
       available: !user.suspendedAt,
     };
@@ -187,7 +190,10 @@ export const PATCH = route(
         throw ApiError.badRequest('You cannot suspend yourself.');
       }
 
-      const subject = await User.findOne({ _id: report.target, campus: actor.campus }).select('role');
+      const subject = await User.findOne({ _id: report.target, ...membersOf(actor.campus) })
+        .select('campus batch year role memberships')
+        .lean()
+        .then((person) => person && membershipAt(person, actor.campus));
       if (!subject) throw ApiError.notFound('That account no longer exists.');
 
       // Moderators and staff are removed by an admin, not by each other.
@@ -198,13 +204,14 @@ export const PATCH = route(
       }
 
       /*
-       * Takes effect on the very next request: `route()` reads `suspendedAt`
+       * Takes effect on the very next request: `route()` reads the membership
        * from the database each time rather than trusting a thirty-day token.
        */
-      await User.updateOne(
-        { _id: subject._id },
-        { $set: { suspendedAt: new Date(), suspendedBy: actor.id, suspensionReason: body.note.slice(0, 500) } }
-      );
+      await changeMembership(String(report.target), actor.campus, {
+        suspendedAt: new Date(),
+        suspendedBy: new Types.ObjectId(actor.id),
+        suspensionReason: body.note.slice(0, 500),
+      });
     }
 
     report.status = body.resolution === 'dismiss' ? 'dismissed' : 'actioned';

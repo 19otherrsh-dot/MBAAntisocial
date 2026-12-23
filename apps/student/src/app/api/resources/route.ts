@@ -1,3 +1,4 @@
+import { seenFrom } from '@campus/core/membership/access';
 import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import {
@@ -13,7 +14,7 @@ import User from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
 import type { IResource } from '@campus/core/models/Resource';
 
-const AUTHOR_FIELDS = 'name image year karma badges';
+const AUTHOR_FIELDS = 'name image year karma badges memberships';
 
 /** Browse and search the campus resource library. */
 export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }) => {
@@ -58,7 +59,7 @@ export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }
   ]);
 
   return ok({
-    resources: resources.map((resource) => serialiseResource(resource, actor.id)),
+    resources: resources.map((resource) => serialiseResource(seenFrom(resource.campus, resource), actor.id)),
     courses: (courses as string[]).sort(),
     pagination: pageMeta(query, total),
   });
@@ -85,7 +86,7 @@ export const POST = route({ body: createResourceSchema, rateLimit: 'upload' }, a
 
   const populated = await Resource.findById(resource._id).populate('author', AUTHOR_FIELDS).lean();
 
-  return created({ resource: serialiseResource(populated!, actor.id) });
+  return created({ resource: serialiseResource(seenFrom(actor.campus, populated!), actor.id) });
 });
 
 export const PATCH = route({ body: resourceActionSchema, rateLimit: 'write' }, async ({ actor, body }) => {

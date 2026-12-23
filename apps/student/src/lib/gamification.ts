@@ -1,3 +1,5 @@
+import { activeAnywhere, membersOf, seenFrom } from '@campus/core/membership/access';
+import { instituteNames } from '@campus/core/institutes/directory';
 import { Types, type QueryFilter } from 'mongoose';
 import User, { type IUser } from '@campus/core/models/User';
 import LedgerEntry from '@campus/core/models/LedgerEntry';
@@ -290,18 +292,18 @@ export async function getLeaderboard(
 ): Promise<LeaderboardRow[]> {
   const filter: QueryFilter<IUser> = {
     leaderboardOptIn: true,
-    suspendedAt: { $exists: false },
+    // Omitting the campus widens this to the global board.
+    ...(campus ? membersOf(campus, { active: true }) : activeAnywhere()),
   };
-  // Omitting the campus widens this to the global board.
-  if (campus) filter.campus = campus;
 
   const rows = await User.find(filter)
     .sort({ [track]: -1, name: 1 })
     .limit(limit)
-    .select('name image year points karma streak badges campus')
+    .select('name image year points karma streak badges campus memberships')
     .lean();
 
-  return rows.map((row) => ({
+  const nameOf = await instituteNames();
+  return rows.map((person) => seenFrom(campus ?? null, person)).map((row) => ({
     _id: row._id.toString(),
     name: row.name,
     image: row.image ?? '',
@@ -310,7 +312,7 @@ export async function getLeaderboard(
     karma: row.karma,
     streak: row.streak,
     badges: row.badges ?? [],
-    campus: row.campus,
+    campus: nameOf(row.campus),
   }));
 }
 

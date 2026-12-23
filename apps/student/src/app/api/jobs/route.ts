@@ -1,3 +1,4 @@
+import { seenFrom } from '@campus/core/membership/access';
 import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createJobSchema, jobQuerySchema, objectId } from '@/lib/validation';
@@ -5,7 +6,7 @@ import Job from '@campus/core/models/Job';
 import type { QueryFilter } from 'mongoose';
 import type { IJob } from '@campus/core/models/Job';
 
-const AUTHOR_FIELDS = 'name image year batch campus role';
+const AUTHOR_FIELDS = 'name image year batch campus role memberships';
 
 /**
  * Campus opportunities.
@@ -41,7 +42,7 @@ export const GET = route({ query: jobQuerySchema }, async ({ actor, query }) => 
 
   return ok({
     jobs: jobs.map((job) => ({
-      ...job,
+      ...seenFrom(job.campus, job),
       _id: String(job._id),
       isOwn: String((job.author as { _id?: unknown })?._id ?? job.author) === actor.id,
     })),
@@ -81,7 +82,7 @@ export const POST = route({ body: createJobSchema, rateLimit: 'post' }, async ({
 
   const populated = await Job.findById(job._id).populate('author', AUTHOR_FIELDS).lean();
 
-  return created({ job: { ...populated, _id: String(populated!._id), isOwn: true } });
+  return created({ job: { ...seenFrom(actor.campus, populated), _id: String(populated!._id), isOwn: true } });
 });
 
 export const DELETE = route({ rateLimit: 'write' }, async ({ actor, request }) => {

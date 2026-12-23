@@ -1,3 +1,5 @@
+import { activeAnywhere, membersOf, seenFrom } from '@campus/core/membership/access';
+import { instituteNames } from '@campus/core/institutes/directory';
 import { z } from 'zod';
 import { route, ok } from '@campus/core/api/handler';
 import { Types } from 'mongoose';
@@ -30,8 +32,7 @@ const querySchema = z.object({
 async function weeklyLeague(campus: string | null, viewerId: string) {
   const users = await User.find({
     leaderboardOptIn: true,
-    suspendedAt: { $exists: false },
-    ...(campus ? { campus } : {}),
+    ...(campus ? membersOf(campus, { active: true }) : activeAnywhere()),
   })
     .select('_id')
     .lean();
@@ -46,9 +47,10 @@ async function weeklyLeague(campus: string | null, viewerId: string) {
 
   const top = totals.slice(0, 25);
   const people = await User.find({ _id: { $in: top.map((row) => row._id) } })
-    .select('name image year streak badges campus points karma')
+    .select('name image year streak badges campus memberships points karma')
     .lean();
-  const byId = new Map(people.map((person) => [String(person._id), person]));
+  const nameOf = await instituteNames();
+  const byId = new Map(people.map((person) => [String(person._id), seenFrom(campus, person)]));
 
   const rows = top.flatMap((row) => {
     const person = byId.get(String(row._id));
@@ -62,7 +64,7 @@ async function weeklyLeague(campus: string | null, viewerId: string) {
       karma: person.karma,
       streak: person.streak,
       badges: person.badges ?? [],
-      campus: person.campus,
+      campus: nameOf(person.campus),
       weekXp: row.xp,
     }];
   });
@@ -85,7 +87,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
     return ok({
       track: query.track,
       scope: query.scope,
-      campus: actor.campus,
+      campus: actor.campusName ?? actor.campus,
       rows: league.rows,
       me: {
         optedIn: me?.leaderboardOptIn ?? false,
@@ -114,10 +116,9 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
     // Rank as "how many opted-in peers are ahead of me", plus one.
     const aheadFilter: QueryFilter<IUser> = {
       leaderboardOptIn: true,
-      suspendedAt: { $exists: false },
+      ...(isGlobal ? activeAnywhere() : membersOf(actor.campus, { active: true })),
       [query.track]: { $gt: me[query.track as 'karma' | 'points'] },
     };
-    if (!isGlobal) aheadFilter.campus = actor.campus;
 
     const ahead = await User.countDocuments(aheadFilter);
     myRank = ahead + 1;
@@ -126,7 +127,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   return ok({
     track: query.track,
     scope: query.scope,
-    campus: actor.campus,
+    campus: actor.campusName ?? actor.campus,
     rows,
     me: {
       optedIn,
