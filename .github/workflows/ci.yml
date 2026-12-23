@@ -36,6 +36,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Session files and real settings must never be committed: anyone who can
+      # read the repository could use them.
+      - name: No session files or settings in the repository
+        run: |
+          found=$(git ls-files | grep -E '(^|/)\.auth/|(^|/)\.env($|\.)|\.pem$' | grep -v '\.env\.example$' || true)
+          if [ -n "$found" ]; then echo "Remove these files:"; echo "$found"; exit 1; fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
