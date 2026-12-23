@@ -89,8 +89,7 @@ it('people hear about a membership ending three times, once each', async () => {
   const person = await alum('Du G', 2015);
   await lib.dues.giveMembership(staff, { user: person.actor.id, kind: 'yearly', note: 'Paid by cheque' });
   const end = (await memberDoc(person.actor.id)).endsAt!.getTime();
-  const { runReminders } = await import('@campus/core/jobs/reminders');
-  const { membershipEnding } = await import('@campus/core/dues/reminders');
+  const { runReminders, membershipEnding } = lib.reminders;
   for (const day of [60, 29, 28, 10, 5, 1, -1, -2, -20]) await runReminders(new Date(end - day * 24 * HOUR), [membershipEnding]);
   assert.equal(await lib.Notice.countDocuments({ user: person.actor.id, title: /Your membership (ends|has ended)/ }), 3);
 });

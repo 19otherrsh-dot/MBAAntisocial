@@ -9,6 +9,7 @@
  */
 import '../../../scripts/load-env';
 import { runWorker } from '@campus/core/jobs/worker';
+import { UNUSED_UPLOADS } from '@campus/core/uploads/service';
 import { drainJobs } from '@/lib/jobs/handlers';
 
-void runWorker(drainJobs);
+void runWorker(drainJobs, [UNUSED_UPLOADS]);

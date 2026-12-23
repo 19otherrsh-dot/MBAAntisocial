@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { readTickets } from '@campus/core/events/read';
-import { whenIs } from '@campus/core/events/when';
+import { whenThere } from '@campus/core/events/when';
 import KeepOffline from '@/components/KeepOffline';
 import styles from '@/components/events/events.module.css';
 import { orNotFound, pageMember } from '@/lib/page-member';
@@ -19,7 +19,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
     <div className={appStyles.stack} style={{ maxWidth: 420, margin: '0 auto' }}>
       <div>
         <h1 className={appStyles.section}>{event.title}</h1>
-        <p className={appStyles.hint}>{whenIs(event)}</p>
+        <p className={appStyles.hint}>{whenThere(event)}</p>
         <p className={appStyles.hint}>{[event.venue, event.city].filter(Boolean).join(', ')}</p>
       </div>
       <KeepOffline ready="Saved on this phone. It opens without a signal." />

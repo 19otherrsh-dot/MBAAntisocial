@@ -30,6 +30,15 @@ export default function PrivacyPage() {
         <li><strong>If you connect a calendar</strong>, we store permission to see when you are busy and to add sessions to it. We never read what is in it, and you can disconnect it at any time.</li>
       </ul>
 
+      <h2>Events, payments and membership</h2>
+      <ul>
+        <li><strong>What you book</strong> is seen by whoever runs the event: the alumni office, or the lead of the chapter. That includes the names of guests you bring, so tell them. The list on a phone at the door is deleted a day after the event.</li>
+        <li><strong>What you pay</strong> goes to your college’s own Razorpay account. Razorpay handles your card, UPI or bank details; we never see them. We keep what was paid, when, and the receipt.</li>
+        <li><strong>Your membership card</strong> has a code. Anyone who scans it sees your name, year, college, member number and whether it is in date, and nothing else. You can replace the card at any time, which stops the old one working.</li>
+        <li><strong>Photos</strong> from an event are seen by the people it was open to. If you are in one, you can have it taken down at once.</li>
+        <li><strong>Tickets, cards and door lists</strong> are kept on your own phone so that they open without a signal. Signing out removes them.</li>
+      </ul>
+
       <h2>If you are not on the list</h2>
       <p>When you ask to join, your name, batch, programme and note are shown to members from your batch, who can say whether they know you. Your email and roll number are shown only to the alumni office.</p>
 
@@ -45,13 +54,15 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>See it.</strong> You, then Download my data, gives you a copy of everything stored about you.</li>
         <li><strong>Change your mind.</strong> Every choice you made can be changed under You, and a record is kept of what you agreed to and when.</li>
-        <li><strong>Leave.</strong> You, then Delete account, removes your profile, posts and replies. You can also ask your college to delete its own record of you.</li>
+        <li><strong>Leave.</strong> You, then Delete account, removes your profile, posts, replies and photos. Bookings lose your name. Receipts are kept, because tax law makes your college keep them, but they are no longer linked to an account. You can also ask your college to delete its own record of you.</li>
       </ul>
 
       <h2>Services that handle data for us</h2>
       <ul>
         <li><strong>Database and web hosting</strong> store everything above.</li>
         <li><strong>Resend</strong> sends emails, and tells us which addresses do not work.</li>
+        <li><strong>Razorpay</strong>, only if you pay for something. It is told your name, email and what you are buying.</li>
+        <li><strong>Cloudinary</strong> stores event photos.</li>
         <li><strong>Google or Microsoft</strong>, only if you choose to sign in with them, or connect your calendar. A connected calendar receives your sessions: the time, the kind of session and the student’s name.</li>
       </ul>
       <p>There is no advertising, no tracking by other companies, and nothing about you is sold.</p>

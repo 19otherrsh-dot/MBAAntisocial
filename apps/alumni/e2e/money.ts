@@ -1,15 +1,12 @@
 import { createHmac } from 'node:crypto';
+import { pretendCloudinary as cloudinary, pretender } from '@campus/core/testing/pretend';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
-/** The stand-in for Razorpay and Cloudinary: see `stand-ins.ts`. */
-const STAND_INS = `http://127.0.0.1:${Number(process.env.E2E_ALUMNI_PORT ?? 3100) + 50}`;
+/** Where the stand-in for Razorpay and Cloudinary listens: see the Playwright config. */
+const PORT = Number(process.env.E2E_ALUMNI_PORT ?? 3100) + 50;
 /** Playwright's own request object, so none of this goes through the page. */
-const pretend = async (request: APIRequestContext, path: string, data?: object) => {
-  const url = `${STAND_INS}/pretend/${path}`;
-  const response = data ? await request.post(url, { data }) : await request.get(url);
-  expect(response.ok(), path).toBe(true);
-  return response.json();
-};
+const pretend = pretender(PORT);
+export const pretendCloudinary = (page: Page) => cloudinary(page, PORT);
 export const refundsSent = (request: APIRequestContext, payment: string): Promise<Array<{ amount: number }>> => pretend(request, `refunds/${payment}`);
 export const payAtBank = async (request: APIRequestContext, order: string): Promise<string> => (await pretend(request, 'pay', { order })).payment;
 
@@ -29,17 +26,6 @@ export async function pretendRazorpay(page: Page) {
       }
     };`,
   }));
-}
-
-/** In place of Cloudinary: takes the file, and shows a plain square for every picture. */
-export async function pretendCloudinary(page: Page) {
-  await page.route('https://api.cloudinary.com/**', async (route) => {
-    const body = route.request().postDataBuffer()!.toString('latin1');
-    const field = (name: string) => new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(body)?.[1] ?? '';
-    await pretend(page.request, 'file', { key: field('public_id'), bytes: body.length, format: 'png', width: 40, height: 40 });
-    await route.fulfill({ json: {}, headers: { 'Access-Control-Allow-Origin': '*' } });
-  });
-  await page.route('https://res.cloudinary.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="teal"/></svg>' }));
 }
 
 /** Connects the college's Razorpay account, on screen, and gives back what Razorpay would be told. */

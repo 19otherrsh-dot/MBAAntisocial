@@ -387,8 +387,8 @@ export const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
  *
  * Serverless hosts cap a request body at around 4.5 MB, and the cap is enforced
  * by the platform before any of this code runs — so advertising 25 MB meant a
- * large upload failed with an opaque gateway error. Anything bigger is shared
- * by link instead.
+ * large upload failed with an opaque gateway error. Study files and photos go
+ * straight from the browser to the file store instead: see `uploads/`.
  */
 export const MAX_DIRECT_UPLOAD_BYTES = 4 * 1024 * 1024;
 

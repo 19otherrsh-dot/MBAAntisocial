@@ -125,13 +125,24 @@ export async function cancelForThem(event: IAlumniEvent, booking: IEventBooking,
   await tell(notice, event, current);
 }
 
-/** Lets go of places nobody paid for. Asks about the payment first, and when that cannot be answered leaves them for next time. */
+/** How long to go on asking about a payment. A college that has changed its Razorpay account can never be told. */
+const ASK_FOR = 24 * 3_600_000;
+
+/**
+ * Lets go of places nobody paid for. Asks about the payment first, and when that
+ * cannot be answered leaves them for next time, up to a day. Money that turns up
+ * after that is dealt with like any other that is late.
+ */
 export async function expireHolds(now = new Date(), only: Record<string, unknown> = {}): Promise<number> {
   const lapsed = await EventBooking.find({ ...only, status: 'held', heldUntil: { $lte: now } }).sort({ heldUntil: 1 }).limit(200).lean<IEventBooking[]>();
   let count = 0;
   for (const booking of lapsed) {
     try {
-      if (booking.payment && !(await dropPayment(booking.payment))) continue;
+      const unpaid = !booking.payment || (await dropPayment(booking.payment).catch((error) => {
+        if (now.getTime() - booking.heldUntil!.getTime() > ASK_FOR) return true;
+        throw error;
+      }));
+      if (!unpaid) continue;
       if (!(await giveUp(booking, 'expired'))) continue;
       count += 1;
       const event = booking.offered && (await AlumniEvent.findById(booking.event).lean<IAlumniEvent>());

@@ -10,19 +10,20 @@ import { Banner, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useAction } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
-import { api } from '@campus/ui/client/api';
+import { api, errorMessage } from '@campus/ui/client/api';
+import { sendFile } from '@campus/ui/client/upload';
+import { UPLOAD_KINDS } from '@campus/core/uploads/kinds';
 import {
   RESOURCE_KINDS,
   RESOURCE_KIND_META,
-  ALLOWED_FILE_EXTENSIONS,
-  MAX_DIRECT_UPLOAD_BYTES,
   TERMS,
   type ResourceKind,
 } from '@campus/core/constants';
 import { cn, hostnameOf } from '@campus/core/utils';
 import styles from '../app.module.css';
 
-const maxMb = Math.round(MAX_DIRECT_UPLOAD_BYTES / 1_048_576);
+const { formats, maxBytes } = UPLOAD_KINDS.document;
+const maxMb = Math.round(maxBytes / 1_048_576);
 
 interface UploadDialogProps {
   open: boolean;
@@ -40,7 +41,7 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
   const [professor, setProfessor] = useState('');
   const [term, setTerm] = useState<string>(TERMS[0]);
   const [kind, setKind] = useState<ResourceKind>('class_notes');
-  // A file up to the direct-upload cap, or a link to one hosted elsewhere.
+  // A file sent to the file store, or a link to one hosted elsewhere.
   const [source, setSource] = useState<'file' | 'link'>('file');
   const [link, setLink] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -50,7 +51,6 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const needsHonorCode = me !== null && me.honorCodeAcceptedAt === null;
-  const detectedExt = file ? file.name.split('.').pop()?.toLowerCase() ?? '' : '';
 
   const acceptPolicy = useAction(async () => {
     const result = await api.post<{ honorCodeAcceptedAt: string }>('/api/me/honor-code', {
@@ -63,52 +63,27 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
   const upload = useAction(async () => {
     setFieldErrors({});
 
-    let uploadedUrl = '';
-    let fileName = '';
-    let fileType = 'link';
-    let finalSize = 0;
-
+    let from: { upload: string } | { fileUrl: string; fileName: string };
     if (source === 'link') {
       const url = link.trim();
       if (!/^https:\/\/\S+\.\S+/.test(url)) {
         setFieldErrors({ file: 'Paste a full https:// link.' });
         return;
       }
-      uploadedUrl = url;
-      fileName = hostnameOf(url);
+      from = { fileUrl: url, fileName: hostnameOf(url) };
     } else {
       if (!file) {
         setFieldErrors({ file: 'Choose a file to upload.' });
         return;
       }
-      if (file.size > MAX_DIRECT_UPLOAD_BYTES) {
-        setFieldErrors({
-          file: `That file is over ${maxMb} MB. Put it on Drive and share the link instead.`,
-        });
-        return;
-      }
-
       setUploadingFile(true);
       try {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('folder', 'resources');
-
-        const response = await fetch('/api/upload', { method: 'POST', body: formData });
-        const data = await response.json().catch(() => null);
-        if (!response.ok) {
-          // The server's own reason — size, type, uploads not configured.
-          throw new Error(data?.error?.message ?? 'Upload failed.');
-        }
-
-        uploadedUrl = data.url;
-        finalSize = data.bytes;
-        fileName = file.name;
-        fileType = detectedExt || 'pdf';
-      } catch (e) {
-        setUploadingFile(false);
-        setFieldErrors({ file: e instanceof Error ? e.message : 'Upload failed.' });
+        from = { upload: await sendFile('document', file) };
+      } catch (caught) {
+        setFieldErrors({ file: errorMessage(caught) });
         return;
+      } finally {
+        setUploadingFile(false);
       }
     }
 
@@ -119,10 +94,7 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
       professor: professor.trim(),
       term,
       kind,
-      fileUrl: uploadedUrl,
-      fileName,
-      fileType,
-      fileSize: finalSize,
+      ...from,
       tags: tags
         .split(',')
         .map((tag) => tag.trim().toLowerCase())
@@ -131,7 +103,6 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
       honorCodeAffirmed: true,
     });
 
-    setUploadingFile(false);
     toast.success('Shared with your campus', 'Karma credited.');
     setTitle('');
     setDescription('');
@@ -260,7 +231,7 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
               id="resource-file"
               type="file"
               aria-label="File"
-              accept={ALLOWED_FILE_EXTENSIONS.map((ext) => `.${ext}`).join(',')}
+              accept={formats.map((ext) => `.${ext}`).join(',')}
               onChange={(e) => {
                 setFile(e.target.files?.[0] || null);
                 setFieldErrors({});
@@ -276,7 +247,7 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
               }}
             />
             <span className="dim" style={{ fontSize: 'var(--t-xs)' }}>
-              Up to {maxMb} MB · {ALLOWED_FILE_EXTENSIONS.join(', ')}
+              Up to {maxMb} MB · {formats.join(', ')}
               {file ? ` · ${file.name}` : ''}. Bigger than that? Share a link.
             </span>
           </>

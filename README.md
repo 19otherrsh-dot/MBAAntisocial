@@ -107,12 +107,13 @@ apps/
     src/lib/         Its own rules: gamification, scheduling, company pages, jobs
     tests/  e2e/     Unit, integration and browser tests
   alumni/            The alumni app: importing a list, joining, directory, news,
-                     and the alumni office's tools, laid out the same way
+                     events, memberships and the alumni office's tools, laid out the same way
 packages/
   core/              What both apps share: sign-in, permissions, colleges,
                      memberships, invitations, limits, jobs, audit, models,
                      and help between students and alumni: sessions, mentoring,
-                     referrals, calendars
+                     referrals, calendars; events, payments, memberships,
+                     uploads
   ui/                Shared interface: design tokens, primitives, sign-in pages,
                      session cards, mentoring programmes
 e2e/                 Browser tests with both apps running
@@ -277,6 +278,32 @@ knows the person could type. Only proof lets someone in without a human.
 
 **Bulk email** picks people by *kind*, and the kind carries its own rule about who may be
 written to, so nobody can send news to people who never agreed to it.
+
+## Events, payments and memberships
+
+**What a browser says about money is never believed.** Not the payment form, nor even a signed
+report from Razorpay, which only makes us go and ask Razorpay what was paid. Whatever starts it,
+`settle()` does the same work, each step of it safe to repeat, so ten reports of one payment make
+one ticket and one receipt.
+
+**A place is taken before it is paid for.** Booking takes the places with one conditional update
+and holds them for 20 minutes. If the money arrives after they have gone, it is sent back.
+
+**The money is the college's.** Payments go into its own Razorpay account. This app holds the keys,
+sealed, and never the money.
+
+**Receipts are never edited.** A refund adds a credit note. They stay when the payer leaves, with
+nothing pointing to an account.
+
+**The door works from the phone.** The list is taken along as hashes of the tickets, so a lost
+phone is not a pile of blank ones. What is noted is stored on the phone first and sent when there
+is a signal; two doors that were both offline are merged person by person, the latest word winning.
+
+**A lead is not a small admin.** `runBy()` is the start of every query about running events, and for
+a chapter lead it contains only their chapters. Leads run free events only.
+
+**Files skip our server.** The browser is given permission to send one file to one place, and we look
+at what arrived before anything uses it. Whatever nobody used is deleted after a day.
 
 ## Help between students and alumni
 
@@ -622,9 +649,6 @@ Hidden content stays reviewable, including when the call was wrong.
 
 ## What is deliberately not built
 
-- **Large file uploads.** Uploads go to Cloudinary but are capped at 4 MB, below
-  the request-body limit serverless hosts enforce before any code runs. Anything
-  bigger is shared as a link, which the upload dialog offers directly.
 - **Calendar-API meeting links.** §6.1 calls for auto-generated Meet/Zoom links
   via calendar integration, which needs per-institute OAuth. Mentors supply a
   standing room link; a booking without one flags that a link is still needed

@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { ApiError } from '../api/errors';
 import type { Actor } from '../api/handler';
 import Upload, { type IUpload } from '../models/Upload';
+import type { Chore } from '../jobs/chores';
 import { giveBackUsage, takeUsage } from '../plans/usage';
 import { endingOf, refusal, UPLOAD_KINDS, type UploadKind } from './kinds';
-import { fileStore, placeFor } from './store';
+import { canUpload, fileStore, placeFor } from './store';
 
 /**
  * Files sent from the browser straight to the file store, so their size is not
@@ -80,3 +81,4 @@ export async function removeUploads(where: Record<string, unknown>): Promise<num
 
 /** Files nobody went on to use, a day later. */
 export const sweepUploads = (now = new Date()) => removeUploads({ usedAt: { $exists: false }, createdAt: { $lt: new Date(now.getTime() - 86_400_000) } });
+export const UNUSED_UPLOADS: Chore = { name: 'unused uploads', run: async () => (canUpload() ? sweepUploads() : 0) };

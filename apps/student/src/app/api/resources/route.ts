@@ -1,5 +1,5 @@
 import { seenFrom } from '@campus/core/membership/access';
-import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
+import { route, ok, created, paginate, pageMeta, type Actor } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import {
   createResourceSchema,
@@ -9,6 +9,8 @@ import {
 } from '@/lib/validation';
 import { award, revoke, grantBadge } from '@/lib/gamification';
 import { notify } from '@campus/core/notifications';
+import { endingOf } from '@campus/core/uploads/kinds';
+import { claimUpload, linkTo, removeUploads } from '@campus/core/uploads/service';
 import Resource from '@campus/core/models/Resource';
 import User from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
@@ -72,8 +74,10 @@ export const POST = route({ body: createResourceSchema, rateLimit: 'upload' }, a
     throw ApiError.forbidden('Accept the sharing policy before uploading — it takes ten seconds.');
   }
 
+  const { upload, ...details } = body;
   const resource = await Resource.create({
-    ...body,
+    ...details,
+    ...(upload ? await uploaded(actor, upload) : {}),
     author: actor.id,
     campus: actor.campus,
     tags: [...new Set(body.tags.map((tag) => tag.toLowerCase()))],
@@ -176,9 +180,16 @@ export const DELETE = route({ rateLimit: 'write' }, async ({ actor, request }) =
   if (!deleted) throw ApiError.notFound('That resource does not exist, or is not yours.');
 
   await revoke(actor.id, 'resource_shared', deleted._id);
+  if (deleted.upload) await removeUploads({ _id: deleted.upload });
 
   return ok({ deleted: true });
 });
+
+/** What we know about a file we hold, rather than what the browser says about it. */
+async function uploaded(actor: Actor, id: string) {
+  const file = await claimUpload(actor, id, 'document');
+  return { upload: file._id, fileUrl: linkTo(file), fileName: file.name, fileType: endingOf(file.name), fileSize: file.bytes };
+}
 
 /** Lean resource with reference fields widened to cover populated documents. */
 type LeanResource = Omit<IResource, 'author' | 'upvotes'> & {

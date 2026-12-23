@@ -5,7 +5,8 @@ import { uploadToCloudinary } from '@campus/core/cloudinary';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
 
 /**
- * File upload to Cloudinary.
+ * Small images: profile pictures and college logos. Study files go straight
+ * from the browser to the file store instead, through /api/uploads.
  *
  * Everything below is enforced server-side. The client picker restricts what a
  * user can conveniently choose; it does not restrict what can be posted to this
@@ -20,34 +21,17 @@ import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
  * feature's assets.
  */
 const FOLDERS = {
-  resources: 'mba_antisocial/resources',
   avatars: 'mba_antisocial/avatars',
   logos: 'mba_antisocial/logos',
 } as const;
 
 type FolderKey = keyof typeof FOLDERS;
 
-/** MIME types accepted, matched against the document and image types in use. */
-const ALLOWED_MIME = new Set([
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-powerpoint',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'text/plain',
-  'text/markdown',
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-]);
-
-/** Avatars are images only; a PDF profile picture is a sign of confusion or abuse. */
-const IMAGE_ONLY: FolderKey[] = ['avatars', 'logos'];
+const ALLOWED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 export const POST = route({ rateLimit: 'upload' }, async ({ request, actor }) => {
   if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_SECRET) {
-    throw new ApiError(503, 'uploads_unavailable', 'File uploads are not set up here. Share a link instead.');
+    throw new ApiError(503, 'uploads_unavailable', 'File uploads are not set up here.');
   }
 
   let formData: FormData;
@@ -62,7 +46,7 @@ export const POST = route({ rateLimit: 'upload' }, async ({ request, actor }) =>
     throw ApiError.badRequest('No file provided.');
   }
 
-  const folderKey = String(formData.get('folder') ?? 'resources') as FolderKey;
+  const folderKey = String(formData.get('folder') ?? '') as FolderKey;
   if (!(folderKey in FOLDERS)) {
     throw ApiError.badRequest('Unknown upload destination.');
   }
@@ -79,7 +63,7 @@ export const POST = route({ rateLimit: 'upload' }, async ({ request, actor }) =>
    */
   if (file.size > MAX_DIRECT_UPLOAD_BYTES) {
     throw ApiError.unprocessable(
-      `Uploads are limited to ${Math.round(MAX_DIRECT_UPLOAD_BYTES / 1_048_576)} MB. For anything larger, share a link to it instead.`
+      `Uploads are limited to ${Math.round(MAX_DIRECT_UPLOAD_BYTES / 1_048_576)} MB.`
     );
   }
   if (file.size === 0) {
@@ -88,16 +72,13 @@ export const POST = route({ rateLimit: 'upload' }, async ({ request, actor }) =>
 
   const mime = file.type || 'application/octet-stream';
   if (!ALLOWED_MIME.has(mime)) {
-    throw ApiError.unprocessable('That file type is not supported.');
-  }
-  if (IMAGE_ONLY.includes(folderKey) && !mime.startsWith('image/')) {
-    throw ApiError.unprocessable('That has to be an image.');
+    throw ApiError.unprocessable('Use a PNG, JPEG or WebP image.');
   }
 
   // Reserved first and handed back on failure, so parallel uploads cannot overshoot.
   const megabytes = file.size / 1_048_576;
   if (!(await takeUsage(actor.campus, 'storageMb', megabytes))) {
-    throw new ApiError(403, 'storage_full', 'Your college has used all its file storage. Share a link instead, or ask an admin.');
+    throw new ApiError(403, 'storage_full', 'Your college has used all its file storage. Ask an admin.');
   }
 
   const arrayBuffer = await file.arrayBuffer();

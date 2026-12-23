@@ -13,6 +13,8 @@ import { generateVAPIDKeys } from 'web-push';
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 /** Stands in for PostHog; `e2e/analytics.spec.ts` listens here. */
 export const ANALYTICS_PORT = PORT + 1;
+/** Cloudinary, pretended. See `packages/core/src/testing/stand-ins.ts`. */
+export const STAND_INS_PORT = PORT + 50;
 
 /** Optional services switched on for the run, with throwaway keys that reach nothing. */
 function optionalServices(): Record<string, string> {
@@ -22,6 +24,10 @@ function optionalServices(): Record<string, string> {
     VAPID_PUBLIC_KEY: vapid.publicKey,
     VAPID_PRIVATE_KEY: vapid.privateKey,
     VAPID_SUBJECT: 'mailto:e2e@example.com',
+    FILE_STORE_STAND_IN: `http://localhost:${STAND_INS_PORT}`,
+    CLOUDINARY_CLOUD_NAME: 'demo',
+    CLOUDINARY_API_KEY: 'test',
+    CLOUDINARY_API_SECRET: 'test',
     POSTHOG_KEY: 'e2e-placeholder',
     POSTHOG_HOST: `http://127.0.0.1:${ANALYTICS_PORT}`,
   };
@@ -45,11 +51,14 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } }, testIgnore: /mobile\.spec/ },
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec/ },
   ],
-  webServer: {
-    command: 'npm start',
-    env: optionalServices(),
-    port: PORT,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    { command: `npx tsx ../../packages/core/src/testing/run-stand-ins.ts ${STAND_INS_PORT}`, port: STAND_INS_PORT, reuseExistingServer: !process.env.CI },
+    {
+      command: 'npm start',
+      env: optionalServices(),
+      port: PORT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });

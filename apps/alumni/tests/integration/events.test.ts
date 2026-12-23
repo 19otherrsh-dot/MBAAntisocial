@@ -102,6 +102,22 @@ it('places are not let go while we cannot find out whether they were paid for', 
   assert.equal((await mine(buyer.actor.id)).status, 'confirmed');
 });
 
+it('places come free a day later if nobody can ever say, and money found after that goes home', async () => {
+  const { run } = await sellingCollege('Ev E2');
+  const event = await publish(run, { capacity: 1 });
+  const [buyer, next] = [await alum('Ev E2', 2015), await alum('Ev E2', 2015)];
+  const { payment } = await lib.booking.book(buyer, event.id, event.party());
+  provider.away = true;
+  assert.equal(await lib.booking.expireHolds(new Date(Date.now() + 26 * HOUR), { campus: 'Ev E2' }), 1);
+  provider.away = false;
+  assert.deepEqual([(await mine(buyer.actor.id)).status, (await eventDoc(event.id)).taken], ['expired', 0]);
+  await pay((await lib.booking.book(next, event.id, event.party())).payment!);
+  const before = provider.sentBack;
+  await pay(payment!);
+  await drain();
+  assert.equal(provider.sentBack - before, 118_000);
+});
+
 it('calling an event off tells everyone and refunds everyone, including someone paying at that moment', async () => {
   const { run } = await sellingCollege('Ev F');
   const event = await publish(run, { refundUntil: null });
@@ -254,8 +270,7 @@ it('reminders go once to each person coming tomorrow', async () => {
   const event = await publish(run, { ticketTypes: FREE, startsAt: new Date(Date.now() + 20 * HOUR), endsAt: new Date(Date.now() + 22 * HOUR), closesAt: new Date(Date.now() + 19 * HOUR), refundUntil: null });
   const buyer = await alum('Ev N', 2015);
   await lib.booking.book(buyer, event.id, event.party());
-  const { runReminders } = await import('@campus/core/jobs/reminders');
-  const { eventTomorrow } = await import('@campus/core/events/reminders');
+  const { runReminders, eventTomorrow } = lib.reminders;
   await runReminders(new Date(), [eventTomorrow]);
   await runReminders(new Date(), [eventTomorrow]);
   assert.equal(await lib.Notice.countDocuments({ user: buyer.actor.id, title: /^Tomorrow/ }), 1);

@@ -3,6 +3,7 @@ import { appUrl } from '../app-url';
 import type { CalendarEvent } from '../calendar';
 import type { IAlumniEvent, IEventBooking } from '../models/AlumniEvent';
 import { notify, type NotifyInput } from '../notifications';
+import { whenThere } from './when';
 import { formatDateTime } from '../utils';
 
 /** What people are told about events they are going to. */
@@ -15,7 +16,7 @@ export const calendarFor = (event: IAlumniEvent, cancelled = false): CalendarEve
 });
 
 type Words = Pick<NotifyInput, 'title' | 'body'> & { calendar?: CalendarEvent };
-const when = (event: IAlumniEvent) => [formatDateTime(event.startsAt), event.venue].filter(Boolean).join(', ');
+const when = (event: IAlumniEvent) => [whenThere(event), event.venue].filter(Boolean).join(', ');
 
 export const NOTICES = {
   confirmed: (event, { people }) => ({

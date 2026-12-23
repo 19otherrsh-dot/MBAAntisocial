@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 23 December 2026 · **Version:** 0.7.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 23 December 2026 · **Version:** 0.8.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -34,9 +34,12 @@ In the alumni app:
 | **Joining** | Follow a personal link from the college, or scan its QR code and ask. An address on the college's list gets in by itself; otherwise batchmates vouch, or staff decide |
 | **News** | Posts to the whole college, a batch or a chapter; likes, replies, reports |
 | **Directory** | Find people by name, batch, city, employer, skill, or what they will help with. Each person decides who sees their email, phone and employer |
+| **Events** | Book for yourself and guests, pay, wait for a place, cancel; a ticket that opens without a signal; photos afterwards |
+| **Membership** | Join for a year or for life; a card with a code that anyone can check |
+| **Chapters** | Join by city, industry or interest. A lead describes the chapter and runs free events for it, and sees nothing else |
 | **Help** | Say what you offer students, when, and how many requests a month; hold sessions; run programmes; post referral openings and choose who to put forward; connect a calendar |
 | **You** | Profile, privacy, the record of what they agreed to, a copy of their data, leaving |
-| **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; chapters; reported posts; activity log |
+| **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; events and the door; memberships; payments, refunds and a check against Razorpay; chapters and their leads; reported posts; activity log |
 
 Roles: `student` (first-year), `mentor` (shown as Senior — can host mocks), `alumni`,
 `moderator`, `placement_office`, `alumni_office` (runs the alumni app; admins can too), `admin`. A role belongs to a membership, so one person
@@ -62,8 +65,9 @@ dark mode, installable as an app (PWA).
 **Built but not yet tried for real:** push on a physical Android phone and iPhone; a live
 PostHog project; live Gemini calls through the new AI limits. Tests cover each with
 stand-ins. Try all three on staging before students do. The same goes for the alumni
-app's bulk email and its bounce reports, which need a Resend account, and for Google and
-Outlook calendars, which have only met a stand-in (§4b).
+app's bulk email and its bounce reports, which need a Resend account, for Google and
+Outlook calendars (§4b), and above all for **Razorpay payments and refunds** (§4c) and direct
+uploads to Cloudinary, which have only met stand-ins.
 
 A college's own web address shows its look before sign-in (tested on a local address);
 not yet tried with a real domain. Logo uploads need Cloudinary keys and have not been
@@ -233,8 +237,31 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
 3. Set `CALENDAR_SYNC=google,microsoft`. Some colleges' IT departments must approve an app
    before their people can use it.
 
-Version 0.7.0 adds collections and indexes, and no data migration: run `npm run db:indexes`.
+Versions 0.7.0 and 0.8.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
+
+### 4c. Payments, for each college
+
+Nothing to set up on the server except `DATA_ENCRYPTION_KEY`, which seals the keys. Each college
+uses its own Razorpay account, and its alumni office connects it:
+
+1. In Razorpay, start in **test mode**: Account and Settings → API Keys → generate a key.
+2. In the alumni app: Office → Payments → **Setup**. Enter the key and secret.
+3. The screen then shows an address and a secret, **once**. In Razorpay → Webhooks, add them, and tick
+   `payment.captured`, `order.paid`, `refund.processed` and `refund.failed`.
+4. Fill in what receipts say: registered name, address, state, GSTIN if there is one, and SAC codes.
+   **Have the college's accountant confirm** the GST rates, SAC codes and a sample invoice.
+5. Publish a small paid event, pay with a test card, refund it, and check that **Last heard from
+   Razorpay** has a time. Then use **Check** under Check and export.
+6. Repeat with live keys, and one real ₹1 payment and refund, before selling anything.
+
+**Do steps 1 to 6 before relying on this.** It was built from Razorpay's published SDK and tested
+against a stand-in; it has never met the real service. Look hardest at three things: that the form
+loads on the payment page (its security policy names `*.razorpay.com`), that late payments are sent
+back, and that the webhook arrives.
+
+Unpaid places are let go, waiting people offered them, and missed payments picked up by
+`/api/cron/jobs`, so the hourly call to the alumni app (step 9 above) matters once tickets cost money.
 
 ## 5. Environment variables
 
@@ -266,7 +293,8 @@ which fails with a readable message.
 | `AI_DAILY_LIMIT_PER_PERSON`, `AI_MONTHLY_LIMIT_PER_CAMPUS` | Optional | Bound the AI bill. Default 60 a day and 10,000 a month |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Recommended | Push notifications. `npx web-push generate-vapid-keys`; never change them later, or every device stops receiving |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | Optional | Product analytics, without names or emails |
-| `CLOUDINARY_*` | Optional | File uploads |
+| `CLOUDINARY_*` | Optional | Logos, study files up to 25 MB, and event photos up to 15 MB. Without them those buttons say so |
+| `PAYMENTS_STAND_IN`, `FILE_STORE_STAND_IN` | Tests only | Accept only an address on the same machine |
 | `PUSHER_*`, `NEXT_PUBLIC_PUSHER_*` | Optional | Realtime messages and notifications |
 
 ## 6. How it is built
@@ -286,6 +314,8 @@ apps/student/        the student app
   src/lib/           its own rules: game, companies, season, scheduling, jobs
   tests/  e2e/       unit + integration (node:test); Playwright
 apps/alumni/         the alumni app
+  public/sw.js       keeps tickets, cards and the door for use without a signal
+  src/lib/door/      the door's list on the phone, the camera, and sending later
   src/lib/imports/   reading, checking, importing and undoing a list
   src/lib/joining/   personal links, requests, vouching, the queue
   src/lib/people/    directory, profile, chapters
@@ -306,6 +336,10 @@ packages/core/src/   shared by both; never imports from an app
   sessions/          booking, cancelling, feedback; what each kind of session allows
   mentoring/         offers, matching, office hours, programmes
   referrals/         openings, requests, CVs
+  events/            booking, places, the waiting list, running events, the door, photos
+  payments/          Razorpay, settling, refunds, GST, invoices, checking the books
+  dues/              membership plans, terms and cards
+  uploads/           files sent straight to the file store
   reputation/        what counts as help, and what it is called
   calendars/         Google and Microsoft, and keeping both sides' calendars right
   routes/            endpoints both apps serve
@@ -338,7 +372,7 @@ scripts/             seed, index sync, rehearsal, platform access, load test
 | `PLANS` and `METRICS` in `packages/core/src/plans/registry.ts` | What is counted and allowed |
 | `memberRoute()` in `apps/alumni/src/lib/member.ts` | Every alumni request: turns away anyone not confirmed |
 | `redact()` and `readableWhere()` in `packages/core/src/alumni/visibility.ts` | Who sees a hidden field, and who can search by it |
-| `AUDIENCES` in `apps/alumni/src/lib/feed/audiences.ts` | Who a post can be for |
+| `AUDIENCES` in `packages/core/src/alumni/audiences.ts` | Who a post can be for |
 | `MAIL_KINDS` in `apps/alumni/src/lib/mail/recipients.ts` | Which kinds of bulk email exist, and who each may reach |
 | `PURPOSES` in `packages/core/src/alumni/purposes.ts` | What people are asked to agree to. Raise the version when the wording changes |
 | `AREAS` in `packages/core/src/account/lifecycle.ts` | What a data export and an account deletion cover |
@@ -349,6 +383,12 @@ scripts/             seed, index sync, rehearsal, platform access, load test
 | `SOURCES` in `packages/core/src/reputation/help.ts` | What earns standing for helping |
 | `CalendarProvider` in `packages/core/src/calendars/provider.ts` | What a calendar must be able to do. Another is one more class |
 | `REMINDER_RULES` in `apps/student/src/lib/jobs/reminders.ts` | What reminders exist |
+| `PaymentProvider` in `packages/core/src/payments/provider.ts` | What a payment company must be able to do. Another is one more class |
+| `settle()` in `packages/core/src/payments/settle.ts` | The only way a payment becomes paid |
+| `DELIVERIES` in `packages/core/src/payments/deliveries.ts` | What is handed over when something is paid for, and taken back. Something new to sell is one more entry |
+| `runBy()` in `packages/core/src/events/people.ts`, and `organiserRoute()` in `apps/alumni/src/lib/organiser.ts` | Who may run which events |
+| `UPLOAD_KINDS` in `packages/core/src/uploads/kinds.ts` | What can be uploaded, how big, and who can open it |
+| `ALUMNI_CHORES` in `packages/core/src/alumni/chores.ts` | What the alumni app does regularly |
 
 **Data model, briefly:** `Institute` (a college: name, domains, look, apps, plan),
 `User` (profile, memberships, preferences, game state, two-step), `Invitation`,
@@ -367,6 +407,10 @@ For the alumni app: `AlumniRecord` (the college's line about someone, account or
 Between the two: `MentorOffer`, `MentorMonth` (requests taken this month),
 `MentoringProgramme`, `ReferralOpening`, `ReferralRequest`, `CvFile` (kept in the database, 2 MB
 each), `CalendarConnection` and `CalendarEntry`. Office-hour chats are `InterviewSlot`s too.
+
+Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with their guests),
+`EventPhoto`, `DuesPlan`, `DuesMember`, `PaymentAccount` (sealed keys), `BillingProfile`, `Payment`,
+`Refund`, `Invoice` (invoices, receipts and credit notes; never edited), `Upload`.
 
 ## 7. Security model
 
@@ -412,6 +456,14 @@ each), `CalendarConnection` and `CalendarEntry`. Office-hour chats are `Intervie
   read when someone is busy, not what they are doing. The way back from Google works only in the
   browser that left, signed in as the same person. Disconnecting deletes the token, and hands
   Google's permission back; Microsoft's is removed by the person in their account.
+- **Payments.** We never see card details. Only `/pay/…` may load Razorpay's form; every other page
+  keeps the strict policy. A webhook must be signed with that college's own secret, and even then we
+  look up what was paid. Refunds need the alumni office's two-step code, a reason, and go in the log.
+- **Razorpay keys** are sealed with `DATA_ENCRYPTION_KEY`. Nobody can read a secret back.
+- **Tickets and cards** are signed codes, not guessable and not stored, so a copy of the database
+  does not contain them. Checking a card shows a name, year, college and whether it is in date.
+- **On the phone.** Tickets, cards and door lists are kept for use without a signal, and removed at
+  sign-out. A door list is removed a day after its event.
 - **Joining.** Only opening a link sent to the address on the college's list proves who
   someone is. Matching details help a person decide and never let anyone in alone. The join
   page gives the same answer whether or not someone is on the list. Someone who got in on
@@ -452,6 +504,13 @@ each), `CalendarConnection` and `CalendarEntry`. Office-hour chats are `Intervie
 | A referral opening should not be there | Alumni office → Overview → **Take down**. It goes in the log |
 | Sessions stopped reaching someone's calendar | Their calendar card says so and offers **Reconnect**. Usual after a password change |
 | An alum's link does not work | Alumni app → Records → find them → copy a fresh link. If someone else has taken their place, the record says so |
+| Someone paid and has no ticket | Office → Payments → **Check and export** → **Check**. It finds the payment and issues the ticket, or refunds it if the places have gone |
+| A refund did not go through | Office → Payments shows why. Usually not enough balance in Razorpay: add money there, then press **Refund** again |
+| Someone asks for their money back | Refund **here**, not in Razorpay's dashboard: one made there does not cancel the ticket or make a credit note |
+| A college is changing its Razorpay account | Finish refunds first: payments taken by the old account can only be refunded there. Best done with no paid event on sale |
+| Someone paid by cheque | Office → Memberships → **Give a membership** |
+| Tickets will not scan at the door | Find them by name on the same page. It works without a signal once the list is on that phone, so open it before leaving |
+| A membership card is being passed around | The member: You → Membership → **Replace card** |
 | A wrong list was imported | Alumni app → Import → open it → **Undo**. People who have joined since keep their accounts |
 | A mailing says it is paused | It gives the reason: today's or this month's limit, or email not set up. It carries on by itself |
 | Someone asks the college to delete their record | Leaving with "ask my college" marks the record; delete it under Records |
@@ -508,7 +567,14 @@ each time; against a long-running local server, restart it between runs or the
 
 ## 10. Known limits and what is not built
 
-- **The alumni app** has no events, memberships, chapter leads or fundraising yet. Its name, "Alumni Network", is a placeholder.
+- **The alumni app** has no fundraising yet. Its name, "Alumni Network", is a placeholder.
+- **Payments have not met the real Razorpay.** See §4c. Settlements and disputes (chargebacks) are
+  handled in Razorpay's own dashboard.
+- **GST.** Rates, SAC codes and the invoice layout need an accountant's yes. There is no e-invoicing
+  (IRN), which large sellers must use.
+- **Memberships do not renew themselves.** People are reminded and pay again.
+- **Event times are in the app's own time zone** (`APP_TIME_ZONE`), including chapters abroad.
+- **Photos** can be saved or screenshotted by anyone who can see them.
 - **Alumni limits on the pilot plan:** 5,000 members, 100,000 records, 20,000 bulk emails a
   month. Raise them per college on `/platform`.
 - **The directory can be copied slowly.** A member can read about 2,900 people in ten
@@ -520,9 +586,8 @@ each time; against a long-running local server, restart it between runs or the
   one total, and their activity counts in both colleges' engagement figures.
 - **The member limit is checked, not reserved.** Two people joining in the same instant can
   both take the last place.
-- **Billing.** Limits are enforced, but there is no way to charge an institute yet. Needs a decision on
-  provider (Razorpay suits Indian institutes; Stripe otherwise) and pricing model
-  (per campus per year is the norm).
+- **Billing.** Limits are enforced, but there is no way to charge an institute yet. That waits for a
+  decision on pricing after the pilot.
 - **Push on iPhone** needs the app added to the Home Screen first; that is Apple's rule.
 - **SAML and SCIM.** SSO is Google and Microsoft (OIDC). A SAML-only institute needs an
   OIDC bridge; accounts are created at first sign-in, not pushed from a directory.
@@ -530,10 +595,8 @@ each time; against a long-running local server, restart it between runs or the
   a standing room link.
 - **Calendars go one way.** We put sessions in, and check for busy times when someone books.
   Deleting or moving an entry in Google or Outlook does not cancel or move the session.
-- **CVs are not scanned for viruses.** Only the type and size are checked.
 - **Openings go up unchecked.** The alumni office can take one down afterwards.
-- **Uploads** are capped at 4 MB (serverless body limit); bigger files are shared as
-  links.
+- **Uploaded files are not scanned for viruses.** Only the type and size are checked.
 - **Rate limits** are per server instance unless the Upstash keys are set.
 - **Auth.js is a beta release** (pinned exactly). Upgrade deliberately, with the E2E
   suite.
@@ -571,6 +634,7 @@ account.
 | Sentry | Error tracking | DSNs, auth token |
 | Google Cloud / Microsoft Entra | SSO and calendars (optional) | OAuth client ids and secrets |
 | Google AI Studio | Gemini (optional) | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| Razorpay | Tickets and memberships | Each college's own account, connected in the alumni app |
 | Cloudinary, Pusher, Upstash, PostHog | Uploads, realtime, shared rate limits, analytics (optional) | Their keys |
 
 Store `AUTH_SECRET`, `DATA_ENCRYPTION_KEY` and `VAPID_PRIVATE_KEY` in a password manager as well as in

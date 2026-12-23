@@ -25,6 +25,8 @@ export interface IResource {
   fileName: string;
   fileType: string;
   fileSize: number;
+  /** The file, when we hold it. Absent for a link to one kept elsewhere. */
+  upload?: Types.ObjectId;
 
   tags: string[];
   upvotes: Types.ObjectId[];
@@ -70,6 +72,7 @@ const ResourceSchema = new Schema<IResource, ResourceModel>(
     fileName: { type: String, required: true, maxlength: 260 },
     fileType: { type: String, required: true, maxlength: 10 },
     fileSize: { type: Number, required: true, min: 0 },
+    upload: { type: Schema.Types.ObjectId, ref: 'Upload' },
 
     tags: [{ type: String, trim: true, lowercase: true, maxlength: 30 }],
     upvotes: [{ type: Schema.Types.ObjectId, ref: 'User' }],

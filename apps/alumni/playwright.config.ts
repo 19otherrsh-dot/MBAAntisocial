@@ -28,7 +28,7 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: [
-    { command: `npx tsx e2e/stand-ins.ts ${STAND_INS}`, port: STAND_INS, reuseExistingServer: false },
+    { command: `npx tsx ../../packages/core/src/testing/run-stand-ins.ts ${STAND_INS}`, port: STAND_INS, reuseExistingServer: false },
     {
       command: `npx next start -p ${PORT}`,
       env: { ALUMNI_APP_URL: baseURL, PAYMENTS_STAND_IN: standIns, FILE_STORE_STAND_IN: standIns, CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: 'test', CLOUDINARY_API_SECRET: 'test' },

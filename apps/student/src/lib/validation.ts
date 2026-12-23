@@ -181,21 +181,25 @@ const fileExtension = z
     `Supported formats: ${ALLOWED_FILE_EXTENSIONS.join(', ')}.`
   );
 
-export const createResourceSchema = z.object({
+export const createResourceSchema = z
+  .object({
   title: requiredText(3, 200, 'Title'),
   description: trimmed(1000).default(''),
   course: requiredText(2, 100, 'Course'),
   professor: trimmed(100).default(''),
   term: requiredText(2, 40, 'Term'),
   kind: z.enum(RESOURCE_KINDS).default('class_notes'),
-  fileUrl: httpsUrl,
-  fileName: requiredText(1, 260, 'File name'),
-  fileType: fileExtension,
+  /** A file sent straight to the file store. Without it, a link to one kept elsewhere, described by the next four. */
+  upload: objectId.optional(),
+  fileUrl: httpsUrl.optional(),
+  fileName: trimmed(260).default(''),
+  fileType: fileExtension.default('link'),
   fileSize: z.coerce
     .number()
     .int()
     .min(0)
-    .max(MAX_FILE_SIZE_BYTES, `Keep files under ${Math.round(MAX_FILE_SIZE_BYTES / 1_048_576)} MB.`),
+    .max(MAX_FILE_SIZE_BYTES, `Keep files under ${Math.round(MAX_FILE_SIZE_BYTES / 1_048_576)} MB.`)
+    .default(0),
   tags: z.array(trimmed(30)).max(8, 'Eight tags is plenty.').default([]),
   /**
    * §6.5 — the uploader affirms this is shareable material and not someone
@@ -204,7 +208,8 @@ export const createResourceSchema = z.object({
   honorCodeAffirmed: z.literal(true, {
     message: 'Confirm the sharing policy before uploading.',
   }),
-});
+})
+  .refine((body) => body.upload || (body.fileUrl && body.fileName), { path: ['fileUrl'], message: 'Add a file or a link.' });
 
 export const resourceActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('upvote'), resourceId: objectId }),
