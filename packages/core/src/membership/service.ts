@@ -1,7 +1,6 @@
 import { Types } from 'mongoose';
 import User, { type Membership } from '../models/User';
 import { ApiError } from '../api/errors';
-import type { UserRole } from '../constants';
 import { homeMembershipOf } from './access';
 
 /**
@@ -38,7 +37,7 @@ export async function changeMembership(userId: string, campus: string, change: M
 /** Adds a college to an existing account. False when they already belong to it. */
 export async function joinCollege(
   userId: string,
-  membership: { campus: string; role: UserRole; batch: string; year: 1 | 2 }
+  membership: Pick<Membership, 'campus' | 'role' | 'batch' | 'year'> & Partial<Pick<Membership, 'alumniConfirmedAt' | 'alumniConfirmedBy'>>
 ): Promise<boolean> {
   await adoptMemberships(userId);
   const result = await User.updateOne(

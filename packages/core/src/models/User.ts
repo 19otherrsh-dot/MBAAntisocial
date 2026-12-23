@@ -62,6 +62,8 @@ export interface IUser {
   batch: string;
   year: 1 | 2;
   role: UserRole;
+  /** Runs the platform itself, across colleges. Granted only from the server; see `platform/operators`. */
+  platformRole?: 'operator';
   /** What access is decided from. See `membership/access`. */
   memberships: Membership[];
 
@@ -208,6 +210,7 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
     batch: { type: String, required: true, trim: true },
     year: { type: Number, enum: [1, 2], required: true },
     role: { type: String, enum: USER_ROLES, default: 'student' },
+    platformRole: { type: String, enum: ['operator'] },
     memberships: [membershipSchema],
 
     bio: { type: String, default: '', maxlength: 500 },

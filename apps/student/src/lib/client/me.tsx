@@ -38,6 +38,7 @@ export interface Me {
   campus: string;
   /** Every college they belong to. More than one shows a switcher. */
   colleges: Array<{ id: string; name: string; role: UserRole; active: boolean }>;
+  isOperator: boolean;
   batch: string;
   year: 1 | 2;
   role: UserRole;

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { loadEnvConfig } from '@next/env';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
+import type { AppId } from './models/Institute';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 /**
@@ -11,7 +12,12 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
  */
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 
+/** Only for apps that do not run at the APP_URL in the shared settings file. */
+const LOCAL_URLS: Partial<Record<AppId, string>> = { alumni: 'http://localhost:3001' };
+
 interface AppConfig {
+  /** Which app this is. Decides who may use it and whose name is on its emails. */
+  app: AppId;
   /** Browser features this app uses, e.g. `camera` for scanning tickets. Everything else is switched off. */
   allowFeatures?: Array<'camera' | 'microphone' | 'geolocation'>;
 }
@@ -51,7 +57,7 @@ function permissionsPolicy(allowed: AppConfig['allowFeatures'] = []): string {
   return [...features, 'interest-cohort=()'].join(', ');
 }
 
-export function defineAppConfig(app: AppConfig = {}) {
+export function defineAppConfig(app: AppConfig) {
   return (phase: string): NextConfig => {
     // Settings live in one file at the top of the repository and serve every
     // app and script. Next only looks in the app's own folder, so load it here.
@@ -60,6 +66,16 @@ export function defineAppConfig(app: AppConfig = {}) {
 
     const isDev = process.env.NODE_ENV !== 'production';
     /*
+     * One settings file serves every app, but each has an address of its own.
+     * ALUMNI_APP_URL and the like name it when they run side by side; a separate
+     * deployment simply sets APP_URL.
+     */
+    const ownUrl = process.env[`${app.app.toUpperCase()}_APP_URL`] ?? (isDev ? LOCAL_URLS[app.app] : undefined);
+    if (ownUrl) {
+      process.env.APP_URL = ownUrl;
+      process.env.AUTH_URL = ownUrl;
+    }
+    /*
      * Only an HTTPS deployment may tell browsers to upgrade requests: on plain
      * HTTP (local, a LAN demo, a container without TLS in front) it would
      * rewrite the app's own asset URLs to an https origin that is not there.
@@ -67,6 +83,7 @@ export function defineAppConfig(app: AppConfig = {}) {
     const servedOverHttps = (process.env.APP_URL ?? '').startsWith('https://');
 
     const config: NextConfig = {
+      env: { CAMPUS_APP: app.app, NEXT_PUBLIC_STAGING: process.env.APP_ENV === 'staging' ? '1' : '' },
       turbopack: { root: REPO_ROOT },
       outputFileTracingRoot: REPO_ROOT,
 
@@ -88,6 +105,8 @@ export function defineAppConfig(app: AppConfig = {}) {
               { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
               { key: 'Permissions-Policy', value: permissionsPolicy(app.allowFeatures) },
               { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+              // Search engines must never list the staging copy.
+              ...(process.env.APP_ENV === 'staging' ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
               // HTTPS only, once deployed. Two years, as preload lists require.
               ...(servedOverHttps
                 ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]

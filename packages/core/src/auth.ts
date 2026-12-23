@@ -6,6 +6,7 @@ import User from './models/User';
 import { authConfig } from './auth.config';
 import { env } from './env';
 import { institutes } from './institutes/directory';
+import { assertRoomForMember } from './plans/usage';
 import { isLockedOut } from './membership/access';
 import { ssoProviders, decideSsoSignIn, providerVerifiedEmail } from './sso';
 import { getBatchOptions } from './constants';
@@ -79,6 +80,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       // First sign-in: provision. Year and batch are confirmed in onboarding.
+      try {
+        await assertRoomForMember(decision.campus);
+      } catch {
+        return '/login?error=sso_college_full';
+      }
       const created = await User.create({
         name: displayName(user.name, email),
         email,

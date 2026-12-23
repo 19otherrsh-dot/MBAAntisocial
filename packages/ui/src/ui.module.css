@@ -633,3 +633,6 @@
 .bannerWarning { background: var(--amber-soft); border-color: color-mix(in srgb, var(--amber) 28%, transparent); color: var(--amber-text); }
 .bannerDanger { background: var(--rose-soft); border-color: color-mix(in srgb, var(--rose) 28%, transparent); color: var(--rose-text); }
 .bannerSuccess { background: var(--teal-soft); border-color: color-mix(in srgb, var(--teal) 28%, transparent); color: var(--teal-text); }
+
+/* The browser's own file button, centred in the field. */
+.control[type='file'] { padding-block: 7px; font-size: var(--t-sm); }

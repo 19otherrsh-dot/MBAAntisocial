@@ -141,3 +141,15 @@
   background: var(--line);
   transition: background var(--dur) var(--ease);
 }
+
+/* The college whose address this is, beside the app's own name. */
+.formHeader { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.collegeName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding-left: var(--s-4);
+  border-left: 1px solid var(--line-strong);
+  color: var(--text-secondary);
+  font-weight: 600;
+}

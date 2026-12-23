@@ -7,6 +7,8 @@ import { leave } from '@/lib/client/leave';
 import { LogOut, UserRound, X } from 'lucide-react';
 import { NAV_GROUPS, TABS, canSee, isActive, sectionForPath } from './navigation';
 import ThemeToggle from './ThemeToggle';
+import College from '@campus/ui/College';
+import type { ShellBrand } from './AppShell';
 import { useMe } from '@/lib/client/me';
 import { MODERATOR_ROLES, STAFF_ROLES } from '@campus/core/constants';
 import { cn } from '@campus/core/utils';
@@ -19,7 +21,7 @@ import styles from './shell.module.css';
  * focus trap, Escape to close, and an inert page behind it without any of it
  * being reimplemented here.
  */
-export default function BottomNav() {
+export default function BottomNav({ brand }: { brand: ShellBrand }) {
   const pathname = usePathname();
   const { me, unreadMessages } = useMe();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -29,6 +31,7 @@ export default function BottomNav() {
     canModerate: me ? MODERATOR_ROLES.includes(me.role) : false,
     isStaff: me ? STAFF_ROLES.includes(me.role) : false,
     isAdmin: me?.role === 'admin',
+    isOperator: me?.isOperator,
   };
   const section = sectionForPath(pathname);
 
@@ -99,6 +102,7 @@ export default function BottomNav() {
         </div>
 
         <div className={styles.sheetBody}>
+          <College brand={brand} colleges={me?.colleges ?? []} />
           {NAV_GROUPS.map((group) => {
             const items = group.items.filter((item) => canSee(item, viewer));
             if (items.length === 0) return null;

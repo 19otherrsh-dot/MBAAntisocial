@@ -1,6 +1,10 @@
 import { redirect } from 'next/navigation';
 import { preload } from 'react-dom';
+import { cookies } from 'next/headers';
+import { ACTIVE_COLLEGE_COOKIE } from '@campus/core/api/handler';
 import { auth } from '@campus/core/auth';
+import { brandForMember } from '@campus/core/branding/resolve';
+import BrandStyle from '@campus/ui/BrandStyle';
 import AppShell from '@/components/layout/AppShell';
 
 /**
@@ -30,5 +34,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await auth();
   if (!session?.user) redirect('/login');
 
-  return <AppShell>{children}</AppShell>;
+  const brand = await brandForMember(session.user.id, (await cookies()).get(ACTIVE_COLLEGE_COOKIE)?.value);
+  return (
+    <>
+      <BrandStyle css={brand?.css} />
+      <AppShell brand={brand}>{children}</AppShell>
+    </>
+  );
 }

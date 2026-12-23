@@ -9,18 +9,20 @@ import { unreadCount } from '@campus/core/notifications';
 import User, { averageRating } from '@campus/core/models/User';
 import Message from '@campus/core/models/Message';
 import { analyticsEnabled, track } from '@campus/core/analytics/track';
-import { instituteNames } from '@campus/core/institutes/directory';
+import { CURRENT_APP, mayUse } from '@campus/core/apps';
+import { defaultInstitute, institutes } from '@campus/core/institutes/directory';
 import { membershipsOf, type WithMemberships } from '@campus/core/membership/access';
 import { changeMembership, type MembershipChange } from '@campus/core/membership/service';
 
 /** Every college the person can switch to, for the menu. */
 async function collegesOf(user: WithMemberships, actor: { membershipId?: string }) {
-  const nameOf = await instituteNames();
+  const known = new Map((await institutes.list()).map((institute) => [institute.key, institute]));
+  const collegeOf = (campus: string) => known.get(campus) ?? defaultInstitute(campus);
   return membershipsOf(user)
-    .filter((membership) => !membership.suspendedAt)
+    .filter((membership) => !membership.suspendedAt && mayUse(CURRENT_APP, collegeOf(membership.campus), membership))
     .map((membership) => ({
       id: String(membership._id),
-      name: nameOf(membership.campus),
+      name: collegeOf(membership.campus).name,
       role: membership.role,
       active: String(membership._id) === actor.membershipId,
     }));
@@ -65,6 +67,7 @@ export const GET = route({}, async ({ actor }) => {
       year: actor.year,
       role: actor.role,
       colleges: await collegesOf(user, actor),
+      isOperator: Boolean(actor.isOperator),
       bio: user.bio ?? '',
       specializations: user.specializations ?? [],
       mentorProfile: user.mentorProfile,

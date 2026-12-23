@@ -11,6 +11,8 @@ export const ACCOUNTS = {
   placements: 'placements@iima.ac.in',
   /** Ticked "alumni" at sign-up; not confirmed until admin.spec does it. */
   kabir: 'kabir@iima.ac.in',
+  /** Also runs the platform; see `globalSetup`. */
+  devansh: 'devansh@iima.ac.in',
   /** IIM Bangalore: the one account on another campus. */
   rohan: 'rohan@iimb.ac.in',
 } as const;
@@ -27,6 +29,7 @@ export const authFile = (name: AccountName) => `${AUTH_DIR}/${name}.json`;
  */
 export default async function globalSetup(config: FullConfig) {
   execSync('npm run seed', { stdio: 'inherit', cwd: '../..' });
+  execSync(`npm run platform:grant -- ${ACCOUNTS.devansh}`, { stdio: 'inherit', cwd: '../..' });
 
   const baseURL = config.projects[0].use.baseURL!;
   mkdirSync(AUTH_DIR, { recursive: true });

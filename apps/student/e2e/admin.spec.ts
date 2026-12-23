@@ -1,6 +1,6 @@
 import { test, expect, request } from '@playwright/test';
 import { authFile } from './global-setup';
-import { as, open, totpNow } from './helpers';
+import { as, open, setUpTwoStep } from './helpers';
 
 test.describe('as an admin', () => {
   test.use(as('admin'));
@@ -14,25 +14,8 @@ test('an admin sets up two-step verification, changes a role, and the change app
 
   await open(page, '/admin');
 
-  // The console is locked until two-step verification is on.
-  await expect(page.getByRole('heading', { name: 'Turn on two-step verification' })).toBeVisible();
-  await page.getByRole('button', { name: 'Set it up' }).click();
-  await page.waitForURL('**/profile#security');
-  await page.getByRole('button', { name: 'Set up two-step verification' }).click();
-  await page.getByRole('button', { name: 'Show my code' }).click();
-  const key = (await page.getByLabel('Setup key').textContent())!.replace(/\s/g, '');
-  await page.getByLabel('Six-digit code').fill(totpNow(key));
-  await page.getByRole('button', { name: 'Turn on' }).click();
-  const items = page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem');
-  await expect(items).toHaveCount(10);
-  const codes = await items.allTextContents();
-  await page.getByRole('button', { name: 'I’ve saved them' }).click();
-
-  // Then each session confirms once. The app code was just used, so a recovery code stands in.
-  await page.goto('/admin');
-  await expect(page.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible();
-  await page.getByLabel('Code from your app, or a recovery code').fill(codes[0]);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  // The console is locked until two-step verification is on, then asks once per session.
+  await setUpTwoStep(page, '/admin');
 
   await page.getByLabel('Search people').fill('Tanvi');
   await page.getByRole('button', { name: 'Role for Tanvi Rao' }).click();

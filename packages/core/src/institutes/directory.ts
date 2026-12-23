@@ -125,7 +125,16 @@ export class MongoInstituteDirectory implements InstituteDirectory {
   }
 }
 
-export const institutes = new MongoInstituteDirectory();
+declare global {
+  var instituteDirectory: MongoInstituteDirectory | undefined;
+}
+
+/**
+ * One per server. Next.js bundles pages and API routes separately, so a plain
+ * module variable would exist twice, and a change saved through one would stay
+ * invisible to the other until its copy expired.
+ */
+export const institutes = (globalThis.instituteDirectory ??= new MongoInstituteDirectory());
 
 /** A college's settings, or the defaults for one that has no record. */
 export async function instituteFor(key: string): Promise<Institute> {

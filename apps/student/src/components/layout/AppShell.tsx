@@ -24,18 +24,21 @@ import styles from './shell.module.css';
 
 const COLLAPSE_KEY = 'sidebar-collapsed';
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+/** The college being looked at, when it has a look of its own. */
+export type ShellBrand = { name: string; logoUrl: string } | null;
+
+export default function AppShell({ children, brand }: { children: React.ReactNode; brand: ShellBrand }) {
   return (
     <MeProvider>
       <GameProvider>
-        <ShellFrame>{children}</ShellFrame>
+        <ShellFrame brand={brand}>{children}</ShellFrame>
         <GameLayer />
       </GameProvider>
     </MeProvider>
   );
 }
 
-function ShellFrame({ children }: { children: React.ReactNode }) {
+function ShellFrame({ children, brand }: { children: React.ReactNode; brand: ShellBrand }) {
   const pathname = usePathname();
   const router = useRouter();
   const { me } = useMe();
@@ -58,7 +61,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={cn(styles.shell, collapsed && styles.shellCollapsed)}>
-      <Sidebar collapsed={collapsed} onToggle={toggle} />
+      <Sidebar brand={brand} collapsed={collapsed} onToggle={toggle} />
 
       <div className={styles.main}>
         <header className={styles.topbar}>
@@ -101,7 +104,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <BottomNav />
+      <BottomNav brand={brand} />
 
       {/* Announces a streak milestone once, without a modal or a guilt trip. */}
       {me && <StreakAnnouncer />}

@@ -1,3 +1,4 @@
+import { giveBackUsage, takeUsage } from '@campus/core/plans/usage';
 import { route, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { uploadToCloudinary } from '@campus/core/cloudinary';
@@ -21,6 +22,7 @@ import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
 const FOLDERS = {
   resources: 'mba_antisocial/resources',
   avatars: 'mba_antisocial/avatars',
+  logos: 'mba_antisocial/logos',
 } as const;
 
 type FolderKey = keyof typeof FOLDERS;
@@ -41,7 +43,7 @@ const ALLOWED_MIME = new Set([
 ]);
 
 /** Avatars are images only; a PDF profile picture is a sign of confusion or abuse. */
-const IMAGE_ONLY: FolderKey[] = ['avatars'];
+const IMAGE_ONLY: FolderKey[] = ['avatars', 'logos'];
 
 export const POST = route({ rateLimit: 'upload' }, async ({ request, actor }) => {
   if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_SECRET) {
@@ -65,6 +67,10 @@ export const POST = route({ rateLimit: 'upload' }, async ({ request, actor }) =>
     throw ApiError.badRequest('Unknown upload destination.');
   }
 
+  if (folderKey === 'logos' && !actor.isAdmin && !actor.isOperator) {
+    throw ApiError.forbidden('Only an admin can upload a college logo.');
+  }
+
   /*
    * Size is checked before the body is read into memory. The upload is
    * base64-encoded for Cloudinary, which costs roughly a third again on top of
@@ -85,13 +91,22 @@ export const POST = route({ rateLimit: 'upload' }, async ({ request, actor }) =>
     throw ApiError.unprocessable('That file type is not supported.');
   }
   if (IMAGE_ONLY.includes(folderKey) && !mime.startsWith('image/')) {
-    throw ApiError.unprocessable('Profile pictures must be an image.');
+    throw ApiError.unprocessable('That has to be an image.');
+  }
+
+  // Reserved first and handed back on failure, so parallel uploads cannot overshoot.
+  const megabytes = file.size / 1_048_576;
+  if (!(await takeUsage(actor.campus, 'storageMb', megabytes))) {
+    throw new ApiError(403, 'storage_full', 'Your college has used all its file storage. Share a link instead, or ask an admin.');
   }
 
   const arrayBuffer = await file.arrayBuffer();
   const base64Str = `data:${mime};base64,${Buffer.from(arrayBuffer).toString('base64')}`;
 
-  const result = await uploadToCloudinary(base64Str, FOLDERS[folderKey]);
+  const result = await uploadToCloudinary(base64Str, FOLDERS[folderKey]).catch(async (error: unknown) => {
+    await giveBackUsage(actor.campus, 'storageMb', megabytes);
+    throw error;
+  });
 
   // Logged with the uploader so an abusive asset can be traced back. The
   // uploader is not in the public response, only the server's own record.

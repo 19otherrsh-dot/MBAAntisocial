@@ -2,6 +2,8 @@
 
 import StepUpGate from '@/components/security/StepUpGate';
 import AiUsage from './AiUsage';
+import College from './College';
+import Invitations from './Invitations';
 import Engagement from './Engagement';
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -23,6 +25,7 @@ const TABS = [
   { value: 'engagement', label: 'Engagement' },
   { value: 'ai', label: 'AI usage' },
   { value: 'comps', label: 'Competitions' },
+  { value: 'college', label: 'College' },
   { value: 'audit', label: 'Audit log' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
@@ -72,10 +75,16 @@ function Admin() {
         options={[...TABS]}
       />
 
-      {tab === 'people' && <People />}
+      {tab === 'people' && (
+        <>
+          <Invitations college={me?.campus ?? 'your college'} />
+          <People />
+        </>
+      )}
       {tab === 'engagement' && <Engagement />}
       {tab === 'ai' && <AiUsage />}
       {tab === 'comps' && <Competitions />}
+      {tab === 'college' && <College />}
       {tab === 'audit' && <AuditTrail />}
     </>
   );
@@ -641,7 +650,21 @@ const ACTION_LABEL: Record<string, string> = {
   'security.two_factor_disabled': 'Turned off two-step verification',
   'security.two_factor_reset': 'Reset someone’s two-step verification',
   'sessions.revoked': 'Signed out everywhere',
+  'member.invited': 'Invited someone',
+  'member.joined': 'Joined by invitation',
+  'invitation.cancelled': 'Cancelled an invitation',
+  'college.created': 'Created the college',
+  'college.updated': 'Changed the college’s settings',
+  'college.branded': 'Changed the college’s look',
+  'college.paused': 'Paused the college',
+  'college.resumed': 'Resumed the college',
+  'platform.granted': 'Gave platform access',
+  'platform.revoked': 'Removed platform access',
 };
+
+/** Who acted: a member in their role, or the platform's own team and commands. */
+const actorLabel = (role: string) =>
+  ROLE_META[role as UserRole]?.label ?? { operator: 'Platform team', server: 'Server' }[role] ?? role;
 
 interface AuditEntry {
   _id: string;
@@ -721,7 +744,7 @@ function AuditTrail() {
                   {entry.targetLabel && <span className="dim"> — {entry.targetLabel}</span>}
                 </div>
                 <div className={styles.boardSub}>
-                  {ROLE_META[entry.actorRole as UserRole]?.label ?? entry.actorRole}
+                  {actorLabel(entry.actorRole)}
                   {describeDetail(entry) && ` · ${describeDetail(entry)}`}
                 </div>
               </div>

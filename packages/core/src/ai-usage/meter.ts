@@ -2,7 +2,9 @@ import { ApiError } from '../api/errors';
 import { env } from '../env';
 import { track } from '../analytics/track';
 import type { AiFeature } from '../models/AiUsage';
-import { campusMonthly, personDaily, type AiCaller, type AiQuota } from './quotas';
+import { instituteFor } from '../institutes/directory';
+import { instituteLimits } from '../plans/usage';
+import { campusMonthly, limitOf, personDaily, type AiCaller, type AiQuota } from './quotas';
 import { MongoQuotaStore, MongoUsageLog, type QuotaStore, type TokenCount, type UsageLog } from './store';
 
 export interface QuotaStatus {
@@ -39,7 +41,7 @@ export class AiMeter {
 
     for (const quota of this.quotas) {
       const { key, resetsAt } = quota.window(caller, now);
-      if (await this.store.take(key, quota.limit, resetsAt)) {
+      if (await this.store.take(key, await limitOf(quota, caller), resetsAt)) {
         taken.push(key);
         continue;
       }
@@ -63,8 +65,8 @@ export class AiMeter {
     return Promise.all(
       this.quotas.map(async (quota) => {
         const { key, resetsAt } = quota.window(caller, now);
-        const used = await this.store.used(key);
-        return { name: quota.name, used, limit: quota.limit, left: Math.max(0, quota.limit - used), resetsAt };
+        const [used, limit] = await Promise.all([this.store.used(key), limitOf(quota, caller)]);
+        return { name: quota.name, used, limit, left: Math.max(0, limit - used), resetsAt };
       })
     );
   }
@@ -80,7 +82,10 @@ export class AiMeter {
 }
 
 export const aiMeter = new AiMeter(
-  [personDaily(env.AI_DAILY_LIMIT_PER_PERSON), campusMonthly(env.AI_MONTHLY_LIMIT_PER_CAMPUS)],
+  [
+    personDaily(env.AI_DAILY_LIMIT_PER_PERSON),
+    campusMonthly(env.AI_MONTHLY_LIMIT_PER_CAMPUS, async (caller) => instituteLimits(await instituteFor(caller.campus)).ai),
+  ],
   new MongoQuotaStore(),
   new MongoUsageLog(),
   (caller, quota) => void track(caller.id, { name: 'ai_limit_reached', props: { limit: quota.name } })

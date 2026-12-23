@@ -61,7 +61,19 @@ test('another campus sees none of this campus’s people, on any endpoint', asyn
     expect(response.status(), path).toBe(200);
     const body = await response.text();
     expect(body.match(OTHER_CAMPUS)?.[0] ?? null, `${path} leaked another campus`).toBeNull();
+    // Which other colleges someone belongs to is theirs to know. Their own export is the exception.
+    if (path !== '/api/me/export') expect(body, `${path} listed someone’s memberships`).not.toContain('"memberships"');
   }
+});
+
+test('only the platform team reaches the platform, and only admins their college’s settings', async () => {
+  for (const name of ['sneha', 'placements', 'admin'] as const) {
+    const context = await as(name);
+    expect((await context.get('/api/platform')).status(), name).toBe(403);
+    expect((await context.patch('/api/platform', { data: { action: 'retry_job', id: 'a'.repeat(24) } })).status(), name).toBe(403);
+  }
+  const student = await as('sneha');
+  for (const path of ['/api/admin/college', '/api/admin/invitations']) expect((await student.get(path)).status(), path).toBe(403);
 });
 
 test('another campus cannot reach this campus’s records by id', async () => {

@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "worker": "tsx src/worker.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --import ./tests/setup-env.ts --test \"tests/**/*.test.ts\"",
     "test:e2e": "playwright test"

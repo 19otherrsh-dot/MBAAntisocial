@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { APPS, CURRENT_APP } from './apps';
 import { env } from './env';
 
 /**
@@ -46,7 +47,7 @@ export function renderEmail(message: OutgoingEmail): { html: string; text: strin
   const html = `<!doctype html>
 <html><body style="margin:0;padding:32px 16px;background:#f6f5f1;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1b19">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e4e1d8;border-radius:14px;padding:28px">
-    <p style="margin:0 0 20px;font-weight:700;font-size:16px">MBA<span style="color:#5b47f5">Antisocial</span></p>
+    <p style="margin:0 0 20px;font-weight:700;font-size:16px">${escapeHtml(APPS[CURRENT_APP].name)}</p>
     <p style="margin:0 0 24px;font-size:15px;line-height:1.55">${escapeHtml(message.intro)}</p>
     ${sectionHtml}<p style="margin:0 0 24px"><a href="${escapeHtml(message.action.url)}" style="display:inline-block;background:#5b47f5;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 20px;border-radius:9px">${escapeHtml(message.action.label)}</a></p>
     <p style="margin:0;font-size:13px;line-height:1.5;color:#6f6c64">${escapeHtml(message.footnote)}</p>
@@ -102,7 +103,7 @@ export function sendVerificationEmail(to: string, name: string, rawToken: string
   const url = `${env.APP_URL}/verify-email?token=${encodeURIComponent(rawToken)}`;
   return sendEmail({
     to,
-    subject: 'Confirm your MBAAntisocial account',
+    subject: `Confirm your ${APPS[CURRENT_APP].name} account`,
     intro: `Hi ${name.split(' ')[0]} — confirm this is your address and your account is ready.`,
     action: { label: 'Confirm email', url },
     footnote: 'This link works for 48 hours. If you did not create an account, ignore this email and nothing happens.',
@@ -113,7 +114,7 @@ export function sendPasswordResetEmail(to: string, name: string, rawToken: strin
   const url = `${env.APP_URL}/reset-password?token=${encodeURIComponent(rawToken)}`;
   return sendEmail({
     to,
-    subject: 'Reset your MBAAntisocial password',
+    subject: `Reset your ${APPS[CURRENT_APP].name} password`,
     intro: `Hi ${name.split(' ')[0]} — someone asked to reset the password on this account. If that was you, choose a new one below.`,
     action: { label: 'Choose a new password', url },
     footnote: 'This link works for one hour and only once. If you did not ask for it, ignore this email — your password has not changed.',

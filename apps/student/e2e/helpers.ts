@@ -40,3 +40,25 @@ export async function expectNoHorizontalScroll(page: Page) {
 export function totpNow(base32: string): string {
   return new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(base32), digits: 6, period: 30, algorithm: 'SHA1' }).generate();
 }
+
+/** From a locked page: turns two-step verification on, comes back, and unlocks it for this session. */
+export async function setUpTwoStep(page: Page, path: string) {
+  await expect(page.getByRole('heading', { name: 'Turn on two-step verification' })).toBeVisible();
+  await page.getByRole('button', { name: 'Set it up' }).click();
+  await page.waitForURL('**/profile#security');
+  await page.getByRole('button', { name: 'Set up two-step verification' }).click();
+  await page.getByRole('button', { name: 'Show my code' }).click();
+  const key = (await page.getByLabel('Setup key').textContent())!.replace(/\s/g, '');
+  await page.getByLabel('Six-digit code').fill(totpNow(key));
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  const items = page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem');
+  await expect(items).toHaveCount(10);
+  const codes = await items.allTextContents();
+  await page.getByRole('button', { name: 'I’ve saved them' }).click();
+
+  // The app code was just used, so a recovery code stands in.
+  await page.goto(path);
+  await expect(page.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible();
+  await page.getByLabel('Code from your app, or a recovery code').fill(codes[0]);
+  await page.getByRole('button', { name: 'Continue' }).click();
+}

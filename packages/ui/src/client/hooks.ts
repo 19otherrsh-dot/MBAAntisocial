@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { api, errorMessage } from './api';
+import { api, ApiClientError, errorMessage } from './api';
 
 interface QueryResult<T> {
   data: T | null;
@@ -90,6 +90,8 @@ interface ActionResult<TArgs extends unknown[], TResult> {
   run: (...args: TArgs) => Promise<TResult | undefined>;
   pending: boolean;
   error: string | null;
+  /** Messages for particular fields, when the server refused the form. */
+  fieldErrors: Record<string, string>;
   reset: () => void;
 }
 
@@ -106,6 +108,7 @@ export function useAction<TArgs extends unknown[], TResult>(
 ): ActionResult<TArgs, TResult> {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -119,10 +122,14 @@ export function useAction<TArgs extends unknown[], TResult>(
     async (...args: TArgs) => {
       setPending(true);
       setError(null);
+      setFieldErrors({});
       try {
         return await action(...args);
       } catch (caught) {
-        if (mounted.current) setError(errorMessage(caught));
+        if (mounted.current) {
+          setError(errorMessage(caught));
+          if (caught instanceof ApiClientError) setFieldErrors(caught.fieldErrors);
+        }
         return undefined;
       } finally {
         if (mounted.current) setPending(false);
@@ -133,7 +140,7 @@ export function useAction<TArgs extends unknown[], TResult>(
 
   const reset = useCallback(() => setError(null), []);
 
-  return { run, pending, error, reset };
+  return { run, pending, error, fieldErrors, reset };
 }
 
 /* ───────────────────────── Clock ───────────────────────── */

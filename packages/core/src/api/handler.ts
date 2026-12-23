@@ -5,8 +5,8 @@ import { auth } from '../auth';
 import connectDB from '../mongodb';
 import { canPostReferrals } from '../alumni';
 import User from '../models/User';
-import type { AppId } from '../models/Institute';
-import { instituteFor } from '../institutes/directory';
+import { CURRENT_APP, mayUse } from '../apps';
+import { defaultInstitute, institutes } from '../institutes/directory';
 import { activeMembership } from '../membership/access';
 import { adoptMemberships } from '../membership/service';
 import { hasStepUp } from '../security/two-factor';
@@ -33,14 +33,14 @@ export interface Actor {
   sid: string;
   /** The membership this request acts as, and the college's display name. */
   membershipId?: string;
+  /** Runs the platform, across colleges. */
+  isOperator?: boolean;
   campusName?: string;
 }
 
 /** Which of their colleges the person is looking at. Only ever selects among their own. */
 export const ACTIVE_COLLEGE_COOKIE = 'active-college';
 
-/** Which app is running, set by its `next.config.ts`. */
-export const CURRENT_APP = (process.env.CAMPUS_APP ?? 'student') as AppId;
 
 export interface RouteContext<TBody, TQuery> {
   request: NextRequest;
@@ -65,12 +65,14 @@ interface RouteOptions<TBody, TQuery> {
   requireStaff?: boolean;
   /** Restrict the route to institute administrators. */
   requireAdmin?: boolean;
+  /** Restrict the route to the people who run the platform. */
+  requireOperator?: boolean;
 }
 
 /*
- * Admin and moderator routes also require two-step verification, recently
- * passed in this session. It is implied by `requireAdmin` and
- * `requireModerator` rather than a separate flag, so a new privileged route
+ * Operator, admin and moderator routes also require two-step verification,
+ * recently passed in this session. It is implied by `requireOperator`,
+ * `requireAdmin` and `requireModerator` rather than a separate flag, so a new privileged route
  * cannot forget it.
  */
 
@@ -130,7 +132,10 @@ export function route<TBody = undefined, TQuery = undefined>(
       if (options.requireAdmin && !actor.isAdmin) {
         throw ApiError.forbidden('Admin access required.');
       }
-      if (options.requireAdmin || options.requireModerator) await assertStepUp(actor);
+      if (options.requireOperator && !actor.isOperator) {
+        throw ApiError.forbidden('This page is for the platform team.');
+      }
+      if (options.requireOperator || options.requireAdmin || options.requireModerator) await assertStepUp(actor);
 
       const params = routeArgs ? await routeArgs.params : {};
 
@@ -150,22 +155,26 @@ export function route<TBody = undefined, TQuery = undefined>(
  * token could grant itself a role. The token now proves only *who* is calling;
  * what they may do is read fresh on every request, by primary key.
  */
-async function resolveActor(
+export async function resolveActor(
   userId: string,
   authAt: number | undefined,
   sid: string | undefined,
   wantedMembership: string | undefined
 ): Promise<Actor> {
   const user = await User.findById(userId)
-    .select('name email campus batch year role memberships suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt createdAt')
+    .select('name email campus batch year role memberships platformRole suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt createdAt')
     .lean();
 
   if (!user) throw ApiError.unauthorized();
 
   if (!user.memberships?.length) await adoptMemberships(userId);
 
-  const membership = activeMembership(user, wantedMembership);
-  if (!membership) {
+  const isOperator = user.platformRole === 'operator';
+  const known = new Map((await institutes.list()).map((institute) => [institute.key, institute]));
+  const collegeOf = (campus: string) => known.get(campus) ?? defaultInstitute(campus);
+
+  const anywhere = activeMembership(user, wantedMembership);
+  if (!anywhere) {
     throw new ApiError(403, 'suspended', 'This account is suspended. Contact your campus moderator.');
   }
 
@@ -179,8 +188,12 @@ async function resolveActor(
     throw ApiError.unauthorized('You were signed out. Sign in again.');
   }
 
-  const institute = await instituteFor(membership.campus);
-  if (institute.status !== 'active' || !institute.apps[CURRENT_APP]) {
+  // An operator must still be able to reach the page that resumes a college.
+  const membership =
+    activeMembership(user, wantedMembership, (entry) => mayUse(CURRENT_APP, collegeOf(entry.campus), entry)) ??
+    (isOperator ? anywhere : null);
+  const institute = collegeOf((membership ?? anywhere).campus);
+  if (!membership) {
     throw new ApiError(403, 'college_unavailable', `${institute.name} is not open here right now. Contact your college's admin.`);
   }
 
@@ -190,6 +203,7 @@ async function resolveActor(
     email: user.email,
     campus: membership.campus,
     campusName: institute.name,
+    isOperator,
     membershipId: membership._id ? String(membership._id) : undefined,
     batch: membership.batch,
     year: membership.year,
@@ -222,7 +236,7 @@ async function assertStepUp(actor: Actor): Promise<void> {
  * Throttling keys on client IP since there is no user yet.
  */
 export function publicRoute<TBody = undefined, TQuery = undefined>(
-  options: Omit<RouteOptions<TBody, TQuery>, 'requireMentor' | 'requireModerator' | 'requireStaff' | 'requireAdmin'>,
+  options: Omit<RouteOptions<TBody, TQuery>, 'requireMentor' | 'requireModerator' | 'requireStaff' | 'requireAdmin' | 'requireOperator'>,
   handler: (ctx: Omit<RouteContext<TBody, TQuery>, 'actor'>) => Promise<NextResponse | Response>
 ) {
   return async (request: NextRequest, routeArgs?: NextRouteArgs): Promise<Response> => {

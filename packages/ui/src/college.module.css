@@ -1,0 +1,23 @@
+.college {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--t-sm);
+  font-weight: 560;
+}
+
+/* Logos arrive in every shape; this keeps them legible on dark surfaces too. */
+.logo {
+  flex-shrink: 0;
+  height: 28px;
+  max-width: 88px;
+  object-fit: contain;
+  padding: 2px;
+  background: #ffffff;
+  border-radius: var(--r-sm);
+}
+
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker { flex: 1; min-width: 0; }

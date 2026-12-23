@@ -1,0 +1,54 @@
+.usage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--s-3) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.usage li { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+
+.usageHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--text-secondary);
+}
+
+.link {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-2);
+}
+.link > :first-child { flex: 1; min-width: 0; }
+
+.group { display: flex; flex-direction: column; gap: var(--s-3); border: 0; margin: 0; padding: 0; min-width: 0; }
+.group legend { padding: 0 0 var(--s-2); font-size: var(--t-sm); font-weight: 620; }
+
+.colourRow { display: flex; align-items: flex-end; gap: var(--s-3); }
+.colourRow > :first-child { flex: 1; min-width: 0; }
+.swatch {
+  width: 44px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+/* Light and dark side by side, whichever the viewer uses. */
+.previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s-3); }
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.previewButton { padding: 6px 12px; border-radius: var(--r-sm); }

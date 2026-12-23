@@ -17,6 +17,7 @@ const PUBLIC_PATHS = [
   '/forgot-password',
   '/reset-password',
   '/verify-email',
+  '/invite',
   '/offline',
 ];
 

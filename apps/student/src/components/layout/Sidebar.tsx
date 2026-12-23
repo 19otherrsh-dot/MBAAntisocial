@@ -6,17 +6,20 @@ import { PanelLeftClose, PanelLeftOpen, Flame, Sparkles } from 'lucide-react';
 import { NAV_GROUPS, canSee, isActive } from './navigation';
 import { Avatar } from '@campus/ui/Display';
 import { LogoMark } from '@/components/brand/Logo';
+import College from '@campus/ui/College';
+import type { ShellBrand } from './AppShell';
 import { useMe } from '@/lib/client/me';
 import { cn, formatCount } from '@campus/core/utils';
 import { MODERATOR_ROLES, ROLE_META, STAFF_ROLES } from '@campus/core/constants';
 import styles from './shell.module.css';
 
 interface SidebarProps {
+  brand: ShellBrand;
   collapsed: boolean;
   onToggle: () => void;
 }
 
-export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
+export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname();
   const { me, unreadMessages } = useMe();
 
@@ -24,6 +27,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
     canModerate: me ? MODERATOR_ROLES.includes(me.role) : false,
     isStaff: me ? STAFF_ROLES.includes(me.role) : false,
     isAdmin: me?.role === 'admin',
+    isOperator: me?.isOperator,
   };
 
   return (
@@ -48,6 +52,8 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
           {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
         </button>
       </div>
+
+      {!collapsed && <College brand={brand} colleges={me?.colleges ?? []} className={styles.college} />}
 
       <nav className={styles.nav} aria-label="Main">
         {NAV_GROUPS.map((group) => {

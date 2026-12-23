@@ -23,6 +23,7 @@ import {
   Handshake,
   LayoutGrid,
   Settings,
+  Globe,
   Map as MapIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -39,6 +40,8 @@ export interface NavItem {
   staffOnly?: boolean;
   /** Only rendered for institute administrators. */
   adminOnly?: boolean;
+  /** Only rendered for the people who run the platform. */
+  operatorOnly?: boolean;
   /** Shows the unread-messages dot. */
   showsUnreadMessages?: boolean;
 }
@@ -112,6 +115,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/campus', label: 'Campus Report', icon: Building2, staffOnly: true, hint: 'Is this batch prepared?' },
       { href: '/moderation', label: 'Moderation', icon: ShieldCheck, moderatorOnly: true, hint: 'The report queue' },
       { href: '/admin', label: 'Admin', icon: Settings, adminOnly: true, hint: 'People, roles, calendar, audit log' },
+      { href: '/platform', label: 'Platform', icon: Globe, operatorOnly: true, hint: 'Colleges, limits, background work' },
     ],
   },
 ];
@@ -154,12 +158,13 @@ export function sectionForPath(pathname: string): SectionKey | null {
 /** Whether a nav item is visible to this viewer. */
 export function canSee(
   item: NavItem,
-  viewer: { canModerate: boolean; isStaff: boolean; isAdmin?: boolean }
+  viewer: { canModerate: boolean; isStaff: boolean; isAdmin?: boolean; isOperator?: boolean }
 ): boolean {
   return (
     (!item.moderatorOnly || viewer.canModerate) &&
     (!item.staffOnly || viewer.isStaff) &&
-    (!item.adminOnly || Boolean(viewer.isAdmin))
+    (!item.adminOnly || Boolean(viewer.isAdmin)) &&
+    (!item.operatorOnly || Boolean(viewer.isOperator))
   );
 }
 

@@ -1,0 +1,27 @@
+import type { UserRole } from './constants';
+import type { AppId } from './models/Institute';
+
+/** Which app is running, set by its `next.config.ts`. */
+export const CURRENT_APP = (process.env.CAMPUS_APP ?? 'student') as AppId;
+
+interface AppInfo {
+  /** Shown in emails and page titles. */
+  name: string;
+  /** Who the app is for. Staff can use both. */
+  roles: readonly UserRole[];
+}
+
+export const APPS: Record<AppId, AppInfo> = {
+  student: { name: 'MBAAntisocial', roles: ['student', 'mentor', 'alumni', 'moderator', 'placement_office', 'admin'] },
+  // A working name. Change it here once the platform has one.
+  alumni: { name: 'Alumni Network', roles: ['alumni', 'moderator', 'placement_office', 'admin'] },
+};
+
+/** Whether a membership opens an app: the college is open, has it switched on, and the role belongs there. Pure. */
+export function mayUse(
+  app: AppId,
+  institute: { status: 'active' | 'paused'; apps: Record<AppId, boolean> },
+  membership: { role: UserRole }
+): boolean {
+  return institute.status === 'active' && institute.apps[app] && APPS[app].roles.includes(membership.role);
+}

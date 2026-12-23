@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { signIn } from 'next-auth/react';
-import Button from '@campus/ui/Button';
+import Button from '../Button';
 import styles from './sso.module.css';
 
 interface ProviderInfo {

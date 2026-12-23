@@ -1,3 +1,4 @@
+import { assertRoomForMember } from '@campus/core/plans/usage';
 import { publicRoute, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { registerSchema } from '@/lib/validation';
@@ -39,6 +40,8 @@ export const POST = publicRoute({ body: registerSchema, rateLimit: 'register' },
   if (existing) {
     throw ApiError.conflict('An account with that email already exists. Try signing in.');
   }
+
+  await assertRoomForMember(body.campus);
 
   const isSenior = body.year === 2;
   const role = body.isAlumni ? 'alumni' : (isSenior ? 'mentor' : 'student');

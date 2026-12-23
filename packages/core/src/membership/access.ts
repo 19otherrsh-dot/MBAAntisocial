@@ -43,8 +43,13 @@ export function membershipAt(user: WithMemberships, campus: string) {
  * suspended. `wanted` comes from a cookie, so it only ever selects among the
  * person's own memberships.
  */
-export function activeMembership(user: WithMemberships, wanted?: string) {
-  const usable = membershipsOf(user).filter((membership) => !membership.suspendedAt);
+export function activeMembership(
+  user: WithMemberships,
+  wanted?: string,
+  /** Rules out colleges that are closed, or not in this app. */
+  open: (membership: Omit<Membership, '_id'>) => boolean = () => true
+) {
+  const usable = membershipsOf(user).filter((membership) => !membership.suspendedAt && open(membership));
   return (
     (wanted ? usable.find((membership) => String(membership._id) === wanted) : undefined) ??
     usable.find((membership) => membership.campus === user.campus) ??

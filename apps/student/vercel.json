@@ -5,6 +5,10 @@
       "schedule": "0 9 * * 1"
     },
     {
+      "path": "/api/cron/jobs",
+      "schedule": "45 3 * * *"
+    },
+    {
       "path": "/api/cron/reminders",
       "schedule": "30 2 * * *"
     }

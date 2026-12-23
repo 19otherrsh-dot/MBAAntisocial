@@ -43,6 +43,8 @@
   min-width: 0;
 }
 
+.college { padding: 0 var(--s-2) var(--s-3); }
+
 .collapseBtn {
   display: flex;
   align-items: center;

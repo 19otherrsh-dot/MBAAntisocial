@@ -1,7 +1,7 @@
-# Runs the reminder job every hour.
+# Sends reminders and works through background jobs every hour.
 #
 # Vercel's free plan only allows once-a-day cron jobs (vercel.json schedules a
-# daily run as a fallback). This workflow calls the same endpoint hourly so
+# daily run as a fallback). This workflow calls the same endpoints hourly so
 # "your session is in an hour" reminders arrive on time. It does nothing until
 # both repository secrets are set: Settings → Secrets and variables → Actions →
 #   APP_URL      e.g. https://your-app.vercel.app
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Call the reminder job
+      - name: Call the scheduled jobs
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -29,6 +29,10 @@ jobs:
             echo "APP_URL or CRON_SECRET not set; skipping."
             exit 0
           fi
-          curl --fail --silent --show-error --max-time 90 \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "$APP_URL/api/cron/reminders"
+          failed=0
+          for job in reminders jobs; do
+            curl --fail --silent --show-error --max-time 90 \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "$APP_URL/api/cron/$job" || failed=1
+          done
+          exit $failed
