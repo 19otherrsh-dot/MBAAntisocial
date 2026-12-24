@@ -17,7 +17,7 @@ export default function Readiness() {
   const { data, error } = useApiQuery<Data>('/api/campus/readiness');
   if (error) return <Banner variant="danger">{error}</Banner>;
   if (!data) return <div className="skeleton" style={{ height: 320 }} />;
-  if (!data.report) return <Banner variant="info" title="Readiness">There are too few students here to show figures without pointing at someone. They appear once five have joined.</Banner>;
+  if (!data.report) return <Banner variant="info" title="Readiness">There are too few students here to show figures without pointing at someone. They appear once ten have joined.</Banner>;
   const { all, byYear, byTrack } = data.report;
   const steps = data.steps.slice(0, -1);
   const ready = data.steps.at(-1)!;
@@ -45,7 +45,7 @@ export default function Readiness() {
       </div>
       <Groups title="By year" steps={data.steps} groups={byYear} />
       <Groups title="By the roles they are going for" steps={data.steps} groups={byTrack} />
-      <p className={styles.reportCaption}>Groups under five are added together. Figures that would point at a few people are given in words, and sometimes a second is held back so that the first cannot be worked out.</p>
+      <p className={styles.reportCaption}>Groups under five are added together. Figures that would point at a few people are given in words. Some are held back: groups under ten, and any figure that would let you work out another.</p>
     </section>
   );
 }

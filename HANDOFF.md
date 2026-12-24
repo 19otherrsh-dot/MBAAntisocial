@@ -479,8 +479,8 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
   the AI has no name or contact details.
 - **Marks after a practice** come without names, all at once, and without saying who finished when.
   A moderator sees who wrote a note that is reported.
-- **Figures about students** never show fewer than five people: small groups are merged, small
-  numbers are said in words, and a second figure is held back when the first could be worked out
+- **Figures about students** never show fewer than five people: small groups are merged, nothing
+  is said about groups under ten, small numbers are given in words, and a second figure is held back when the first could be worked out
   from it. Readiness is worked out once a day, so watching it change tells nobody anything.
 - **CVs.** PDFs only, checked by content. Readable by the student, and by the one alum they sent
   it to while that request is open. Always a download, and never cached.

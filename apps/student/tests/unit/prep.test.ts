@@ -54,7 +54,10 @@ test('every topic can be used, and every case comes with its answers', () => {
 const group = (key: string, people: number, done: number): Counted => ({ key, label: key, people, done: { cv: done } });
 
 test('no figure is about fewer than five people', () => {
-  assert.equal(protect([group('a', 4, 2)]), null);
+  assert.equal(protect([group('a', 9, 5)]), null);
+  // Of exactly five, "all but fewer than five" could only be all five.
+  assert.deepEqual([shown(5, 5), shown(0, 9), shown(5, 10)], ['held', 'held', 50]);
+  assert.deepEqual(protect([group('a', 18, 2), group('b', 5, 5)])?.groups.map(({ shares }) => shares.cv), ['few', 'held']);
   assert.deepEqual([shown(0, 40), shown(4, 40), shown(36, 40), shown(40, 40), shown(20, 40), shown(13, 40)], ['few', 'few', 'most', 'most', 50, 35]);
   // Two small groups join; one small group takes the next smallest with it.
   assert.deepEqual(mergeSmall([group('a', 30, 0), group('b', 3, 0), group('c', 2, 0)]).map(({ people }) => people), [30, 5]);
@@ -72,6 +75,7 @@ test('a figure held back cannot be worked out from the others', () => {
     const result = protect(rows);
     if (!result) continue;
     for (const { people } of [result.all, ...result.groups]) assert.ok(people >= 5);
+    for (const { people, shares } of result.groups) if (people < 10) assert.equal(shares.cv, 'held');
     if (result.groups.length) assert.notEqual(result.groups.filter(({ shares }) => typeof shares.cv !== 'number').length, 1);
   }
 });

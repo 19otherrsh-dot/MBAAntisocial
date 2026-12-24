@@ -9,6 +9,8 @@ import { MIN_REPORTABLE_COHORT } from '@campus/core/constants';
  *    under five, the next smallest joins them.
  * 2. A small number inside a big group. "1 of 40 has no CV" is a person, so
  *    fewer than five, or all but fewer than five, is said in words.
+ *    Under ten people even the words would tell: of exactly five, "all but
+ *    fewer than five" can only be all of them. So nothing is said about them.
  * 3. Taking one figure from another. The groups add up to the whole, so if one
  *    group's figure is held back, a second is too, or it could be worked out.
  */
@@ -18,7 +20,7 @@ export interface Counted {
   people: number;
   done: Record<string, number>;
 }
-/** `few`: under five. `most`: all but under five. `held`: held back to protect another. Otherwise a percentage. */
+/** `few`: under five. `most`: all but under five. `held`: held back, because the group is under ten or to protect another figure. Otherwise a percentage. */
 export type Shown = number | 'few' | 'most' | 'held';
 export interface SafeGroup {
   key: string;
@@ -38,7 +40,11 @@ const together = (groups: readonly Counted[], label: string): Counted => ({
   done: Object.fromEntries(Object.keys(groups[0].done).map((step) => [step, groups.reduce((sum, { done }) => sum + done[step], 0)])),
 });
 
+/** Enough people for "few" and "most" to leave some doubt. */
+const ENOUGH = 2 * MIN;
+
 export function shown(count: number, people: number): Shown {
+  if (people < ENOUGH) return 'held';
   if (count < MIN) return 'few';
   if (people - count < MIN) return 'most';
   return Math.round((count / people) * 20) * 5;
@@ -62,6 +68,7 @@ export function protect(groups: readonly Counted[]): { all: SafeGroup; groups: S
   const merged = mergeSmall(groups);
   if (merged.length === 0) return null;
   const whole = together(merged, 'Everyone');
+  if (whole.people < ENOUGH) return null;
   const safe = ({ key, label, people, done }: Counted): SafeGroup => ({ key, label, people, shares: Object.fromEntries(Object.entries(done).map(([step, count]) => [step, shown(count, people)])) });
   const rows = merged.map(safe);
   for (const step of Object.keys(whole.done)) {
