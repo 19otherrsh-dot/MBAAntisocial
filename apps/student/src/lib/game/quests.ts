@@ -26,6 +26,8 @@ export const QUEST_POOL: readonly QuestDefinition[] = [
   { key: 'intel', title: 'Log an interview question', actions: ['question_contributed'], target: 1, xp: 25, href: '/intel', audience: 'everyone' },
   { key: 'ai_answers', title: 'Answer 3 AI interview questions', actions: ['ai_answer'], target: 3, xp: 15, href: '/ai-interview', audience: 'students' },
   { key: 'ai_debrief', title: 'Finish an AI mock with a scorecard', actions: ['ai_debrief'], target: 1, xp: 20, href: '/ai-interview', audience: 'students' },
+  { key: 'practice', title: 'Practise with classmates', actions: ['practice_done'], target: 1, xp: 25, href: '/practice', audience: 'students' },
+  { key: 'cards', title: 'Clear today’s flashcards', actions: ['cards_reviewed'], target: 1, xp: 15, href: '/cards', audience: 'students' },
   { key: 'react', title: 'React to 3 feed posts', actions: ['reaction_given'], target: 3, xp: 10, href: '/feed', audience: 'everyone' },
   { key: 'reply', title: 'Reply to someone on the feed', actions: ['comment_posted'], target: 1, xp: 10, href: '/feed', audience: 'everyone' },
   { key: 'upvote', title: 'Upvote 2 helpful notes or questions', actions: ['upvote_given'], target: 2, xp: 10, href: '/intel', audience: 'everyone' },

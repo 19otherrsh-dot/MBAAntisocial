@@ -132,6 +132,8 @@ export async function loadGameState(userId: string): Promise<GameState> {
     tasksCompleted: lifetimeCount('task_completed'),
     resourcesShared: lifetimeCount('resource_shared'),
     aiDebriefs: lifetimeCount('ai_debrief'),
+    practices: lifetimeCount('practice_done'),
+    cardDays: lifetimeCount('cards_reviewed'),
     answersUseful: lifetimeCount('answer_marked_useful'),
     hasBio: Boolean(user.bio?.trim()),
     applications,

@@ -25,6 +25,9 @@ const quiet: PlanFacts = {
   closed: new Set(),
   mockBooked: true,
   openMockSlots: 0,
+  practiceJoined: true,
+  practicesOpen: 0,
+  cardsDue: 0,
   aiAvailable: false,
   contacts: [],
 };

@@ -40,6 +40,7 @@ import AiUsage from '@campus/core/models/AiUsage';
 import AiQuotaCounter from '@campus/core/models/AiQuotaCounter';
 import { campusMonthly, monthKey } from '@campus/core/ai-usage/quotas';
 import Message from '@campus/core/models/Message';
+import { clearPrep, seedPrep } from './seed-prep';
 import { demoPassword } from './demo-password';
 import { ALUMNI_EMAILS, clearAlumni, seedAlumni } from './seed-alumni';
 import { zonedParts, zonedTime, dayKey, startOfWeek } from '@campus/core/time';
@@ -150,6 +151,7 @@ async function seed() {
       User.deleteMany({ _id: { $in: existingIds } }),
     ]);
   }
+  await clearPrep(CAMPUS, existingIds);
   await clearAlumni();
   await CaseComp.deleteMany({ source: 'curated' });
   // Offers carry no author by design, so the only handle on seeded ones is the
@@ -1145,6 +1147,9 @@ async function seed() {
     }
   });
   await LedgerEntry.insertMany(leagueRows);
+
+  await seedPrep(CAMPUS, juniors, seniors);
+  console.log('Created two CVs, three group practices, two flashcard decks and six weeks of readiness figures.');
 
   console.log('\n─────────────────────────────────────────');
   console.log('Seed complete.\n');

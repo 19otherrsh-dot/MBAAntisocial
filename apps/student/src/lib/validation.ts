@@ -1,3 +1,4 @@
+import { REPORT_TARGET_TYPES } from '@campus/core/models/Report';
 import { z } from 'zod';
 import {
   SESSION_TYPES,
@@ -367,7 +368,7 @@ export const questionActionSchema = z.discriminatedUnion('action', [
 // ───────────────────────── Moderation ─────────────────────────
 
 export const createReportSchema = z.object({
-  targetType: z.enum(['post', 'comment', 'resource', 'user', 'whisper']),
+  targetType: z.enum(REPORT_TARGET_TYPES),
   target: objectId,
   parent: objectId.optional(),
   reason: z.enum(REPORT_REASONS),

@@ -11,6 +11,7 @@ import User from '../models/User';
 import { notify } from '../notifications';
 import { helpGivenBy } from '../reputation/help';
 import { httpsLink } from '../routes/schemas';
+import { releaseCopy } from './cvs';
 import type { Place } from '../sessions/origins';
 import { DAY_MS, endOfDay } from '../time';
 import { mayBecome, nextFor, REFERRAL_STATUS_META, REFERRAL_STATUSES, type ReferralSide, type ReferralStatus } from './states';
@@ -168,6 +169,7 @@ export async function moveRequest(person: Who, id: string, to: ReferralStatus, n
     { $set: { status: to, ...(to === 'referred' ? { referredAt: new Date() } : {}) }, $push: { history: { status: to, by: person.id, note, at: new Date() } } }
   );
   if (moved.modifiedCount === 0) throw ApiError.conflict('That just changed. Look again.');
+  if (!REFERRAL_STATUS_META[to].cv) await releaseCopy(request.cv);
   // Someone else may have the place if nobody had looked at this one yet.
   if (to === 'withdrawn' && request.status === 'asked') await ReferralOpening.updateOne({ _id: request.opening, asked: { $gt: 0 } }, { $inc: { asked: -1 } });
 

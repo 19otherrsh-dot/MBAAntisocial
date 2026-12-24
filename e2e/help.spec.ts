@@ -188,7 +188,8 @@ test('a referral: posted, asked for with a CV, and followed to an offer', async 
   await guest.getByRole('article', { name: `${title} at ${company}` }).getByRole('button', { name: 'Ask for a referral' }).click();
   const [chooser] = await Promise.all([guest.waitForEvent('filechooser'), guest.getByRole('button', { name: 'Upload a CV' }).click()]);
   await chooser.setFiles({ name: 'my cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 a short career') });
-  await expect(guest.getByLabel('CV to send')).toBeVisible();
+  // The one just uploaded is picked, over any version from the studio.
+  await expect(guest.getByLabel('CV to send').locator('option:checked')).toHaveText('my cv.pdf');
   await guest.getByLabel('Why are you right for this?').fill('I ran the analytics for two live projects and wrote both of the final reports.');
   await guest.getByRole('button', { name: 'Send request' }).click();
   await guest.waitForURL('**/referrals?view=mine');
@@ -212,5 +213,35 @@ test('a referral: posted, asked for with a CV, and followed to an offer', async 
   await guest.getByRole('button', { name: 'Confirm' }).click();
   await expect(guest.getByText('Offer', { exact: true })).toBeVisible();
   // It is over, so the CV is the student's alone again.
+  expect((await host.request.get(cv.url())).status()).toBe(404);
+});
+
+test('a version from the CV studio goes with a request, and is gone when the answer is no', async ({ browser }) => {
+  const { alum, student, studentName, company } = cast();
+  const host = await inAlumniApp(browser, alum);
+  const guest = await inStudentApp(browser, student);
+  const title = `Planner, ${test.info().project.name}`;
+  await visit(host, '/help/referrals');
+  await host.getByRole('button', { name: 'Post an opening' }).click();
+  await host.getByLabel('Job title').fill(title);
+  await host.getByLabel('Company', { exact: true }).fill(company);
+  await host.getByLabel('Who would do well at it?').fill('Someone who likes plans, and likes changing them even more.');
+  await host.getByRole('button', { name: 'Post it' }).click();
+  await expect(host.getByRole('region', { name: `${title} at ${company}` })).toBeVisible();
+
+  await visit(guest, '/referrals');
+  await guest.getByRole('article', { name: `${title} at ${company}` }).getByRole('button', { name: 'Ask for a referral' }).click();
+  await guest.getByLabel('CV to send').selectOption({ label: 'General, from your CV studio' });
+  await guest.getByLabel('Why are you right for this?').fill('I planned production for three plants and changed the plan every single week.');
+  await guest.getByRole('button', { name: 'Send request' }).click();
+  await guest.waitForURL('**/referrals?view=mine');
+
+  await visit(host, '/help/referrals');
+  const request = host.getByRole('region', { name: `${title} at ${company}` }).getByRole('article', { name: studentName });
+  const cv = await host.request.get((await request.getByRole('link', { name: `${studentName} General.pdf` }).getAttribute('href'))!);
+  expect((await cv.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  await request.getByRole('button', { name: 'Not this time' }).click();
+  await host.getByRole('button', { name: 'Confirm' }).click();
+  await expect(request.getByText('Not this time', { exact: true })).toBeVisible();
   expect((await host.request.get(cv.url())).status()).toBe(404);
 });

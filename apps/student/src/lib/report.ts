@@ -1,4 +1,5 @@
 import { membersOf } from '@campus/core/membership/access';
+import { unlessFew } from './readiness/protect';
 import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Resource from '@campus/core/models/Resource';
@@ -36,7 +37,8 @@ export interface Trend {
 export interface FunnelStage {
   stage: ApplicationStage;
   label: string;
-  count: number;
+  /** Null when it is more than none and fewer than the floor: one offer is one person’s news. */
+  count: number | null;
 }
 
 export interface CoverageGap {
@@ -50,10 +52,11 @@ export interface CampusReport {
   generatedAt: string;
   cohort: { firstYears: number; secondYears: number; total: number; active30d: number };
   readiness: {
-    studentsWithSession: number;
-    readinessShare: number;
+    /** Null, with the share, when a handful have: "1 of 5" is somebody. */
+    studentsWithSession: number | null;
+    readinessShare: number | null;
     completedSessions: number;
-    noShows: number;
+    noShows: number | null;
     openSlots: number;
     slotsNextFortnight: number;
   };
@@ -65,7 +68,7 @@ export interface CampusReport {
   };
   library: { resources: number; coursesCovered: number; questions: number; companiesCovered: number };
   funnel: FunnelStage[];
-  byTrack: Array<{ track: RoleTrack; label: string; students: number; offers: number }>;
+  byTrack: Array<{ track: RoleTrack; label: string; students: number; offers: number | null }>;
   weeklySessions: Trend[];
   gaps: CoverageGap[];
   /** True when any breakdown was withheld for being too thin to publish. */
@@ -129,7 +132,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
     InterviewSlot.distinct('bookedBy', { campus, status: 'completed' }),
   ]);
 
-  const studentsWithSession = studentsWithSessionIds.length;
+  const studentsWithSession = unlessFew(studentsWithSessionIds.length);
 
   // ── Funnel ───────────────────────────────────────────────────────────────
   const stageCounts = await Application.aggregate<{ _id: ApplicationStage; count: number }>([
@@ -141,7 +144,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
   const funnel: FunnelStage[] = APPLICATION_STAGES.map((stage) => ({
     stage,
     label: stage.replace(/_/g, ' '),
-    count: stageMap.get(stage) ?? 0,
+    count: unlessFew(stageMap.get(stage) ?? 0),
   }));
 
   // ── By track ─────────────────────────────────────────────────────────────
@@ -169,7 +172,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
       track: row._id,
       label: ROLE_TRACK_META[row._id]?.label ?? row._id,
       students: row.students,
-      offers: row.offers,
+      offers: unlessFew(row.offers),
     }))
   );
 
@@ -201,7 +204,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
 
   // ── Gaps: the part a placement cell can actually act on ──────────────────
   const gaps: CoverageGap[] = [];
-  const readinessShare = share(studentsWithSession, firstYears);
+  const readinessShare = studentsWithSession === null ? null : share(studentsWithSession, firstYears);
 
   if (slotsNextFortnight === 0) {
     gaps.push({
@@ -210,9 +213,9 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
       severity: 'high',
     });
   }
-  if (readinessShare < 40 && firstYears >= MIN_REPORTABLE_COHORT) {
+  if ((readinessShare === null || readinessShare < 40) && firstYears >= MIN_REPORTABLE_COHORT) {
     gaps.push({
-      label: `Only ${readinessShare}% of first-years have sat a mock`,
+      label: readinessShare === null ? `Fewer than ${MIN_REPORTABLE_COHORT} students have sat a mock` : `Only ${readinessShare}% of first-years have sat a mock`,
       detail: 'The strongest single predictor of interview performance is having done one before.',
       severity: 'high',
     });
@@ -247,7 +250,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
       studentsWithSession,
       readinessShare,
       completedSessions,
-      noShows,
+      noShows: unlessFew(noShows),
       openSlots,
       slotsNextFortnight,
     },
@@ -262,10 +265,12 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
     byTrack: keptTracks,
     weeklySessions,
     gaps,
-    suppressedAny: tracksSuppressed,
+    suppressedAny: tracksSuppressed || funnel.some(({ count }) => count === null) || keptTracks.some(({ offers }) => offers === null),
     minCohort: MIN_REPORTABLE_COHORT,
   };
 }
+
+const orFew = (value: number | null): string => (value === null ? `Under ${MIN_REPORTABLE_COHORT}` : String(value));
 
 /** Flattens the report into CSV — placement cells live in spreadsheets. */
 export function reportToCsv(report: CampusReport): string {
@@ -275,10 +280,10 @@ export function reportToCsv(report: CampusReport): string {
     ['Cohort', 'Second years', String(report.cohort.secondYears)],
     ['Cohort', 'Total registered', String(report.cohort.total)],
     ['Cohort', 'Active last 30 days', String(report.cohort.active30d)],
-    ['Readiness', 'First-years with a completed mock', String(report.readiness.studentsWithSession)],
-    ['Readiness', 'Readiness share (%)', String(report.readiness.readinessShare)],
+    ['Readiness', 'First-years with a completed mock', orFew(report.readiness.studentsWithSession)],
+    ['Readiness', 'Readiness share (%)', orFew(report.readiness.readinessShare)],
     ['Readiness', 'Sessions completed', String(report.readiness.completedSessions)],
-    ['Readiness', 'No-shows', String(report.readiness.noShows)],
+    ['Readiness', 'No-shows', orFew(report.readiness.noShows)],
     ['Readiness', 'Slots open now', String(report.readiness.openSlots)],
     ['Readiness', 'Slots in next fortnight', String(report.readiness.slotsNextFortnight)],
     ['Supply', 'Seniors accepting bookings', String(report.supply.hostingMentors)],
@@ -290,7 +295,7 @@ export function reportToCsv(report: CampusReport): string {
     ['Library', 'Interview questions logged', String(report.library.questions)],
     ['Library', 'Companies covered', String(report.library.companiesCovered)],
     ...report.funnel.map(
-      (stage) => ['Pipeline', `Applications — ${stage.label}`, String(stage.count)] as [string, string, string]
+      (stage) => ['Pipeline', `Applications — ${stage.label}`, orFew(stage.count)] as [string, string, string]
     ),
     ...report.byTrack.map(
       (row) => ['By track', `${row.label} — students`, String(row.students)] as [string, string, string]

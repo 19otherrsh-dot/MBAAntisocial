@@ -1,6 +1,6 @@
 {
   "name": "@campus/student",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -19,11 +19,13 @@
     "@sentry/nextjs": "11.11.0",
     "ai": "^7.0.66",
     "cloudinary": "^2.10.0",
+    "fontkit": "^3.1.1",
     "lucide-react": "^1.31.0",
     "mongoose": "^9.13.6",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
     "pdf-parse": "^2.4.5",
+    "pdfkit": "^0.21.0",
     "pusher-js": "^8.6.0",
     "qrcode": "1.5.4",
     "react": "19.2.8",

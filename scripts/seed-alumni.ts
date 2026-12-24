@@ -92,7 +92,7 @@ export async function clearAlumni(): Promise<void> {
 export const ALUMNI_EMAILS = [...MEMBERS.map((person) => person.email), ...NOT_JOINED.map(([, email]) => email).filter(Boolean), 'vivek@example.com', 'alumni@iima.ac.in', 'alumni@iimb.ac.in', 'leela@example.com'];
 
 export async function seedAlumni(password: string): Promise<void> {
-  await Institute.updateMany({ key: { $in: [HERE, THERE] } }, { $set: { 'apps.alumni': true }, $unset: { pilot: 1 } });
+  await Institute.updateMany({ key: { $in: [HERE, THERE] } }, { $set: { 'apps.alumni': true }, $unset: { pilot: 1, cvFormat: 1 } });
   institutes.forget();
   const office = await staff('Alumni Office', 'alumni@iima.ac.in', HERE, password);
   await staff('Alumni Office', 'alumni@iimb.ac.in', THERE, password);

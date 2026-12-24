@@ -31,6 +31,7 @@ const STUDENT_PATH: PathStepDefinition[] = [
   { key: 's_streak3', title: 'Show up three days running', hint: 'Open the app and do one thing a day.', href: '/home', xp: 20, done: (c) => c.longestStreak >= 3, milestone: true },
   { key: 's_mock', title: 'Do a mock with a senior', hint: 'Book a slot and turn up. Nothing beats a real panel.', href: '/sessions', xp: 40, done: (c) => c.sessionsAttended >= 1 },
   { key: 's_closer', title: 'Clear five tasks', hint: 'Deadlines are easier ticked off than remembered.', href: '/tasks', xp: 25, done: (c) => c.tasksCompleted >= 5 },
+  { key: 's_practice', title: 'Practise with classmates', hint: 'A group discussion or a case, marked by the people in it.', href: '/practice', xp: 30, done: (c) => c.practices >= 1 },
   { key: 's_intel', title: 'Log what a panel asked', hint: 'The most useful thing you can leave behind.', href: '/intel', xp: 40, done: (c) => c.questionsLogged >= 1, milestone: true },
   { key: 's_share', title: 'Share your notes', hint: 'One upload helps a whole section.', href: '/resources', xp: 30, done: (c) => c.resourcesShared >= 1 },
   { key: 's_streak7', title: 'Hold a 7-day streak', hint: 'A week of small things adds up.', href: '/home', xp: 40, done: (c) => c.longestStreak >= 7 },

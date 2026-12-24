@@ -20,6 +20,9 @@ import CaseComp from '../models/CaseComp';
 import AiUsage from '../models/AiUsage';
 import PushSubscription from '../models/PushSubscription';
 import { ALUMNI_DATA } from '../alumni/personal-data';
+import { CV_DATA } from '../cv/personal-data';
+import { PRACTICE_DATA } from '../practice/personal-data';
+import { CARD_DATA } from '../cards/personal-data';
 import { CALENDAR_DATA } from '../calendars/personal-data';
 import { MENTORING_DATA } from '../mentoring/personal-data';
 import { REFERRAL_DATA } from '../referrals/personal-data';
@@ -35,7 +38,7 @@ import type { EraseOptions, PersonalData } from './personal-data';
  */
 
 /** Areas that look after their own part. Add a new one here. Bookings go before payments, which their refunds come from, and files last. */
-const AREAS: readonly PersonalData[] = [ALUMNI_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, UPLOAD_DATA];
+const AREAS: readonly PersonalData[] = [ALUMNI_DATA, CV_DATA, PRACTICE_DATA, CARD_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, UPLOAD_DATA];
 
 /** Everything stored about one person, as plain JSON. Secrets are excluded. */
 export async function exportAccount(userId: string) {

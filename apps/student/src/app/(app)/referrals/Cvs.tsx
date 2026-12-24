@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import Link from 'next/link';
 import { Download, FileText, Trash2, Upload } from 'lucide-react';
 import { formatDate, formatFileSize } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
@@ -60,8 +61,8 @@ export default function Cvs() {
   return (
     <section className={styles.settingsGroup} aria-labelledby="cvs">
       <div>
-        <h3 id="cvs" className={styles.settingsTitle}>Your CVs</h3>
-        <p className={styles.settingsHint}>PDF, up to 2 MB, three at most. Only the alum you send one to can open it, and only until that request is over.</p>
+        <h3 id="cvs" className={styles.settingsTitle}>CVs you uploaded</h3>
+        <p className={styles.settingsHint}>PDF, up to 2 MB, three at most. Only the alum you send one to can open it, and only until that request is over. You can also send a version from your <Link href="/cv" style={{ textDecoration: 'underline' }}>CV studio</Link>.</p>
       </div>
       {data.cvs.length === 0 && <EmptyState art={<FileText size={32} strokeWidth={1.4} />} title="No CVs yet" />}
       {data.cvs.map((cv) => (

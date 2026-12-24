@@ -1,6 +1,9 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 import { REPORT_REASONS, type ReportReason } from '../constants';
 
+export const REPORT_TARGET_TYPES = ['post', 'comment', 'resource', 'user', 'whisper', 'practice', 'practice_note', 'deck'] as const;
+export type ReportTarget = (typeof REPORT_TARGET_TYPES)[number];
+
 /**
  * A user-filed report against content.
  *
@@ -13,7 +16,7 @@ export interface IReport {
   reporter: Types.ObjectId;
   campus: string;
 
-  targetType: 'post' | 'comment' | 'resource' | 'user' | 'whisper';
+  targetType: ReportTarget;
   target: Types.ObjectId;
   /** Set when the target is a comment nested inside a post. */
   parent?: Types.ObjectId;
@@ -37,7 +40,7 @@ const ReportSchema = new Schema<IReport, ReportModel>(
     reporter: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     campus: { type: String, required: true },
 
-    targetType: { type: String, enum: ['post', 'comment', 'resource', 'user', 'whisper'], required: true },
+    targetType: { type: String, enum: REPORT_TARGET_TYPES, required: true },
     target: { type: Schema.Types.ObjectId, required: true },
     parent: { type: Schema.Types.ObjectId },
 

@@ -19,18 +19,30 @@ export const isPdf = (data: Buffer): boolean => data.subarray(0, 5).toString('la
 const summary = (file: Pick<ICvFile, '_id' | 'name' | 'size' | 'createdAt'>) => ({ _id: String(file._id), name: file.name, size: file.size, createdAt: file.createdAt });
 export type CvSummary = ReturnType<typeof summary>;
 
+/** The ones they uploaded. Copies printed for a request belong to that request. */
+const UPLOADED = { version: { $exists: false } };
+
 export async function myCvs(userId: string): Promise<CvSummary[]> {
-  return (await CvFile.find({ user: userId }).sort({ createdAt: -1 }).lean()).map(summary);
+  return (await CvFile.find({ user: userId, ...UPLOADED }).sort({ createdAt: -1 }).lean()).map(summary);
 }
 
 export async function addCv(owner: { id: string; campus: string }, file: { name: string; data: Buffer }): Promise<CvSummary> {
   if (file.data.length > MAX_CV_BYTES) throw ApiError.unprocessable('That file is over 2 MB. Save it smaller and try again.');
   if (!isPdf(file.data)) throw ApiError.unprocessable('That is not a PDF. Save your CV as a PDF and try again.');
-  if ((await CvFile.countDocuments({ user: owner.id })) >= MAX_CVS) throw ApiError.conflict(`You can keep ${MAX_CVS} CVs. Delete one first.`);
+  if ((await CvFile.countDocuments({ user: owner.id, ...UPLOADED })) >= MAX_CVS) throw ApiError.conflict(`You can keep ${MAX_CVS} CVs. Delete one first.`);
+  return keep(owner, { name: tidyName(file.name), data: file.data });
+}
+
+/** Keeps a copy of a printed version, to go with one request. Returns its id. */
+export async function storeVersion(owner: { id: string; campus: string }, file: { name: string; data: Buffer; version: string }): Promise<string> {
+  return (await keep(owner, file))._id;
+}
+
+async function keep(owner: { id: string; campus: string }, file: { name: string; data: Buffer; version?: string }): Promise<CvSummary> {
   const size = megabytes(file.data.length);
   if (!(await takeUsage(owner.campus, 'storageMb', size))) throw new ApiError(403, 'storage_full', 'Your college has used up its storage. Ask its admin to contact us.');
   try {
-    return summary(await CvFile.create({ user: owner.id, campus: owner.campus, name: tidyName(file.name), size: file.data.length, data: file.data }));
+    return summary(await CvFile.create({ user: owner.id, campus: owner.campus, name: file.name, size: file.data.length, data: file.data, ...(file.version ? { version: file.version } : {}) }));
   } catch (error) {
     await giveBackUsage(owner.campus, 'storageMb', size);
     throw error;
@@ -43,6 +55,13 @@ export async function removeCv(userId: string, id: string): Promise<void> {
   if (!file) throw ApiError.notFound('That CV does not exist.');
   await ReferralRequest.updateMany({ cv: file._id }, { $unset: { cv: 1 } });
   await giveBackUsage(file.campus, 'storageMb', megabytes(file.size));
+}
+
+/** A request is over: the copy printed for it has done its job. An uploaded CV is the student's to keep. */
+export async function releaseCopy(id: unknown): Promise<void> {
+  if (!id) return;
+  const copy = await CvFile.findOne({ _id: String(id), version: { $exists: true } }).select('user').lean();
+  if (copy) await removeCv(String(copy.user), String(copy._id));
 }
 
 const READABLE = REFERRAL_STATUSES.filter((status) => REFERRAL_STATUS_META[status].cv);

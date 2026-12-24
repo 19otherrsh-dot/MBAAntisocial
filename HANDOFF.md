@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 23 December 2026 · **Version:** 0.9.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 24 December 2026 · **Version:** 0.10.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -22,9 +22,9 @@ their own campus. The main areas:
 | --- | --- |
 | **Placements** | Season mode: countdown, company visits, and a short plan for today; a page per company with everything the campus knows about it; track applications and interview rounds (Pipeline); share and read interview questions by company (Interview Intel); compare anonymous offers (Offer Intel); keep a contact book (Black Book); browse opportunities |
 | **Alumni help** | Find a mentor by role, company and city; book a 15-minute chat or ask for a programme with goals and check-ins; ask for a referral with a CV and follow it to the result. Needs the college's alumni app switched on |
-| **Prep** | Book mock interviews with seniors, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; case competitions |
+| **Prep** | Write a CV once and make a version for each kind of job, checked, compared with a job description, and printed in the college's format; practise group discussions and cases with classmates, against a clock, and mark each other; revise flashcards that come back just before they are forgotten; book mock interviews with seniors, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; case competitions |
 | **Campus** | Feed and Q&A, direct messages (opened by a completed session), study rooms, a resource library, anonymous whispers, a syndicate for splitting costs, standings |
-| **Institute** | Campus report for the placement office; moderation queue; the admin console |
+| **Institute** | Campus report for the placement office, with how ready the batch is as group figures only; the college's CV format; moderation queue; the admin console |
 | **Game layer** | XP, levels, a daily goal, three daily quests and a chest, streaks with shields, achievements, a season path, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
 
 In the alumni app:
@@ -54,8 +54,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 151 student, 102 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 31 student, 74 alumni, 6 with both apps running, passing |
+| Unit and integration tests | 178 student, 102 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 37 student, 74 alumni, 8 with both apps running, passing |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -239,7 +239,7 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
 3. Set `CALENDAR_SYNC=google,microsoft`. Some colleges' IT departments must approve an app
    before their people can use it.
 
-Versions 0.7.0 to 0.9.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
+Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -343,6 +343,9 @@ packages/core/src/   shared by both; never imports from an app
   payments/          Razorpay, settling, refunds, GST, invoices, checking the books
   dues/              membership plans, terms and cards
   uploads/           files sent straight to the file store
+  cv/                the CV studio: what a CV holds, versions, the college's format, checks, job matching
+  practice/          group discussions and cases: kinds, topics, the clock, marks
+  cards/             flashcards, and when each comes back
   reporting/         the alumni office's figures, and how a trial is going
   reputation/        what counts as help, and what it is called
   calendars/         Google and Microsoft, and keeping both sides' calendars right
@@ -392,6 +395,12 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 | `DELIVERIES` in `packages/core/src/payments/deliveries.ts` | What is handed over when something is paid for, and taken back. Something new to sell is one more entry |
 | `runBy()` in `packages/core/src/events/people.ts`, and `organiserRoute()` in `apps/alumni/src/lib/organiser.ts` | Who may run which events |
 | `UPLOAD_KINDS` in `packages/core/src/uploads/kinds.ts` | What can be uploaded, how big, and who can open it |
+| `SECTION_META` in `packages/core/src/cv/content.ts` | What a CV can hold. `CV_CHECKS` beside it is what the checker says |
+| `KIND_META` in `packages/core/src/practice/kinds.ts` | Each kind of group practice: its clock, its marks, how many people. Topics are in `topics.ts` |
+| `review()` in `packages/core/src/cards/schedule.ts` | When a flashcard comes back |
+| `READINESS_STEPS` in `apps/student/src/lib/readiness/steps.ts` | What being ready means, for the student's own list and for staff figures alike |
+| `protect()` in `apps/student/src/lib/readiness/protect.ts` | What keeps group figures from pointing at a person. **Every new breakdown for staff goes through it** |
+| `REPORT_TARGETS` in `apps/student/src/lib/moderation/targets.ts` | What can be reported, how a moderator sees it, and how it is taken down |
 | `officeReport()` in `packages/core/src/reporting/report.ts` | Every figure in Insights and its download. Each subject is its own file beside it |
 | `STEPS` in `apps/alumni/src/components/office/FirstSteps.tsx` | What a new alumni office is told to do first |
 | `ALUMNI_CHORES` in `packages/core/src/alumni/chores.ts` | What the alumni app does regularly |
@@ -403,7 +412,9 @@ rounds), `InterviewQuestion`, `Offer`, `Post`, `Message`, `StudyRoom` and
 `RoomMessage`, `Resource`, `Task`, `CaseComp`, `Job`, `Bounty`, `Whisper`, `Contact`,
 `Report`, `Notification`, `LedgerEntry` (every point earned — also the activity
 history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
-`AiQuotaCounter`, `PushSubscription`, `AuditLog`, `ReminderLog`, `StepUp`.
+`AiQuotaCounter`, `PushSubscription`, `AuditLog`, `ReminderLog`, `StepUp`, `Cv` (one per person per
+college, with its versions), `PracticeGroup`, `PracticeRating`, `Deck`, `Card`, `DeckStudy`,
+`CardMemory` (how well one person knows one card), `ReadinessSnapshot` (one a day, already safe to show).
 
 For the alumni app: `AlumniRecord` (the college's line about someone, account or not),
 `AlumniProfile` (what a member says about themselves, and their privacy), `AlumniImport`,
@@ -463,6 +474,14 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
   still sees whatever the college itself uploaded.
 - **What students see of alumni** is the offer the alum wrote for them, with name, photo,
   programme and batch. Never an email, phone or anything from the alumni profile.
+- **The CV studio** is read by its owner alone. Sending a version prints a copy for that one
+  request, which the alum can open while it is open, and which is deleted when it ends. What goes to
+  the AI has no name or contact details.
+- **Marks after a practice** come without names, all at once, and without saying who finished when.
+  A moderator sees who wrote a note that is reported.
+- **Figures about students** never show fewer than five people: small groups are merged, small
+  numbers are said in words, and a second figure is held back when the first could be worked out
+  from it. Readiness is worked out once a day, so watching it change tells nobody anything.
 - **CVs.** PDFs only, checked by content. Readable by the student, and by the one alum they sent
   it to while that request is open. Always a download, and never cached.
 - **Calendars.** Tokens are encrypted with `DATA_ENCRYPTION_KEY` and never sent to a browser. We
@@ -555,6 +574,9 @@ Ask Vercel first: load tests without notice can break their terms. Never aim it 
 | Placement season begins | Placement office: **Season** → **Season dates**, then **Add a visit** for each company |
 | An alum cannot post a referral | `/admin` → People → **Unconfirmed alumni** → **Confirm** |
 | A mentor is getting too many requests | They lower the monthly limit, or switch it off, under Help → **Your offer** |
+| The college wants CVs its own way | Placement office: **CV Studio** → **College format**. Sections, their names, length and rules |
+| Someone wrote something cruel after a practice | They press the flag beside the note. It arrives in **Moderation** with who wrote it |
+| A practice is on at the wrong time | Whoever set it up: open it → **Change**. Everyone who joined is told |
 | A referral opening should not be there | Alumni office → Overview → **Take down**. It goes in the log |
 | Sessions stopped reaching someone's calendar | Their calendar card says so and offers **Reconnect**. Usual after a password change |
 | An alum's link does not work | Alumni app → Records → find them → copy a fresh link. If someone else has taken their place, the record says so |
@@ -638,6 +660,9 @@ each time; against a long-running local server, restart it between runs or the
 - **The directory can be copied slowly.** A member can read about 2,900 people in ten
   minutes, minus what those people hide. That is slowed down, not prevented.
 - **Alumni privacy and terms pages** are drafts and need a lawyer.
+- **CVs print Latin letters and ₹,** not Devanagari or other scripts. The checker says so.
+- **The job comparison** looks for words, not ability. It says what an advert leans on and the CV lacks.
+- **Group practice** has no video of its own: people meet in a room, or paste a meeting link.
 - **Nobody's age is asked.** Some undergraduates are under 18, and the law treats them differently.
   Ask the lawyer before a general college's students join.
 - **Sign-ins and page views are not logged,** only what staff do. The lawyer may say they must be.

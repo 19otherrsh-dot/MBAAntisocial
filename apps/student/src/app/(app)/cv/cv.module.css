@@ -1,0 +1,29 @@
+.section { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.sectionHead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.title { font-size: var(--t-base); font-weight: 620; }
+.note { font-size: var(--t-sm); color: var(--text-secondary); }
+.entries { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.entry { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.entry:first-child { border-top: 0; padding-top: 0; }
+.entryMain { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.entryTitle { font-size: var(--t-sm); font-weight: 580; }
+.points { margin: var(--s-1) 0 0; padding-left: 1.1em; list-style: disc; font-size: var(--t-sm); color: var(--text-secondary); }
+.tools { display: flex; flex-shrink: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s-3); }
+.pointRow { display: flex; gap: var(--s-2); align-items: flex-start; }
+.pointRow > :first-child { flex: 1; min-width: 0; }
+
+/* One version: what is on it, beside what a reader would say. */
+.columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+.pick { display: flex; gap: var(--s-2); align-items: flex-start; padding: var(--s-1) 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.pick input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: var(--accent); }
+.pickPoint { padding-left: var(--s-5); color: var(--text-secondary); }
+.off { color: var(--text-muted); text-decoration: line-through; }
+.notes { display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.notes li { display: flex; gap: var(--s-2); align-items: flex-start; }
+.notes svg { flex-shrink: 0; margin-top: 2px; }
+.about { display: block; color: var(--text-muted); font-size: var(--t-xs); overflow-wrap: anywhere; }
+.terms { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+@media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+.columns fieldset, .plain { margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (max-width: 560px) { .entry { flex-wrap: wrap; } .entryMain { flex-basis: 100%; } .tools { margin-left: auto; } }

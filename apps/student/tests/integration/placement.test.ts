@@ -216,6 +216,7 @@ it('AI usage: the admin report adds up one campus and names nobody', async () =>
     { feature: 'interview', calls: 2, people: 1 },
     { feature: 'debrief', calls: 0, people: 0 },
     { feature: 'roast', calls: 1, people: 1 },
+    { feature: 'cv_advice', calls: 0, people: 0 },
   ]);
   assert.equal(report.months.at(-1)?.calls, 3);
   assert.ok(!JSON.stringify(report).includes(a.id));

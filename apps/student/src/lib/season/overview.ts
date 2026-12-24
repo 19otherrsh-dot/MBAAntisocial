@@ -8,6 +8,9 @@ import CompanyVisit from '@campus/core/models/CompanyVisit';
 import Contact from '@campus/core/models/Contact';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import PlacementSeason from '@campus/core/models/PlacementSeason';
+import { waiting } from '@campus/core/cards/service';
+import { comingPractices } from '@campus/core/practice/service';
+import { ownReadiness } from '@/lib/readiness/report';
 import { audienceFor, seasonPhase, VISIT_WINDOW_MS } from './phase';
 import { buildPlan, type PlanFacts } from './plan';
 import { serialiseVisit } from './visits';
@@ -35,7 +38,7 @@ export async function seasonOverview(actor: Actor, now: Date = new Date()) {
   const phase = seasonPhase(season, now);
   const windowEnd = new Date(startOfDay(now).getTime() + VISIT_WINDOW_MS);
 
-  const [visits, applications, contacts, mockBooked, openMockSlots, ai] = await Promise.all([
+  const [visits, applications, contacts, mockBooked, openMockSlots, ai, practices, cards, readiness] = await Promise.all([
     CompanyVisit.find({
       campus: actor.campus,
       startsAt: { $gte: startOfDay(now), $lt: windowEnd },
@@ -49,6 +52,9 @@ export async function seasonOverview(actor: Actor, now: Date = new Date()) {
     InterviewSlot.exists({ bookedBy: actor.id, status: 'booked', startAt: { $gt: now } }),
     InterviewSlot.countDocuments({ campus: actor.campus, status: 'available', startAt: { $gt: now }, mentor: { $ne: actor.id } }),
     aiConfigured ? aiMeter.status(actor, now) : null,
+    comingPractices(actor, now),
+    waiting(actor, now),
+    ownReadiness(actor),
   ]);
 
   const live = applications.filter((application) => !APPLICATION_STAGE_META[application.stage].closed);
@@ -77,6 +83,9 @@ export async function seasonOverview(actor: Actor, now: Date = new Date()) {
     closed: new Set(applications.filter((a) => APPLICATION_STAGE_META[a.stage].closed).map((a) => a.companyKey)),
     mockBooked: Boolean(mockBooked),
     openMockSlots,
+    practiceJoined: practices.joined > 0,
+    practicesOpen: practices.open,
+    cardsDue: cards.due + cards.fresh,
     aiAvailable: Boolean(ai?.every((quota) => quota.left > 0)),
     contacts: contacts.filter((contact) => tracking.has(contact.companyKey)),
   };
@@ -109,6 +118,7 @@ export async function seasonOverview(actor: Actor, now: Date = new Date()) {
         };
       })
       .sort((a, b) => (a.nextRound?.scheduledAt.getTime() ?? Infinity) - (b.nextRound?.scheduledAt.getTime() ?? Infinity)),
+    readiness,
     canManage: actor.canReadReport,
   };
 }

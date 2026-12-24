@@ -9,6 +9,7 @@ import { Textarea } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState, Segmented, Stat } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useApiQuery } from '@campus/ui/client/hooks';
+import type { ReportTarget } from '@campus/core/models/Report';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import { REPORT_REASON_META, MODERATOR_ROLES, type ReportReason } from '@campus/core/constants';
@@ -25,10 +26,11 @@ interface CampusStats {
   engagement: { totalUsers: number; activeUsers: number; activeShare: number };
   preparation: {
     completedSessions: number;
-    noShowSessions: number;
+    /** Null, here and below, when only a handful: enough to work out who. */
+    noShowSessions: number | null;
     openSlots: number;
-    studentsWithSession: number;
-    readinessShare: number;
+    studentsWithSession: number | null;
+    readinessShare: number | null;
   };
   contribution: {
     hostingMentors: number;
@@ -38,12 +40,16 @@ interface CampusStats {
     questionsLogged: number;
   };
   /** Null for moderators who are not institute staff. */
-  outcomes: { trackedApplications: number; offers: number } | null;
+  outcomes: { trackedApplications: number; offers: number | null } | null;
 }
+
+const TARGET_LABEL: Record<ReportTarget, string> = {
+  post: 'post', comment: 'comment', resource: 'resource', user: 'person', whisper: 'whisper', practice: 'practice topic', practice_note: 'practice feedback', deck: 'flashcard deck',
+};
 
 interface Report {
   _id: string;
-  targetType: 'post' | 'comment' | 'resource' | 'user' | 'whisper';
+  targetType: ReportTarget;
   target: string;
   preview: { subject: string; text: string; available: boolean };
   parent?: string;
@@ -146,7 +152,7 @@ function Moderation() {
               <div className={styles.slotMain}>
                 <div className={styles.slotTop}>
                   <Chip tone="rose">{REPORT_REASON_META[report.reason].label}</Chip>
-                  <Chip outline>{report.targetType}</Chip>
+                  <Chip outline>{TARGET_LABEL[report.targetType]}</Chip>
                   <Chip outline>{timeAgo(report.createdAt)}</Chip>
                 </div>
 
@@ -235,15 +241,15 @@ function Moderation() {
               <h3 className={styles.sectionHead}>Batch readiness</h3>
               <div className={styles.statStrip}>
                 <Stat
-                  value={`${statsData.preparation.readinessShare}%`}
+                  value={statsData.preparation.readinessShare === null ? 'Under 5' : `${statsData.preparation.readinessShare}%`}
                   label="First-years mock-ready"
-                  meta={`${statsData.preparation.studentsWithSession} have sat at least one`}
-                  tone={statsData.preparation.readinessShare >= 50 ? 'teal' : 'amber'}
+                  meta={statsData.preparation.studentsWithSession === null ? 'people have sat one' : `${statsData.preparation.studentsWithSession} have sat at least one`}
+                  tone={(statsData.preparation.readinessShare ?? 0) >= 50 ? 'teal' : 'amber'}
                 />
                 <Stat
                   value={statsData.preparation.completedSessions}
                   label="Sessions completed"
-                  meta={`${statsData.preparation.noShowSessions} no-shows`}
+                  meta={`${statsData.preparation.noShowSessions ?? 'under 5'} no-shows`}
                 />
                 <Stat
                   value={statsData.preparation.openSlots}
@@ -293,10 +299,10 @@ function Moderation() {
                       meta="Across the batch"
                     />
                     <Stat
-                      value={statsData.outcomes.offers}
+                      value={statsData.outcomes.offers ?? 'Under 5'}
                       label="Offers recorded"
                       meta="Self-reported by students"
-                      tone={statsData.outcomes.offers > 0 ? 'teal' : undefined}
+                      tone={statsData.outcomes.offers !== 0 ? 'teal' : undefined}
                     />
                   </>
                 )}

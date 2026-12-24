@@ -1,3 +1,5 @@
+import type { CvFormat } from '../cv/format';
+import { CV_SECTIONS } from '../cv/content';
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 
 /** The apps a college can switch on. */
@@ -46,6 +48,8 @@ export interface IInstitute {
   limits: Map<string, number> | Record<string, number>;
   /** Set while the college is trying it out, with what would make the trial a success. */
   pilot?: Pilot;
+  /** How its students' CVs look. Unset means the usual format. */
+  cvFormat?: CvFormat;
   status: 'active' | 'paused';
   createdBy?: Types.ObjectId;
   createdAt: Date;
@@ -83,6 +87,15 @@ const InstituteSchema = new Schema<IInstitute>(
     pilot: {
       type: new Schema(
         { startedAt: { type: Date, required: true }, weeks: { type: Number, required: true, min: 1, max: 52 }, goals: { joined: percent, returned: percent, answered: percent } },
+        { _id: false }
+      ),
+    },
+    cvFormat: {
+      type: new Schema(
+        {
+          sections: [{ _id: false, id: { type: String, enum: CV_SECTIONS, required: true }, label: { type: String, default: '', maxlength: 40 } }],
+          pages: { type: Number, enum: [1, 2], required: true }, pointLength: { type: Number, min: 60, max: 300, required: true }, logo: { type: Boolean, default: true }, notes: { type: String, default: '', maxlength: 1000 },
+        },
         { _id: false }
       ),
     },

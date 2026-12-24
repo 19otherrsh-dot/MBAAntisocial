@@ -18,7 +18,7 @@ test('every section is reachable on a phone, and nothing scrolls sideways', asyn
   await page.waitForURL('**/messages');
   await expectNoHorizontalScroll(page);
 
-  for (const path of ['/path', '/pipeline', '/sessions', '/feed', '/season', '/companies', '/companies/bain']) {
+  for (const path of ['/path', '/pipeline', '/sessions', '/feed', '/season', '/companies', '/companies/bain', '/cv', '/cv?view=versions', '/practice', '/cards', '/cards/study']) {
     await page.goto(path);
     await expectNoHorizontalScroll(page);
   }

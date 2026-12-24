@@ -10,7 +10,7 @@ import type { PointAction, UserRole } from '../constants';
  */
 export const SCREENS = [
   'home', 'path', 'pipeline', 'companies', 'company', 'season', 'intel', 'offer-intel', 'black-book', 'jobs',
-  'sessions', 'ai-interview', 'resume-roast', 'tasks', 'comps', 'feed', 'messages', 'rooms', 'resources',
+  'sessions', 'ai-interview', 'resume-roast', 'cv', 'practice', 'cards', 'tasks', 'comps', 'feed', 'messages', 'rooms', 'resources',
   'whisper-network', 'syndicate', 'leaderboard', 'campus', 'moderation', 'admin', 'profile', 'onboarding',
 ] as const;
 export type Screen = (typeof SCREENS)[number];

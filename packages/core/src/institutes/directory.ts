@@ -1,3 +1,4 @@
+import type { CvFormat } from '../cv/format';
 import InstituteModel, { type AppId, type IInstitute, type Pilot, type Programme } from '../models/Institute';
 import { CAMPUSES } from '../constants';
 import { env } from '../env';
@@ -21,6 +22,8 @@ export interface Institute {
   limits: Record<string, number>;
   /** Null when no trial is under way. */
   pilot: Pilot | null;
+  /** Null means the usual one. */
+  cvFormat: CvFormat | null;
   status: 'active' | 'paused';
 }
 
@@ -42,7 +45,7 @@ export function defaultInstitute(key: string): Institute {
   return {
     id: null, key, name: key, slug: slugify(key), emailDomains: [], openSignup: true, hosts: [],
     branding: { logoUrl: '', colour: '' }, programmes: [], departments: [],
-    apps: { student: true, alumni: false }, alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, status: 'active',
+    apps: { student: true, alumni: false }, alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, status: 'active',
   };
 }
 
@@ -81,7 +84,7 @@ function toInstitute(doc: IInstitute): Institute {
     departments: doc.departments ?? [],
     apps: { student: doc.apps?.student ?? true, alumni: doc.apps?.alumni ?? false },
     alumniOffice: { replyTo: doc.alumniOffice?.replyTo ?? '', joinOpen: doc.alumniOffice?.joinOpen ?? true },
-    plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, pilot: doc.pilot ?? null, status: doc.status,
+    plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, pilot: doc.pilot ?? null, cvFormat: doc.cvFormat ?? null, status: doc.status,
   };
 }
 

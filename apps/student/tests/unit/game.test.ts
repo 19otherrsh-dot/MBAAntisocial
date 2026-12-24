@@ -15,6 +15,8 @@ const ZERO: AchievementCounts = {
   tasksCompleted: 0,
   resourcesShared: 0,
   aiDebriefs: 0,
+  practices: 0,
+  cardDays: 0,
   answersUseful: 0,
 };
 
@@ -73,7 +75,7 @@ test('the path is ordered and every step is reachable', () => {
     const steps = pathFor(isMentor);
     assert.ok(steps.length >= 8);
     assert.equal(new Set(steps.map((step) => step.key)).size, steps.length);
-    const everything = { ...ZERO, longestStreak: 999, questionsLogged: 999, sessionsHosted: 999, sessionsAttended: 999, tasksCompleted: 999, resourcesShared: 999, aiDebriefs: 999, answersUseful: 999, hasBio: true, applications: 9, level: 99, hostingOn: true };
+    const everything = { ...ZERO, longestStreak: 999, questionsLogged: 999, sessionsHosted: 999, sessionsAttended: 999, tasksCompleted: 999, resourcesShared: 999, aiDebriefs: 999, practices: 999, cardDays: 999, answersUseful: 999, hasBio: true, applications: 9, level: 99, hostingOn: true };
     assert.ok(steps.every((step) => step.done(everything)));
   }
 });

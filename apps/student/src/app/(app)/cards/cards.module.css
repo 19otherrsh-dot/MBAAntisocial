@@ -1,0 +1,21 @@
+.today { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; padding: var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.big { font-size: var(--t-2xl); font-weight: 680; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.note { font-size: var(--t-sm); color: var(--text-secondary); }
+.deck { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.title { font-size: var(--t-base); font-weight: 620; overflow-wrap: anywhere; }
+.list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.row { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); font-size: var(--t-sm); }
+.row:first-child { border-top: 0; }
+.words { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.words > :last-child { color: var(--text-secondary); }
+
+.stage { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-4); }
+.face { display: flex; flex-direction: column; justify-content: center; gap: var(--s-4); min-height: 300px; padding: var(--s-6); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-sm); }
+.front { font-size: var(--t-lg); font-weight: 620; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.back { padding-top: var(--s-4); border-top: 1px solid var(--line); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.grade { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; padding: var(--s-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text); font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.grade:hover { background: var(--surface-hover); }
+.grade small { font-weight: 400; color: var(--text-secondary); }
+@media (max-width: 560px) { .words { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); } .face { min-height: 240px; padding: var(--s-5); } }
+@media (max-width: 420px) { .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

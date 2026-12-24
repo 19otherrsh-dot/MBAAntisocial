@@ -14,7 +14,7 @@ const querySchema = z.object({
  * another one, so a staff account at one institute cannot read a second. Every
  * breakdown inside is subject to the disclosure floor in `lib/report.ts`.
  */
-export const GET = route({ query: querySchema, requireStaff: true, rateLimit: 'report' }, async ({ actor, query }) => {
+export const GET = route({ query: querySchema, requireStaff: true, rateLimit: 'figures' }, async ({ actor, query }) => {
   await connectDB();
 
   const report = { ...(await buildCampusReport(actor.campus)), campus: actor.campusName ?? actor.campus };

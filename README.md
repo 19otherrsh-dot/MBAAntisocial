@@ -262,6 +262,20 @@ visit go only to people tracking that company.
 **Referrals** can be posted only by alumni an admin has confirmed
 (`packages/core/src/alumni.ts`). Ticking "alumni" at sign-up is a claim, not proof.
 
+## Getting ready
+
+**One CV, many versions.** `Cv` holds everything once; a version is a list of what it leaves out. A
+corrected date is corrected everywhere. The PDF is printed on our server from the college's format, so
+a whole batch's CVs look alike, and it is real text that screening software can read. The checker and
+the job comparison are plain rules: they cost nothing and send nothing anywhere.
+
+**A practice runs itself.** `statusOf()` works out from the clock whether a group is waiting, thinking,
+talking or marking, so nothing has to run in the background for it to move on. Marking the others is
+the price of reading your own.
+
+**Figures that name nobody.** `protect()` merges groups under five, says small numbers in words, and
+holds back a second figure when the first could be found by subtraction.
+
 ## The alumni app
 
 **A record is not an account.** The college's list lives in `AlumniRecord`; a person who

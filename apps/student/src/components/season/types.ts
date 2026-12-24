@@ -37,5 +37,7 @@ export interface SeasonOverview {
     role: string;
     nextRound: { type: RoundType; label: string; scheduledAt: string } | null;
   }>;
+  /** What being ready comes down to. Null for people who are not being placed. */
+  readiness: Array<{ id: string; label: string; href: string; done: boolean }> | null;
   canManage: boolean;
 }

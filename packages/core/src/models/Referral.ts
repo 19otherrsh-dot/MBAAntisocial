@@ -95,6 +95,8 @@ export interface ICvFile {
   name: string;
   size: number;
   data: Buffer;
+  /** Printed from this version in the CV studio, to go with one request, rather than uploaded. */
+  version?: Types.ObjectId;
   createdAt: Date;
 }
 const CvFileSchema = new Schema<ICvFile>(
@@ -105,6 +107,7 @@ const CvFileSchema = new Schema<ICvFile>(
     size: { type: Number, required: true },
     // Never fetched unless asked for by name.
     data: { type: Buffer, required: true, select: false },
+    version: { type: Schema.Types.ObjectId },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );

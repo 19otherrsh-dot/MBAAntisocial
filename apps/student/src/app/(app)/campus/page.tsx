@@ -14,12 +14,14 @@ import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { STAFF_ROLES, APPLICATION_STAGE_META, type ApplicationStage } from '@campus/core/constants';
 import { cn, formatDateTime, pluralise } from '@campus/core/utils';
+import Readiness from './Readiness';
 import styles from '../app.module.css';
 
 interface FunnelStage {
   stage: ApplicationStage;
   label: string;
-  count: number;
+  /** Null when it is more than none and fewer than the floor. */
+  count: number | null;
 }
 
 interface CampusReport {
@@ -27,10 +29,10 @@ interface CampusReport {
   generatedAt: string;
   cohort: { firstYears: number; secondYears: number; total: number; active30d: number };
   readiness: {
-    studentsWithSession: number;
-    readinessShare: number;
+    studentsWithSession: number | null;
+    readinessShare: number | null;
     completedSessions: number;
-    noShows: number;
+    noShows: number | null;
     openSlots: number;
     slotsNextFortnight: number;
   };
@@ -42,7 +44,7 @@ interface CampusReport {
   };
   library: { resources: number; coursesCovered: number; questions: number; companiesCovered: number };
   funnel: FunnelStage[];
-  byTrack: Array<{ track: string; label: string; students: number; offers: number }>;
+  byTrack: Array<{ track: string; label: string; students: number; offers: number | null }>;
   weeklySessions: Array<{ label: string; value: number }>;
   gaps: Array<{ label: string; detail: string; severity: 'high' | 'medium' }>;
   suppressedAny: boolean;
@@ -103,6 +105,8 @@ export default function CampusReportPage() {
         is still a term left to change it.
       </Banner>
 
+      <Readiness />
+
       {error && <div className={styles.errorBox}>{error}</div>}
 
       {loading || !report ? (
@@ -141,10 +145,10 @@ export default function CampusReportPage() {
 
           <div className={styles.statStrip}>
             <Stat
-              value={`${report.readiness.readinessShare}%`}
+              value={report.readiness.readinessShare === null ? `Under ${report.minCohort}` : `${report.readiness.readinessShare}%`}
               label="First-years mock-ready"
-              meta={`${report.readiness.studentsWithSession} of ${report.cohort.firstYears}`}
-              tone={report.readiness.readinessShare >= 50 ? 'teal' : 'amber'}
+              meta={report.readiness.studentsWithSession === null ? 'people so far' : `${report.readiness.studentsWithSession} of ${report.cohort.firstYears}`}
+              tone={(report.readiness.readinessShare ?? 0) >= 50 ? 'teal' : 'amber'}
             />
             <Stat
               value={`${report.supply.mentorShare}%`}
@@ -186,7 +190,7 @@ export default function CampusReportPage() {
               <Sparkline points={report.weeklySessions} />
               <p className={styles.reportCaption}>
                 {report.readiness.completedSessions} all time ·{' '}
-                {report.readiness.noShows} no-shows · median{' '}
+                {report.readiness.noShows ?? `under ${report.minCohort}`} no-shows · median{' '}
                 {report.supply.medianSessionsPerHost} per host
               </p>
             </section>
@@ -216,7 +220,7 @@ export default function CampusReportPage() {
                         <tr key={row.track}>
                           <td>{row.label}</td>
                           <td>{row.students}</td>
-                          <td>{row.offers}</td>
+                          <td>{row.offers ?? `Under ${report.minCohort}`}</td>
                         </tr>
                       ))}
                   </tbody>
@@ -262,7 +266,7 @@ export default function CampusReportPage() {
 }
 
 function FunnelChart({ stages }: { stages: FunnelStage[] }) {
-  const max = Math.max(...stages.map((stage) => stage.count), 1);
+  const max = Math.max(...stages.map((stage) => stage.count ?? 0), 1);
 
   return (
     <div className={styles.funnel}>
@@ -275,12 +279,12 @@ function FunnelChart({ stages }: { stages: FunnelStage[] }) {
               <div
                 className={styles.funnelBar}
                 style={{
-                  width: `${Math.max((stage.count / max) * 100, stage.count > 0 ? 3 : 0)}%`,
+                  width: stage.count === null ? '3%' : `${Math.max((stage.count / max) * 100, stage.count > 0 ? 3 : 0)}%`,
                   background: `var(--${meta?.tone ?? 'slate'})`,
                 }}
               />
             </div>
-            <span className={styles.funnelValue}>{stage.count}</span>
+            <span className={styles.funnelValue}>{stage.count ?? 'Under 5'}</span>
           </div>
         );
       })}

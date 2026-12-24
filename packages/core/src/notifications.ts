@@ -43,6 +43,7 @@ const PREFERENCE_GATE: Partial<Record<NotificationKind, keyof PrefFlags>> = {
   task_due_soon: 'deadlineReminders',
   comp_deadline: 'deadlineReminders',
   company_visit: 'deadlineReminders',
+  practice: 'sessionReminders',
   post_reply: 'feedComments',
 };
 

@@ -1,4 +1,5 @@
 import { membersOf } from '@campus/core/membership/access';
+import { unlessFew } from '@/lib/readiness/protect';
 import { route, ok } from '@campus/core/api/handler';
 import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
@@ -63,11 +64,12 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
     },
     preparation: {
       completedSessions,
-      noShowSessions,
+      // A handful of people is not a statistic, and moderators are their classmates.
+      noShowSessions: unlessFew(noShowSessions),
       openSlots,
-      studentsWithSession,
+      studentsWithSession: unlessFew(studentsWithSession),
       /** The share of first-years who have completed at least one mock. */
-      readinessShare: firstYears === 0 ? 0 : Math.round((studentsWithSession / firstYears) * 100),
+      readinessShare: unlessFew(studentsWithSession) === null ? null : firstYears === 0 ? 0 : Math.round((studentsWithSession / firstYears) * 100),
     },
     contribution: {
       hostingMentors,
@@ -81,6 +83,6 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
      * staff access are separate grants: a student moderator hides content, and
      * does not get a view of how many classmates hold offers by implication.
      */
-    outcomes: actor.canReadReport ? { trackedApplications, offers } : null,
+    outcomes: actor.canReadReport ? { trackedApplications, offers: unlessFew(offers) } : null,
   });
 });

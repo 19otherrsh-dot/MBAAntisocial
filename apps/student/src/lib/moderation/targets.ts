@@ -1,0 +1,107 @@
+import type { Types } from 'mongoose';
+import { membersOf, membershipAt } from '@campus/core/membership/access';
+import { Deck } from '@campus/core/models/Flashcard';
+import Post from '@campus/core/models/Post';
+import { PracticeGroup, PracticeRating } from '@campus/core/models/Practice';
+import type { ReportTarget } from '@campus/core/models/Report';
+import Resource from '@campus/core/models/Resource';
+import User from '@campus/core/models/User';
+import Whisper from '@campus/core/models/Whisper';
+
+/**
+ * What can be reported: how a moderator sees it, and how it is taken down.
+ * Something new to report is a new entry here.
+ *
+ * Every query names the college. A report carries an id someone sent us, so
+ * without that a report filed here could take down something elsewhere.
+ */
+export interface Preview {
+  /** Who or what the report is about, e.g. an author or a professor's name. */
+  subject: string;
+  text: string;
+  /** False when the target has since been deleted or already hidden. */
+  available: boolean;
+}
+interface Reported {
+  target: Types.ObjectId;
+  parent?: Types.ObjectId;
+  campus: string;
+}
+interface Hidden {
+  hiddenAt: Date;
+  hiddenBy: string;
+  hiddenReason: string;
+}
+interface Target {
+  /** What the queue calls it. */
+  preview(report: Reported): Promise<Preview | null>;
+  /** Left out for people, who are suspended instead. */
+  hide?(report: Reported, by: Hidden): Promise<unknown>;
+}
+
+const nameOf = (value: unknown): string => (value as { name?: string } | null)?.name ?? 'Unknown';
+const at = ({ target, campus }: Reported) => ({ _id: target, campus });
+
+export const REPORT_TARGETS: Record<ReportTarget, Target> = {
+  post: {
+    async preview(report) {
+      const post = await Post.findOne(at(report)).select('content author hiddenAt').populate('author', 'name').lean();
+      return post && { subject: nameOf(post.author), text: post.content, available: !post.hiddenAt };
+    },
+    hide: (report, by) => Post.updateOne(at(report), { $set: by }),
+  },
+  comment: {
+    async preview({ parent, target, campus }) {
+      const post = parent && (await Post.findOne({ _id: parent, campus }).select('comments').populate('comments.author', 'name').lean());
+      const comment = post?.comments.find((entry) => String(entry._id) === String(target));
+      return comment ? { subject: nameOf(comment.author), text: comment.content, available: !comment.hiddenAt } : null;
+    },
+    hide: async ({ parent, target, campus }, { hiddenAt }) => parent && Post.updateOne({ _id: parent, campus, 'comments._id': target }, { $set: { 'comments.$.hiddenAt': hiddenAt } }),
+  },
+  resource: {
+    async preview(report) {
+      const resource = await Resource.findOne(at(report)).select('title description author hiddenAt').populate('author', 'name').lean();
+      return resource && { subject: nameOf(resource.author), text: [resource.title, resource.description].filter(Boolean).join(' — '), available: !resource.hiddenAt };
+    },
+    hide: (report, by) => Resource.updateOne(at(report), { $set: by }),
+  },
+  whisper: {
+    // The author stays unpublished even here: a moderator judges the words,
+    // and does not need to know who wrote them to take them down.
+    async preview(report) {
+      const whisper = await Whisper.findOne(at(report)).select('targetName content hiddenAt').lean();
+      return whisper && { subject: `About ${whisper.targetName}`, text: whisper.content, available: !whisper.hiddenAt };
+    },
+    // The one place a takedown really matters: an anonymous review names a real person.
+    hide: (report, by) => Whisper.updateOne(at(report), { $set: by }),
+  },
+  practice: {
+    async preview(report) {
+      const group = await PracticeGroup.findOne(at(report)).select('title host cancelledAt').populate('host', 'name').lean();
+      return group && { subject: nameOf(group.host), text: group.title || 'A surprise topic', available: !group.cancelledAt };
+    },
+    hide: (report, { hiddenAt }) => PracticeGroup.updateOne(at(report), { $set: { cancelledAt: hiddenAt, title: 'Removed by a moderator' } }),
+  },
+  /** Feedback after a practice. The reader is not told who wrote it. A moderator is, because a cruel note is something someone did. */
+  practice_note: {
+    async preview(report) {
+      const rating = await PracticeRating.findOne(at(report)).select('note from hiddenAt').populate('from', 'name').lean();
+      return rating && { subject: nameOf(rating.from), text: rating.note, available: !rating.hiddenAt };
+    },
+    hide: (report, { hiddenAt }) => PracticeRating.updateOne(at(report), { $set: { hiddenAt } }),
+  },
+  deck: {
+    async preview(report) {
+      const deck = await Deck.findOne({ ...at(report), shared: true }).select('title about owner hiddenAt').populate('owner', 'name').lean();
+      return deck && { subject: nameOf(deck.owner), text: [deck.title, deck.about].filter(Boolean).join(': '), available: !deck.hiddenAt };
+    },
+    hide: (report, { hiddenAt }) => Deck.updateOne(at(report), { $set: { hiddenAt } }),
+  },
+  user: {
+    async preview({ target, campus }) {
+      const person = await User.findOne({ _id: target, ...membersOf(campus) }).select('name campus batch year role memberships').lean();
+      const user = person && membershipAt(person, campus);
+      return user ? { subject: person.name, text: `${user.year === 2 ? 'Second' : 'First'} year · ${user.batch}`, available: !user.suspendedAt } : null;
+    },
+  },
+};

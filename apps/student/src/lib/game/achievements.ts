@@ -21,6 +21,8 @@ export interface AchievementCounts {
   tasksCompleted: number;
   resourcesShared: number;
   aiDebriefs: number;
+  practices: number;
+  cardDays: number;
   answersUseful: number;
 }
 
@@ -32,6 +34,8 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   { key: 'closer', name: 'Closer', describe: 'Complete {n} task{s}', tiers: [5, 25, 50, 100, 250], metric: 'tasksCompleted', icon: 'check' },
   { key: 'archivist', name: 'Archivist', describe: 'Share {n} resource{s}', tiers: [1, 5, 10, 25], metric: 'resourcesShared', icon: 'library' },
   { key: 'sparring', name: 'Sparring Partner', describe: 'Finish {n} AI mock{s} with a scorecard', tiers: [1, 5, 15, 30], metric: 'aiDebriefs', icon: 'bot' },
+  { key: 'round_table', name: 'Round Table', describe: 'Practise with classmates {n} time{s}', tiers: [1, 3, 8, 15, 30], metric: 'practices', icon: 'mic' },
+  { key: 'steel_trap', name: 'Steel Trap', describe: 'Clear your flashcards on {n} day{s}', tiers: [3, 10, 25, 60], metric: 'cardDays', icon: 'book' },
   { key: 'good_samaritan', name: 'Good Samaritan', describe: 'Have {n} feed answer{s} marked useful', tiers: [1, 5, 15, 40], metric: 'answersUseful', icon: 'heart' },
 ];
 

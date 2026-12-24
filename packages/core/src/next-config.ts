@@ -22,6 +22,10 @@ interface AppConfig {
   app: AppId;
   /** Browser features this app uses, e.g. `camera` for scanning tickets. Everything else is switched off. */
   allowFeatures?: Array<'camera' | 'microphone' | 'geolocation'>;
+  /** Packages to load as they are instead of bundling, because they read files of their own. */
+  external?: string[];
+  /** Files read while running, by the address that needs them, so a deployment includes them. */
+  files?: Record<string, string[]>;
   /** The one page that takes payments, e.g. `/pay/:id`. Only it may load the payment provider's form. */
   payPage?: string;
 }
@@ -93,6 +97,8 @@ export function defineAppConfig(app: AppConfig) {
       env: { CAMPUS_APP: app.app, NEXT_PUBLIC_STAGING: process.env.APP_ENV === 'staging' ? '1' : '' },
       turbopack: { root: REPO_ROOT },
       outputFileTracingRoot: REPO_ROOT,
+      ...(app.external ? { serverExternalPackages: app.external } : {}),
+      ...(app.files ? { outputFileTracingIncludes: app.files } : {}),
 
       // A self-contained server bundle in .next/standalone, for the Docker image,
       // which sets NEXT_OUTPUT=standalone. Off otherwise, so `npm start` works and

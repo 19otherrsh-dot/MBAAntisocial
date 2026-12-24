@@ -552,6 +552,9 @@ export const POINT_RULES = {
    * redoing an action (un-reacting, re-reacting) cannot pay twice.
    */
   ai_answer: { points: 2, track: 'points', label: 'Answered an AI interview question', dailyCap: 10 },
+  practice_done: { points: 20, track: 'points', label: 'Practised with classmates', dailyCap: 3 },
+  peer_feedback: { points: 12, track: 'karma', label: 'Gave classmates feedback', dailyCap: 3 },
+  cards_reviewed: { points: 10, track: 'points', label: 'Finished today’s cards', dailyCap: 1 },
   ai_debrief: { points: 15, track: 'points', label: 'Finished an AI mock', dailyCap: 2 },
   reaction_given: { points: 1, track: 'points', label: 'Reacted to a post', dailyCap: 5 },
   comment_posted: { points: 2, track: 'karma', label: 'Replied on the feed', dailyCap: 5 },
@@ -628,6 +631,7 @@ export const NOTIFICATION_KINDS = [
   'referral',
   'event',
   'membership',
+  'practice',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

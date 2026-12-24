@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Search, BookOpen, ArrowBigUp, Plus, ShieldCheck, Clock3, Trash2 } from 'lucide-react';
+import { Layers, Search, BookOpen, ArrowBigUp, Plus, ShieldCheck, Clock3, Trash2 } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
@@ -29,6 +29,7 @@ import {
 } from '@campus/core/constants';
 import { companyHref } from '@campus/core/company';
 import { cn, formatDate, timeAgo, toDateTimeLocalValue } from '@campus/core/utils';
+import FlashcardDialog from './FlashcardDialog';
 import styles from '../app.module.css';
 
 interface Contributor {
@@ -300,6 +301,7 @@ function QuestionCard({
 }) {
   const roundMeta = ROUND_TYPE_META[question.roundType];
   const difficultyMeta = QUESTION_DIFFICULTY_META[question.difficulty];
+  const [making, setMaking] = useState(false);
 
   return (
     <article className={styles.qCard}>
@@ -343,6 +345,10 @@ function QuestionCard({
           {question.upvoteCount}
         </button>
 
+        <button className={styles.voteBtn} onClick={() => setMaking(true)} title="Make a flashcard" aria-label="Make a flashcard">
+          <Layers size={14} />
+        </button>
+
         <div className={styles.qAttribution}>
           {question.contributor ? (
             <>
@@ -374,6 +380,7 @@ function QuestionCard({
           </button>
         )}
       </div>
+      {making && <FlashcardDialog question={question.question} hint={question.guidance} onClose={() => setMaking(false)} />}
     </article>
   );
 }

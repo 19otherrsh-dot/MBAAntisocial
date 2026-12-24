@@ -27,6 +27,11 @@ export interface PlanFacts {
   /** A mock is booked and still to come. */
   mockBooked: boolean;
   openMockSlots: number;
+  /** Group practices: whether they have one coming up, and how many they could join. */
+  practiceJoined: boolean;
+  practicesOpen: number;
+  /** Flashcards waiting today. */
+  cardsDue: number;
   aiAvailable: boolean;
   /** Contacts at tracked companies, oldest conversation first. */
   contacts: Array<{ name: string; company: string; lastContactedAt: Date }>;
@@ -183,6 +188,42 @@ const followUp: PlanRule = {
   },
 };
 
+const practiseTogether: PlanRule = {
+  name: 'practise_together',
+  suggest: (facts) => {
+    if (facts.practiceJoined) return [];
+    const next = upcoming(facts, 14 * DAY_MS).find((round) => round.type === 'group_discussion' || round.type === 'case');
+    if (!next && facts.practicesOpen === 0) return [];
+    return [
+      {
+        id: 'practise_together',
+        title: next ? `Practise a ${next.type === 'case' ? 'case' : 'group discussion'} before ${next.company}` : 'Practise with classmates',
+        detail: facts.practicesOpen > 0 ? `${facts.practicesOpen} you can join.` : 'Nobody has set one up yet. It takes a minute.',
+        href: '/practice',
+        action: facts.practicesOpen > 0 ? 'Join one' : 'Set one up',
+        urgent: false,
+      },
+    ];
+  },
+};
+
+const reviseCards: PlanRule = {
+  name: 'revise_cards',
+  suggest: (facts) =>
+    facts.cardsDue === 0
+      ? []
+      : [
+          {
+            id: 'revise_cards',
+            title: `Revise ${facts.cardsDue} ${facts.cardsDue === 1 ? 'card' : 'cards'}`,
+            detail: `About ${Math.max(1, Math.round(facts.cardsDue / 5))} ${facts.cardsDue < 8 ? 'minute' : 'minutes'}.`,
+            href: '/cards/study',
+            action: 'Start',
+            urgent: false,
+          },
+        ],
+};
+
 const practiseWithAi: PlanRule = {
   name: 'practise_with_ai',
   suggest: (facts) =>
@@ -205,6 +246,8 @@ export const PLAN_RULES: readonly PlanRule[] = [
   visitToday,
   debriefRound,
   bookMock,
+  reviseCards,
+  practiseTogether,
   decideOnVisit,
   trackCompanies,
   followUp,

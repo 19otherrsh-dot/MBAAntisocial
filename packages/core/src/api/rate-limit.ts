@@ -58,10 +58,16 @@ export const RATE_LIMITS = {
   post: { limit: 12, windowSeconds: 300 },
   upload: { limit: 20, windowSeconds: 3600 },
   booking: { limit: 20, windowSeconds: 3600 },
+  /** Printing a CV. The editor prints one each time it is checked. */
+  print: { limit: 120, windowSeconds: 600 },
   /** An album from a reunion, one file at a time. */
   photos: { limit: 150, windowSeconds: 3600 },
   /** Asking whether a payment has gone through. The payment page asks every few seconds for a while. */
   payment: { limit: 120, windowSeconds: 600 },
+  /** Flashcards, answered one by one and quickly. */
+  cards: { limit: 400, windowSeconds: 600 },
+  /** Staff looking at figures that take some working out. */
+  figures: { limit: 60, windowSeconds: 3600 },
   report: { limit: 10, windowSeconds: 3600 },
   /**
    * Calls that cost real money per request. Tighter than everything else

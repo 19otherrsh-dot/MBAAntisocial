@@ -24,6 +24,7 @@ export default function PrivacyPage() {
         <li>Your points, karma, streak, and badges.</li>
         <li>How many times you used the AI features each month. Never what you typed there.</li>
         <li>What you ask alumni for: notes, goals, check-ins, referral requests, and up to three CVs you upload for them.</li>
+        <li>What you write in the CV studio, the group practices you join, the marks you give and get, and how well you know each flashcard.</li>
         <li>If you connect a calendar: permission to see when you are busy and to add your sessions. Never what is in it.</li>
         <li>If you turn on notifications for a device: an address your browser gives us to reach it.</li>
       </ul>
@@ -42,6 +43,24 @@ export default function PrivacyPage() {
           <strong>Only the two of you.</strong> Session feedback and the note you write when booking
           are visible to the two people in that session and nobody else. The same goes for a mentoring
           programme.
+        </li>
+        <li>
+          <strong>Your CV.</strong> Only you can open what you write in the CV studio. When you send a
+          version with a referral request, a copy goes to that alum, and is deleted when the request is
+          over. A job description you compare it with is not kept.
+        </li>
+        <li>
+          <strong>Group practice.</strong> People you practised with see the marks and notes you gave
+          them, all together and without your name. In a small group they may guess. If a note is
+          reported, a moderator can see who wrote it.
+        </li>
+        <li>
+          <strong>Flashcards.</strong> A deck you share carries your name. How anyone is doing with a
+          deck is seen by nobody else.
+        </li>
+        <li>
+          <strong>Your placement office</strong> sees how many students have a CV, have done a mock and
+          so on, never who. Groups under five are not shown on their own.
         </li>
         <li>
           <strong>The alum you ask.</strong> For a referral, the alum who posted the job sees your name,
@@ -75,7 +94,8 @@ export default function PrivacyPage() {
         <li><strong>Pusher</strong> — delivers messages and notifications in real time.</li>
         <li>
           <strong>Google Gemini</strong> — generates AI interview replies and resume feedback from
-          what you type or upload there. Resumes are not stored by us.
+          what you type or upload there, and advice on a CV version, without your name or contact details.
+          Resumes you upload for that are not stored by us.
         </li>
         <li>
           <strong>PostHog</strong>, where your institute has it switched on — counts which screens and

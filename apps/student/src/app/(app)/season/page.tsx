@@ -6,6 +6,7 @@ import { ArrowRight, CalendarDays, CalendarRange, ListChecks, Pencil, Plus, Targ
 import Button from '@campus/ui/Button';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import PlanList from '@/components/season/PlanList';
+import ReadinessPanel from '@/components/season/ReadinessPanel';
 import SeasonHero from '@/components/season/SeasonHero';
 import VisitList from '@/components/season/VisitList';
 import type { SeasonOverview, Visit } from '@/components/season/types';
@@ -24,7 +25,7 @@ export default function SeasonPage() {
   if (overview.error) return <Banner variant="danger">{overview.error}</Banner>;
   if (!overview.data) return <div className="skeleton" style={{ height: 480 }} />;
 
-  const { season, phase, plan, shortlists, canManage } = overview.data;
+  const { season, phase, plan, shortlists, readiness, canManage } = overview.data;
   const visits = calendar.data?.visits ?? [];
   const reload = () => {
     setEditingSeason(false);
@@ -127,6 +128,8 @@ export default function SeasonPage() {
           </section>
         </div>
 
+        <div className="stack gap-5">
+        {readiness && <ReadinessPanel steps={readiness} />}
         <section className={styles.panel} aria-label="Your shortlists">
           <div className={styles.panelHead}>
             <h3 className={styles.panelTitle}>
@@ -160,6 +163,7 @@ export default function SeasonPage() {
             )}
           </div>
         </section>
+        </div>
       </div>
 
       {editingSeason && <SeasonDialog season={season} onClose={() => setEditingSeason(false)} onDone={reload} />}

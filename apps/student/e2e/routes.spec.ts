@@ -70,7 +70,7 @@ test('a student gets nothing meant for staff or the platform team, and an admin 
       if (status !== 403 && !(status === 422 && each.guarded)) seen.push(`${name(each)} answered ${status} to ${who}`);
     }
   };
-  await refused('a student', student, /^\/api\/(admin|platform|campus\/report)\b/);
+  await refused('a student', student, /^\/api\/(admin|platform|campus\/(report|readiness)|cv\/format)\b/);
   await refused('an admin', admin, /^\/api\/platform\b/);
   expect(seen).toEqual([]);
 });

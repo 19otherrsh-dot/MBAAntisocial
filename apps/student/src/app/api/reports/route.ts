@@ -7,10 +7,8 @@ import { createReportSchema, resolveReportSchema } from '@/lib/validation';
 import { notify } from '@campus/core/notifications';
 import { recordAudit } from '@campus/core/audit';
 import Report from '@campus/core/models/Report';
-import Post from '@campus/core/models/Post';
-import Resource from '@campus/core/models/Resource';
-import Whisper from '@campus/core/models/Whisper';
 import User from '@campus/core/models/User';
+import { REPORT_TARGETS, type Preview } from '@/lib/moderation/targets';
 import { MODERATOR_ROLES, STAFF_ROLES } from '@campus/core/constants';
 
 /**
@@ -58,88 +56,14 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
    * reason and who filed it, so a moderator was choosing between "hide" and
    * "dismiss" without ever seeing the content in question.
    */
-  const previews = await Promise.all(reports.map((report) => previewOf(report, actor.campus)));
+  const previews = await Promise.all(reports.map(async (report) => (await REPORT_TARGETS[report.targetType].preview(report)) ?? GONE));
 
   return ok({
     reports: reports.map((r, index) => ({ ...r, _id: String(r._id), preview: previews[index] })),
   });
 });
 
-interface Preview {
-  /** Who or what the report is about, e.g. an author or a professor's name. */
-  subject: string;
-  text: string;
-  /** False when the target has since been deleted or already hidden. */
-  available: boolean;
-}
-
 const GONE: Preview = { subject: '', text: 'This content no longer exists.', available: false };
-
-async function previewOf(
-  report: { targetType: string; target: Types.ObjectId; parent?: Types.ObjectId },
-  campus: string
-): Promise<Preview> {
-  if (report.targetType === 'post') {
-    const post = await Post.findOne({ _id: report.target, campus })
-      .select('content author hiddenAt')
-      .populate('author', 'name')
-      .lean();
-    if (!post) return GONE;
-    return { subject: nameOf(post.author), text: post.content, available: !post.hiddenAt };
-  }
-
-  if (report.targetType === 'comment' && report.parent) {
-    const post = await Post.findOne({ _id: report.parent, campus })
-      .select('comments')
-      .populate('comments.author', 'name')
-      .lean();
-    const comment = post?.comments.find((entry) => String(entry._id) === String(report.target));
-    if (!comment) return GONE;
-    return { subject: nameOf(comment.author), text: comment.content, available: !comment.hiddenAt };
-  }
-
-  if (report.targetType === 'resource') {
-    const resource = await Resource.findOne({ _id: report.target, campus })
-      .select('title description author hiddenAt')
-      .populate('author', 'name')
-      .lean();
-    if (!resource) return GONE;
-    return {
-      subject: nameOf(resource.author),
-      text: [resource.title, resource.description].filter(Boolean).join(' — '),
-      available: !resource.hiddenAt,
-    };
-  }
-
-  if (report.targetType === 'whisper') {
-    // The author stays unpublished even here: a moderator judges the words,
-    // and does not need to know who wrote them to take them down.
-    const whisper = await Whisper.findOne({ _id: report.target, campus })
-      .select('targetName content hiddenAt')
-      .lean();
-    if (!whisper) return GONE;
-    return { subject: `About ${whisper.targetName}`, text: whisper.content, available: !whisper.hiddenAt };
-  }
-
-  if (report.targetType === 'user') {
-    const person = await User.findOne({ _id: report.target, ...membersOf(campus) })
-      .select('name campus batch year role memberships')
-      .lean();
-    const user = person && membershipAt(person, campus);
-    if (!person || !user) return GONE;
-    return {
-      subject: person.name,
-      text: `${user.year === 2 ? 'Second' : 'First'} year · ${user.batch}`,
-      available: !user.suspendedAt,
-    };
-  }
-
-  return GONE;
-}
-
-function nameOf(value: unknown): string {
-  return (value as { name?: string } | null)?.name ?? 'Unknown';
-}
 
 /** Resolves a report, optionally hiding the reported content. */
 export const PATCH = route(
@@ -154,27 +78,7 @@ export const PATCH = route(
        * Content is hidden, never deleted. A moderation decision has to remain
        * reviewable — including when it was the wrong call.
        */
-      const hide = {
-        hiddenAt: new Date(),
-        hiddenBy: actor.id,
-        hiddenReason: `${report.reason}: ${body.note}`.slice(0, 500),
-      };
-
-      if (report.targetType === 'post') {
-        await Post.updateOne({ _id: report.target }, { $set: hide });
-      } else if (report.targetType === 'comment' && report.parent) {
-        await Post.updateOne(
-          { _id: report.parent, 'comments._id': report.target },
-          { $set: { 'comments.$.hiddenAt': new Date() } }
-        );
-      } else if (report.targetType === 'resource') {
-        await Resource.updateOne({ _id: report.target }, { $set: hide });
-      } else if (report.targetType === 'whisper') {
-        // The one place a takedown really matters: an anonymous review names a
-        // real person, and without this there is no path to remove a
-        // defamatory one.
-        await Whisper.updateOne({ _id: report.target }, { $set: hide });
-      }
+      await REPORT_TARGETS[report.targetType].hide?.(report, { hiddenAt: new Date(), hiddenBy: actor.id, hiddenReason: `${report.reason}: ${body.note}`.slice(0, 500) });
     }
 
     if (body.resolution === 'suspend_user') {

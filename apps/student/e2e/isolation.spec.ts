@@ -47,6 +47,10 @@ const READ_ENDPOINTS = [
   '/api/referrals/mine',
   '/api/cvs',
   '/api/calendar',
+  '/api/cv',
+  '/api/practice',
+  '/api/cards',
+  '/api/cards/study',
 ];
 
 /** Anything that identifies an IIM Ahmedabad person in a response body. */
@@ -94,6 +98,10 @@ test('another campus cannot reach this campus’s records by id', async () => {
   const { mentors } = await (await insider.get('/api/mentors')).json();
   const { openings } = await (await insider.get('/api/referrals')).json();
   const { programmes } = await (await (await as('devansh')).get('/api/programmes')).json();
+  const practice = (await (await insider.get('/api/practice')).json()).open[0]._id;
+  const { decks, library } = await (await insider.get('/api/cards')).json();
+  const card = (await (await insider.get(`/api/cards/decks/${decks[0]._id}`)).json()).cards[0]._id;
+  const cvVersion = (await (await insider.get('/api/cv')).json()).versions[0]._id;
   // A CV of their own, so what is refused is the opening and not the file.
   const { cv } = await (await outsider.post('/api/cvs', { multipart: { file: { name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 mine') } } })).json();
   const openSlot = slots.find((slot: { status: string }) => slot.status === 'open') ?? slots[0];
@@ -115,6 +123,13 @@ test('another campus cannot reach this campus’s records by id', async () => {
     ['read a mentoring programme', () => outsider.get(`/api/programmes/${programmes[0]._id}`)],
     ['ask for a referral', () => outsider.post('/api/referrals', { data: { opening: openings[0]._id, cv: cv._id, note: 'I would be very good at this job, although I am at another college.' } })],
     ['read someone else’s CV', () => insider.get(`/api/cvs/${cv._id}`)],
+    ['look into a group practice', () => outsider.get(`/api/practice/${practice}`)],
+    ['join a group practice', () => outsider.patch(`/api/practice/${practice}`, { data: { action: 'join' } })],
+    ['open a shared deck', () => outsider.get(`/api/cards/decks/${library[0]._id}`)],
+    ['study a shared deck', () => outsider.post(`/api/cards/decks/${library[0]._id}/study`)],
+    ['answer a card', () => outsider.post('/api/cards/study', { data: { card, grade: 'good' } })],
+    ['print someone’s CV', () => outsider.get(`/api/cv/versions/${cvVersion}/pdf`)],
+    ['change someone’s CV', () => outsider.delete(`/api/cv/versions/${cvVersion}`)],
     ['read a conversation', () => outsider.get(`/api/messages?peerId=${user.id ?? user._id}`)],
   ];
 

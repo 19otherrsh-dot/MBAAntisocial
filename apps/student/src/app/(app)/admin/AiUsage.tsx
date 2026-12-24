@@ -11,6 +11,7 @@ import styles from './engagement.module.css';
 const FEATURE_LABEL: Record<AiUsageReport['features'][number]['feature'], string> = {
   interview: 'AI interviewer replies',
   debrief: 'Interview scorecards',
+  cv_advice: 'CV advice',
   roast: 'Resume roasts',
 };
 

@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 
-export const AI_FEATURES = ['interview', 'debrief', 'roast'] as const;
+export const AI_FEATURES = ['interview', 'debrief', 'roast', 'cv_advice'] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 /**
