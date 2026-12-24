@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { connectRazorpay, pretendRazorpay } from './money';
+import { haveRazorpay, pretendRazorpay } from './money';
 import { another, fitsTheScreen } from './support';
 
 /** Fundraising, from the screen: a college gets ready, an alum gives, the bank gives by itself, and the tax department gets its list. */
 const section = (page: Page, name: string) => page.getByRole('tablist', { name: 'Section' }).getByRole('tab', { name });
 
 async function ready(office: Page, auto = false) {
-  await connectRazorpay(office);
+  await haveRazorpay(office);
   await office.goto('/office/giving');
   await section(office, 'Set-up').click();
   await office.getByLabel('Your college’s PAN').fill('AAATI1234F');
@@ -59,7 +59,9 @@ test('an alum gives, is thanked with a receipt, and can come off the list; the c
   await openAppeal(office, title);
   await fitsTheScreen(office);
 
-  const page = await another(browser, 'nandini');
+  // Someone new to giving, on each size of screen: the form remembers people.
+  const [who, fullName] = project.name === 'mobile' ? (['farhan', 'Farhan Ali'] as const) : (['nandini', 'Nandini Rao'] as const);
+  const page = await another(browser, who);
   await pretendRazorpay(page);
   await page.goto('/home');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Give' }).click();
@@ -94,7 +96,7 @@ test('an alum gives, is thanked with a receipt, and can come off the list; the c
   await page.goto('/giving');
   await page.getByRole('link', { name: title }).click();
   const wall = page.getByRole('region', { name: 'With thanks to' });
-  await expect(wall).toContainText('Nandini Rao');
+  await expect(wall).toContainText(fullName);
   await expect(page.getByText('1 person so far')).toBeVisible();
   await expect(page.getByText('A batch appears here once 5 of its people have given.')).toBeVisible();
   await page.goto('/gifts');
@@ -102,7 +104,7 @@ test('an alum gives, is thanked with a receipt, and can come off the list; the c
   await expect(page.getByRole('region', { name: `Gift to ${title}` }).getByRole('button', { name: 'Show my name on the list' })).toBeVisible();
 
   await section(office, 'Gifts').click();
-  const row = office.getByRole('row', { name: new RegExp(`Nandini Rao.*${title}`, 's') });
+  const row = office.getByRole('row', { name: new RegExp(`${fullName}.*${title}`, 's') });
   await expect(row).toContainText('PAN ••••••234F');
   await fitsTheScreen(office);
 

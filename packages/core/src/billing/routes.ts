@@ -50,7 +50,7 @@ export const postPlatformCheck = route({ requireOperator: true, body: periodSche
 export const getPlatformAccounts = route({ requireOperator: true, query: periodSchema, rateLimit: 'figures' }, async ({ query }) =>
   new Response(toCsv(await accountRows(PLATFORM, query)), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="platform-accounts.csv"' } }));
 export const getPlatformSetup = route({ requireOperator: true }, async () => ok(await paymentSetup(PLATFORM)));
-export const postPlatformAccount = route({ requireOperator: true, body: keysSchema, rateLimit: 'account' }, async ({ actor, body }) => created(await connectAccount(asPlatform(actor), body)));
+export const postPlatformAccount = route({ requireOperator: true, body: keysSchema, rateLimit: 'paymentKeys' }, async ({ actor, body }) => created(await connectAccount(asPlatform(actor), body)));
 export const patchPlatformAccount = route({ requireOperator: true, body: billingSchema, rateLimit: 'write' }, async ({ actor, body }) => {
   await saveBilling(asPlatform(actor), body);
   return ok({ done: true });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { connectRazorpay, payAtBank, pretendCloudinary, pretendRazorpay, refundsSent, report } from './money';
+import { connectRazorpay, haveRazorpay, payAtBank, pretendCloudinary, pretendRazorpay, refundsSent, report } from './money';
 import { another, fitsTheScreen } from './support';
 
 const inDays = (days: number, hour: number) => {
@@ -108,7 +108,7 @@ test('someone buys tickets, is told once however often Razorpay reports it, and 
 test('paying through the form ends back at the event, and a place that is not paid for can be let go', async ({ browser }, { project }) => {
   test.setTimeout(60_000);
   const office = await another(browser, 'office');
-  await connectRazorpay(office);
+  await haveRazorpay(office);
   const id = await organise(office, { title: `One seat ${project.name}`, places: 1, price: '100' });
   const page = await another(browser, 'farhan');
   await pretendRazorpay(page);

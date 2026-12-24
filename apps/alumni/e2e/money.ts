@@ -34,6 +34,12 @@ export async function connectRazorpay(office: Page): Promise<{ hook: string; sec
   return { hook, secret };
 }
 
+/** For tests that need an account and not its webhook secret. Connecting is limited to a few times an hour, and one server sees both sizes of screen. */
+export async function haveRazorpay(office: Page): Promise<void> {
+  const { account } = await (await office.request.get('/api/office/payments/setup')).json();
+  if (!account) await connectRazorpay(office);
+}
+
 /** Razorpay reporting a payment, signed as it signs them. */
 export function report(request: APIRequestContext, { hook, secret }: { hook: string; secret: string }, order: string) {
   const body = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { order_id: order } } } });

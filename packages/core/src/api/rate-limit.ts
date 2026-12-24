@@ -84,6 +84,8 @@ export const RATE_LIMITS = {
   chat: { limit: 60, windowSeconds: 300 },
   /** Account export and deletion: rare, and expensive. */
   account: { limit: 5, windowSeconds: 3600 },
+  /** Connecting a payment account. Room for a few typing mistakes, and not at the expense of anything else. */
+  paymentKeys: { limit: 10, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
