@@ -27,6 +27,9 @@ const inAlumniApp = (browser: Browser, who: Someone) => as(browser, who, ALUMNI)
 async function visit(page: Page, path: string) {
   await page.goto(path);
   await expect(page.locator('main .skeleton').first()).toBeHidden();
+  // React can hold a hidden copy of part of the page for a moment before it
+  // swaps it in. `getByLabel` finds hidden things, so wait until it is gone.
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
   const go = page.getByRole('button', { name: 'CONTINUE' });
   for (let i = 0; i < 4 && (await go.isVisible()); i += 1) await go.click();
 }
@@ -78,7 +81,7 @@ test('a student books an alum, both calendars change, both say how it went, and 
 
   // The student finds them by company and books a time.
   await visit(guest, '/mentors');
-  await guest.getByLabel('Search').fill(company);
+  await guest.getByRole('searchbox', { name: 'Search' }).fill(company);
   await expect(guest.getByRole('article')).toHaveCount(1);
   await fits(guest);
   await guest.getByRole('button', { name: `Book a chat with ${alumName}` }).click();
@@ -96,7 +99,7 @@ test('a student books an alum, both calendars change, both say how it went, and 
   // The mentor has had all they take, so a second student cannot ask.
   const late = await inStudentApp(browser, second);
   await visit(late, `/mentors`);
-  await late.getByLabel('Search').fill(company);
+  await late.getByRole('searchbox', { name: 'Search' }).fill(company);
   await expect(mentorCard(late, alumName).getByText(/Full this month/)).toBeVisible();
   await expect(mentorCard(late, alumName).getByRole('button')).toHaveCount(0);
   const mentorId = String((await mongoose.connection.collection('users').findOne({ name: alumName }))!._id);
@@ -138,7 +141,7 @@ test('a programme: asked for, agreed, checked in on, and booked into', async ({ 
   await expect(host.getByText('Students at your college can see you.')).toBeVisible();
 
   await visit(guest, '/mentors');
-  await guest.getByLabel('Search').fill(company);
+  await guest.getByRole('searchbox', { name: 'Search' }).fill(company);
   await guest.getByRole('button', { name: `Ask for a programme with ${alumName}` }).click();
   await guest.getByLabel(/Why them/).fill('You have done the job I want for ten years, and I have nobody else to ask about it.');
   await guest.getByLabel('First goal').fill('Finish two live projects');

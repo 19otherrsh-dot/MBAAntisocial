@@ -26,7 +26,7 @@ test('a spreadsheet goes from upload to preview to imported, and back again', as
   await expect(page.getByRole('heading', { name: 'alumni-list.xlsx is in' })).toBeVisible();
 
   await page.goto('/office/records');
-  await page.getByLabel('Search').fill('Anika');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('Anika');
   await expect(page.getByText('anika@fixture.example')).toBeVisible();
 
   await page.goto('/office/import');
@@ -35,7 +35,7 @@ test('a spreadsheet goes from upload to preview to imported, and back again', as
   await page.getByRole('dialog').getByRole('button', { name: 'Undo it' }).click();
   await expect(page.getByRole('heading', { name: 'alumni-list.xlsx was undone' })).toBeVisible();
   await page.goto('/office/records');
-  await page.getByLabel('Search').fill('Anika');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('Anika');
   await expect(page.getByRole('heading', { name: 'Nobody here' })).toBeVisible();
 });
 

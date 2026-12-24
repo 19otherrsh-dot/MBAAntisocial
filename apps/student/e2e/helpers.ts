@@ -20,6 +20,9 @@ export async function open(page: Page, path = '/home') {
  */
 export async function waitForApp(page: Page) {
   await expect(page.getByRole('link', { name: /daily goal/ })).toBeVisible();
+  // React can hold a hidden copy of part of the page for a moment before it
+  // swaps it in. `getByLabel` finds hidden things, so wait until it is gone.
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
 }
 
 /** Clears any celebration screens queued on arrival (a streak milestone, say). */

@@ -8,7 +8,7 @@ test('someone on the list goes from their link to finding their batch in under a
   const name = ON_LIST[info.project.name];
   const office = await another(browser, 'office');
   await office.goto('/office/records');
-  await office.getByLabel('Search').fill(name);
+  await office.getByRole('searchbox', { name: 'Search' }).fill(name);
   await office.getByRole('button', { name: `Get a link for ${name}` }).click();
   const link = await office.getByRole('dialog').locator('code').innerText();
 

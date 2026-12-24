@@ -20,7 +20,7 @@ test('a hidden phone, email and employer reach nobody, on any page', async ({ br
   for (const who of [page, office]) {
     const seen = await received(who, async () => {
       await who.goto('/directory');
-      await who.getByLabel('Search').fill('Ishaan');
+      await who.getByRole('searchbox', { name: 'Search' }).fill('Ishaan');
       await expect(who.getByRole('status').first()).toHaveText('1 person');
       await who.getByRole('link', { name: /Ishaan Gupta/ }).click();
       await expect(who.getByRole('heading', { name: 'Ishaan Gupta' })).toBeVisible();
@@ -31,7 +31,7 @@ test('a hidden phone, email and employer reach nobody, on any page', async ({ br
     for (const value of HIDDEN) expect(seen, value).not.toContain(value);
   }
   await page.goto('/directory');
-  await page.getByLabel('Search').fill('Quiet Capital');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('Quiet Capital');
   await expect(page.getByRole('heading', { name: 'Nobody matches that' })).toBeVisible();
 });
 
