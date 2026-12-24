@@ -3,7 +3,7 @@ import { Payment, Refund, type IPayment, type PaymentStatus } from '../models/Pa
 import { providerFor } from './account';
 import { DELIVERIES } from './deliveries';
 import { issueInvoice, UNDELIVERED } from './invoices';
-import type { TakenPayment } from './provider';
+import type { Mandate, TakenPayment } from './provider';
 import { askRefund, sendRefund, updateRefund } from './refunds';
 
 /**
@@ -14,8 +14,16 @@ import { askRefund, sendRefund, updateRefund } from './refunds';
  * at all, and nothing a browser says is ever taken as payment.
  */
 export async function settle(payment: IPayment): Promise<PaymentStatus> {
-  if (!payment.orderId) return payment.status;
-  const { provider } = await providerFor(payment.campus);
+  if (payment.mandate) {
+    await collect(payment.campus, payment.mandate);
+    return (await Payment.findById(payment._id).select('status').lean())?.status ?? payment.status;
+  }
+  if (!payment.orderId) {
+    // Written down by a person, who has seen the money.
+    if (payment.status === 'paid' && !payment.settledAt) await hand(payment);
+    return payment.status;
+  }
+  const { provider } = await providerFor(payment.campus, payment.fund);
   const arrived = (await provider.paymentsOf(payment.orderId)).filter((taken) => taken.captured && taken.amount >= payment.amount).sort((a, b) => a.at.getTime() - b.at.getTime());
   if (arrived.length === 0) return payment.status;
 
@@ -25,11 +33,49 @@ export async function settle(payment: IPayment): Promise<PaymentStatus> {
   return 'paid';
 }
 
+/**
+ * Everything a standing instruction has brought in since we last looked. The
+ * first is the payment its owner opened; each later one becomes a payment of
+ * its own, like the first in every way but the date.
+ */
+export async function collect(campus: string, mandate: string): Promise<Mandate['status'] | null> {
+  const payments = await Payment.find({ campus, mandate }).sort({ createdAt: 1 }).lean<IPayment[]>();
+  if (payments.length === 0) return null;
+  const [first] = payments;
+  const { provider } = await providerFor(campus, first.fund);
+  const known = new Set(payments.flatMap((payment) => payment.providerPaymentId ?? []));
+  const { status, charges } = await provider.mandate(mandate, known);
+  const unsettled = payments.filter((payment) => payment.status === 'paid' && !payment.settledAt);
+  let opened = payments.find((payment) => payment.status !== 'paid');
+  for (const charge of charges.filter((each) => each.captured && each.amount >= first.amount).sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const arrived = opened ? await accept(opened, charge) : await another(first, charge);
+    opened = undefined;
+    if (arrived && !arrived.settledAt) unsettled.push(arrived);
+  }
+  for (const payment of unsettled) await hand(payment);
+  await DELIVERIES[first.purpose].standing?.(mandate, status);
+  return status;
+}
+
+/** Null when someone else noticed the same charge first. */
+async function another(first: IPayment, taken: TakenPayment): Promise<IPayment | null> {
+  const { campus, fund, purpose, subject, payer, payerName, payerEmail, description, lines, amount, place, live, mandate } = first;
+  try {
+    return (await Payment.create({
+      campus, fund, purpose, subject, payer, payerName, payerEmail, description, lines, amount, place, live, mandate, refundable: amount,
+      status: 'paid', orderId: taken.orderId || undefined, providerPaymentId: taken.id, method: taken.method, fee: taken.fee, paidAt: taken.at,
+    })).toObject();
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) return null;
+    throw error;
+  }
+}
+
 /** The first money in is the payment. One conditional update, so however many get here at once, one of them does this. */
 async function accept(payment: IPayment, taken: TakenPayment): Promise<IPayment> {
   const accepted = await Payment.findOneAndUpdate(
     { _id: payment._id, status: { $ne: 'paid' } },
-    { $set: { status: 'paid', providerPaymentId: taken.id, method: taken.method, fee: taken.fee, paidAt: taken.at } },
+    { $set: { status: 'paid', providerPaymentId: taken.id, method: taken.method, fee: taken.fee, paidAt: taken.at, ...(!payment.orderId && taken.orderId ? { orderId: taken.orderId } : {}) } },
     { returnDocument: 'after' }
   ).lean<IPayment>();
   return accepted ?? (await Payment.findById(payment._id).lean<IPayment>())!;
@@ -50,9 +96,10 @@ async function hand(payment: IPayment): Promise<void> {
 }
 
 /** A report from the provider. Unknown orders are not ours: the college may take other payments in the same account. */
-export async function settleReport(campus: string, report: { orderId?: string; refundId?: string }): Promise<void> {
+export async function settleReport(campus: string, report: { orderId?: string; refundId?: string; mandateId?: string }): Promise<void> {
   const payment = report.orderId && (await Payment.findOne({ campus, orderId: report.orderId }).lean<IPayment>());
   if (payment) await settle(payment);
+  if (report.mandateId) await collect(campus, report.mandateId);
   if (report.refundId) await updateRefund(campus, report.refundId);
 }
 
@@ -80,7 +127,7 @@ const LOOK_BACK_DAYS = 4;
 export async function sweepPayments(now = new Date()): Promise<{ checked: number; failed: number }> {
   const recent = { $gt: new Date(now.getTime() - LOOK_BACK_DAYS * 24 * 60 * MINUTE), $lt: new Date(now.getTime() - 10 * MINUTE) };
   const [open, sent, stuck] = await Promise.all([
-    Payment.find({ $or: [{ status: { $in: ['waiting', 'dropped'] }, createdAt: recent }, { status: 'paid', settledAt: { $exists: false } }] }).sort({ createdAt: 1 }).limit(BATCH).lean<IPayment[]>(),
+    Payment.find({ $or: [{ status: { $in: ['waiting', 'dropped'] }, createdAt: recent, offline: { $exists: false } }, { status: 'paid', settledAt: { $exists: false } }] }).sort({ createdAt: 1 }).limit(BATCH).lean<IPayment[]>(),
     Refund.find({ status: 'sent', providerRefundId: { $exists: true } }).sort({ createdAt: 1 }).limit(BATCH).select('campus providerRefundId').lean(),
     // Its job has tried for an hour and stopped.
     Refund.find({ status: 'asked', createdAt: { $lt: new Date(now.getTime() - 120 * MINUTE) } }).sort({ createdAt: 1 }).limit(BATCH).select('_id').lean(),

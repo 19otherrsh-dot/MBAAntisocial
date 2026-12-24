@@ -45,6 +45,7 @@ export default function Overview() {
       <div className={styles.stack}>
         {!data.emailReady && <Banner variant="warning" title="Email is not set up">Invitations and news cannot be sent yet. You can still copy personal links, or share the QR code below. Ask the platform team to add email.</Banner>}
         {data.emailReady && !data.bouncesReady && <Banner variant="warning" title="Bounces are not being tracked">Emails go out, but addresses that do not work are not noticed. Ask the platform team to finish setting it up.</Banner>}
+        {data.limited && <Banner variant="warning" title="Your college’s plan has ended">Everything is still here, and everyone can still sign in. Nobody new can join, and bulk email and uploads are off, until your college’s administrator renews it.</Banner>}
         <FirstSteps data={data} />
         {todo.length > 0 && (
           <section className={styles.card} aria-labelledby="todo">
@@ -90,7 +91,7 @@ export default function Overview() {
             <p className={styles.hint}>It is closed, so only people with a personal link can join. You can open it in <Link href="/office/settings" style={{ textDecoration: 'underline' }}>Settings</Link>.</p>
           )}
         </section>
-        <section className={styles.card} aria-labelledby="plan">
+        {!data.limited && <section className={styles.card} aria-labelledby="plan">
           <h2 id="plan" className={styles.section}>What your plan includes</h2>
           {data.usage.filter((line) => OURS.includes(line.metric)).map((line) => (
             <div key={line.metric} className="stack gap-2">
@@ -98,7 +99,7 @@ export default function Overview() {
               <Progress value={line.used} max={line.limit} label={METRIC_META[line.metric].label} />
             </div>
           ))}
-        </section>
+        </section>}
       </div>
     </>
   );

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
+import { inRupees } from '@campus/core/payments/paise';
 import { percentOf, type Share } from '@campus/core/reporting/span';
 import type { OfficeReport, Period } from '@campus/core/reporting/report';
 import { formatDate, pluralise } from '@campus/core/utils';
@@ -42,7 +43,7 @@ export default function Insights() {
 }
 
 function Sections({ report, within }: { report: Report; within: string }) {
-  const { reach, members, help, events, freshness } = report;
+  const { reach, members, help, events, giving, freshness } = report;
   if (reach.listed === 0 && members.all === 0) {
     return <Banner variant="info" title="Nothing to count yet" action={<Link href="/office/import"><Button size="sm">Import a list</Button></Link>}>Bring in your list of alumni, and this page fills up as they join.</Banner>;
   }
@@ -89,6 +90,17 @@ function Sections({ report, within }: { report: Report; within: string }) {
           <Stat value={events.alumni} label="Different alumni" />
         </div>
       </Section>
+
+      {(giving.gifts > 0 || giving.open > 0) && (
+        <Section id="giving" title="Giving">
+          <div className={styles.stats}>
+            <Stat value={inRupees(giving.raised)} label="Raised" meta={within} />
+            <Stat value={giving.givers} label="Different people" />
+            <Stat value={giving.gifts} label="Gifts" />
+            <Stat value={giving.promised} label="Promises going on" />
+          </div>
+        </Section>
+      )}
 
       <Section id="list" title="How good your list is" hint={freshness.lastImportAt ? `Last import: ${formatDate(freshness.lastImportAt)}.` : 'Nothing has been imported yet.'}>
         <Bars

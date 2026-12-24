@@ -48,6 +48,7 @@ const SEALED: ReadonlyArray<[collection: string, field: string]> = [
   ['calendarconnections', 'refreshToken'],
   ['paymentaccounts', 'keySecret'],
   ['paymentaccounts', 'webhookSecret'],
+  ['gifts', 'donor.idSealed'], ['pledges', 'donor.idSealed'],
 ];
 /** Records that mean nothing without another. */
 const POINTS_TO: ReadonlyArray<[collection: string, field: string, target: string, key: string]> = [
@@ -57,6 +58,7 @@ const POINTS_TO: ReadonlyArray<[collection: string, field: string, target: strin
   ['refunds', 'payment', 'payments', '_id'],
   ['invoices', 'payment', 'payments', '_id'],
   ['referralrequests', 'opening', 'referralopenings', '_id'],
+  ['gifts', 'appeal', 'appeals', '_id'], ['gifts', 'payment', 'payments', '_id'], ['pledges', 'appeal', 'appeals', '_id'],
 ];
 
 const at = (document: Record<string, unknown>, field: string) => field.split('.').reduce<unknown>((value, key) => (value as Record<string, unknown> | undefined)?.[key], document);

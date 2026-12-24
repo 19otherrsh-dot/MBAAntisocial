@@ -91,6 +91,10 @@ export default function PrivacyPage() {
           <strong>Google Calendar or Microsoft Outlook</strong>, only if you connect one — receives your
           sessions: the time, the kind of session, and the other person’s name.
         </li>
+        <li>
+          <strong>Razorpay</strong>, only when an administrator pays for their institute’s plan online — is told
+          their name, email and what they are paying for. It handles the card or bank details; we never see them.
+        </li>
         <li><strong>Pusher</strong> — delivers messages and notifications in real time.</li>
         <li>
           <strong>Google Gemini</strong> — generates AI interview replies and resume feedback from

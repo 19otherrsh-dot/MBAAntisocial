@@ -1,6 +1,6 @@
 /**
  * What each plan allows. Limits protect the shared service from one college
- * using it all; nothing here is a price, and nobody is charged. A new plan or a
+ * using it all; nothing here is a price. Prices are set on the platform page. A new plan or a
  * new thing to count is an entry in one of these tables.
  */
 export const METRICS = ['members', 'records', 'ai', 'emails', 'storageMb'] as const;
@@ -25,8 +25,12 @@ export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
 
 export type Limits = Record<Metric, number>;
 
-/** A college's limits: what was agreed for it, else its plan's, else the server's. Pure. */
-export function limitsFor(institute: { plan: string; limits: Partial<Record<string, number>> }, fallback: { ai: number }): Limits {
+/** Nothing more of anything. What a college already has is untouched: these only ever stop it adding. */
+const NOTHING_MORE: Limits = { members: 0, records: 0, ai: 0, emails: 0, storageMb: 0 };
+
+/** A college's limits: none left when its plan has run out, else what was agreed for it, else its plan's, else the server's. Pure. */
+export function limitsFor(institute: { plan: string; limits: Partial<Record<string, number>>; limited?: boolean }, fallback: { ai: number }): Limits {
+  if (institute.limited) return { ...NOTHING_MORE };
   const plan: Partial<Record<Metric, number>> = (PLANS[institute.plan as PlanId] ?? PLANS.pilot).limits;
   const pick = (metric: Metric) => institute.limits[metric] ?? plan[metric];
   return {

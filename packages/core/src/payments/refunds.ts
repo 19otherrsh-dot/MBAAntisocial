@@ -15,7 +15,7 @@ import { ProviderError, type SentRefund } from './provider';
 export const REFUND_JOB = 'payment.refund';
 
 interface Ask {
-  payment: Pick<IPayment, '_id' | 'campus' | 'providerPaymentId'>;
+  payment: Pick<IPayment, '_id' | 'campus' | 'fund' | 'providerPaymentId' | 'offline'>;
   amount: number;
   reason: string;
   /** Names what it is for. The same thing asked twice is one refund. */
@@ -28,7 +28,7 @@ interface Ask {
 /** False when it had already been asked for. */
 export async function askRefund({ payment, amount, reason, key, by, extra }: Ask): Promise<boolean> {
   const refund = await Refund.create({
-    campus: payment.campus, payment: payment._id, providerPaymentId: extra ?? payment.providerPaymentId, amount, reason, key, extra: Boolean(extra), by: by?.id, byName: by?.name ?? '',
+    campus: payment.campus, fund: payment.fund, payment: payment._id, providerPaymentId: extra ?? payment.providerPaymentId ?? 'by hand', amount, reason, key, extra: Boolean(extra), by: by?.id, byName: by?.name ?? '',
   }).catch((error: { code?: number }) => {
     if (error.code === 11000) return null;
     throw error;
@@ -42,9 +42,22 @@ export async function askRefund({ payment, amount, reason, key, by, extra }: Ask
       throw ApiError.conflict('That is more than is left to refund.');
     }
   }
+  if (payment.offline) {
+    // It did not come through the provider, so it cannot go back that way. Whoever records this has sent it themselves.
+    await apply(refund.toObject(), { id: 'by hand', status: 'processed' });
+    return true;
+  }
   await enqueue({ type: REFUND_JOB, campus: payment.campus, payload: { refundId: String(refund._id) }, dedupeKey: `refund:${refund._id}` });
   sendSoon();
   return true;
+}
+
+/** Takes back an invoice that went out before its money, which never came. No money moves. */
+export async function cancelUnpaid(payment: IPayment, by: { id: string; name: string }): Promise<void> {
+  const refund = await Refund.create({
+    campus: payment.campus, fund: payment.fund, payment: payment._id, providerPaymentId: 'never paid', amount: payment.amount, reason: 'Never paid', key: `unpaid:${payment._id}`, status: 'done', by: by.id, byName: by.name, finishedAt: new Date(),
+  });
+  await issueCreditNote(refund.toObject());
 }
 
 /** Straight after the reply. The hourly run is there for when this fails. */
@@ -80,7 +93,7 @@ export async function sendRefund(refundId: string): Promise<void> {
   const refund = await Refund.findOne({ _id: refundId, status: 'asked' }).lean<IRefund>();
   if (!refund) return;
   try {
-    const { provider } = await providerFor(refund.campus);
+    const { provider } = await providerFor(refund.campus, refund.fund);
     await apply(refund, await provider.refund(refund.providerPaymentId, { amount: refund.amount, key: `refund-${refundId}` }));
   } catch (error) {
     // A plain no is final. Keys that have stopped working are for the office to put right, and then it goes through.
@@ -101,7 +114,7 @@ export const refundHandler: JobHandler<{ refundId: string }> = {
 /** Asks how a refund we have sent is getting on. */
 export async function updateRefund(campus: string, providerRefundId: string): Promise<void> {
   const refund = await Refund.findOne({ campus, providerRefundId, status: 'sent' }).lean<IRefund>();
-  if (refund) await apply(refund, await (await providerFor(campus)).provider.refundStatus(providerRefundId));
+  if (refund) await apply(refund, await (await providerFor(campus, refund.fund)).provider.refundStatus(providerRefundId));
 }
 
 export const refundsOf = (payments: Types.ObjectId[]) => Refund.find({ payment: { $in: payments } }).sort({ createdAt: 1 }).lean<IRefund[]>();

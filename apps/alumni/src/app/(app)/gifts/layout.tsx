@@ -1,0 +1,6 @@
+import Tabs from '@/components/Tabs';
+import { OWN_TABS } from '@/components/places';
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <><Tabs label="You" tabs={OWN_TABS} />{children}</>;
+}

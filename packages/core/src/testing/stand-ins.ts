@@ -15,6 +15,7 @@ const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
 
 export function startStandIns(port: number) {
   const bank = new FakeProvider();
+  const plans = new Map<string, Record<string, never>>();
   const files = new Map<string, { bytes: number; format: string; width: number; height: number }>();
   const asPayment = ({ id, orderId, amount, captured, method, fee, at }: FakeProvider['payments'][number]) => ({ id, order_id: orderId, amount, currency: 'INR', status: captured ? 'captured' : 'failed', method, fee, created_at: seconds(at) });
 
@@ -23,6 +24,14 @@ export function startStandIns(port: number) {
     ['GET', /^\/v1\/orders$/, () => ({ count: 0, items: [] })],
     ['POST', /^\/v1\/orders$/, (_, body) => bank.createOrder(body as never)],
     ['GET', /^\/v1\/orders\/([^/]+)\/payments$/, async ([, order]) => ({ items: (await bank.paymentsOf(order)).map(asPayment) })],
+    ['GET', /^\/v1\/plans$/, () => ({ count: 0, items: [] })],
+    ['POST', /^\/v1\/plans$/, (_, body) => { const id = `plan_${plans.size + 1}`; plans.set(id, body); return { id }; }],
+    ['POST', /^\/v1\/subscriptions$/, async (_, { plan_id, total_count }) => ({ ...(await bank.startMandate({ amount: (plans.get(plan_id) as unknown as { item: { amount: number } }).item.amount, every: 'month', times: total_count })), status: 'created' })],
+    ['POST', /^\/v1\/subscriptions\/([^/]+)\/cancel$/, async ([, id]) => { await bank.stopMandate(id); return { id, status: 'cancelled' }; }],
+    ['GET', /^\/v1\/subscriptions\/([^/]+)$/, ([, id]) => ({ id, status: ({ waiting: 'created', running: 'active', paused: 'halted', ended: 'cancelled' } as const)[bank.mandates.get(id)!.status] })],
+    ['GET', /^\/v1\/invoices$/, async (_, __, request) => ({ items: (await bank.mandate(new URL(request.url!, 'http://localhost').searchParams.get('subscription_id')!, new Set())).charges.map(({ id }) => ({ payment_id: id, status: 'paid' })) })],
+    ['GET', /^\/v1\/payments\/([^/]+)$/, ([, id]) => asPayment(bank.payments.find((payment) => payment.id === id)!)],
+    ['POST', /^\/pretend\/charge$/, (_, { mandate }) => ({ payment: bank.charge(mandate) })],
     ['POST', /^\/v1\/payments\/([^/]+)\/refund$/, ([, payment], { amount }, { headers }) => bank.refund(payment, { amount, key: String(headers['x-refund-idempotency']) })],
     ['GET', /^\/v1\/refunds\/([^/]+)$/, ([, id]) => bank.refundStatus(id)],
     ['GET', /^\/v1\/payments$/, () => ({ items: bank.payments.map(asPayment) })],

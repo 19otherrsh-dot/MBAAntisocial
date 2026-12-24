@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Flag, Globe, Pause, Pencil, Play, Plus, RotateCw, Search, ShieldAlert, UserPlus } from 'lucide-react';
 import { PLANS, type PlanId } from '@campus/core/plans/registry';
 import { pluralise, timeAgo } from '@campus/core/utils';
@@ -16,6 +17,7 @@ import UsageBars from '@/components/college/UsageBars';
 import StepUpGate from '@campus/ui/security/StepUpGate';
 import { useMe } from '@/lib/client/me';
 import styles from '../app.module.css';
+import Billing from './Billing';
 import CollegeDialog from './CollegeDialog';
 import PilotDialog from './PilotDialog';
 import type { CollegeRow } from './college-form';
@@ -38,12 +40,31 @@ export default function PlatformPage() {
   }
   return (
     <StepUpGate>
-      <Platform />
+      <Suspense fallback={<div className="skeleton" style={{ height: 420 }} />}><Sections /></Suspense>
     </StepUpGate>
   );
 }
 
-function Platform() {
+/** The colleges, and what they pay. */
+function Sections() {
+  const router = useRouter();
+  const section = useSearchParams().get('tab') === 'billing' ? 'billing' : 'colleges';
+  if (section === 'colleges') return <Colleges onBilling={() => router.push('/platform?tab=billing')} />;
+  return (
+    <>
+      <div className={styles.pageHead}>
+        <div>
+          <h2 className={styles.pageTitle}>Billing</h2>
+          <p className={styles.pageSubtitle}>What colleges pay for the platform, and who has.</p>
+        </div>
+        <Button variant="secondary" onClick={() => router.push('/platform')}>Back to colleges</Button>
+      </div>
+      <Billing />
+    </>
+  );
+}
+
+function Colleges({ onBilling }: { onBilling: () => void }) {
   const { data, error, refetch } = useApiQuery<PlatformData>('/api/platform');
   const [open, setOpen] = useState<Open>(null);
   const [search, setSearch] = useState('');
@@ -73,9 +94,12 @@ function Platform() {
           <h2 className={styles.pageTitle}>Platform</h2>
           <p className={styles.pageSubtitle}>Every college on the service, what each one uses, and the work running behind the scenes.</p>
         </div>
-        <Button icon={<Plus size={16} />} onClick={() => setOpen({ kind: 'create' })}>
-          Add a college
-        </Button>
+        <div className="row gap-2 wrap">
+          <Button variant="secondary" onClick={onBilling}>Billing</Button>
+          <Button icon={<Plus size={16} />} onClick={() => setOpen({ kind: 'create' })}>
+            Add a college
+          </Button>
+        </div>
       </div>
 
       {error && <Banner variant="danger">{error}</Banner>}

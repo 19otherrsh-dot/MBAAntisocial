@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, CalendarDays, CircleUserRound, HandHeart, Newspaper, UsersRound } from 'lucide-react';
+import { Building2, CalendarDays, CircleUserRound, Gift, HandHeart, Newspaper, UsersRound } from 'lucide-react';
 import College, { type CollegeChoice } from '@campus/ui/College';
 import { cn } from '@campus/core/utils';
 import { useViewer, type ViewerInfo } from '@/lib/client/viewer';
@@ -17,8 +17,9 @@ const PLACES: ReadonlyArray<{ href: string; label: string; icon: typeof Newspape
   { href: '/events', label: 'Events', icon: CalendarDays },
   { href: '/directory', label: 'Directory', icon: UsersRound, also: ['/chapters', '/people'] },
   { href: '/help', label: 'Help', icon: HandHeart, for: (viewer) => viewer.isAlum },
+  { href: '/giving', label: 'Give', icon: Gift, for: (viewer) => viewer.hasAppeals },
   { href: '/office', label: 'Office', icon: Building2, also: ['/organise'], for: (viewer) => viewer.isOffice },
-  { href: '/me', label: 'You', icon: CircleUserRound, also: ['/membership', '/payments'] },
+  { href: '/me', label: 'You', icon: CircleUserRound, also: ['/membership', '/payments', '/gifts'] },
 ];
 
 export default function Shell({ brand, colleges, children }: {

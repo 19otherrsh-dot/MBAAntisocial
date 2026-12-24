@@ -8,4 +8,5 @@ export const OWN_TABS = [
   ['/me', 'Profile'],
   ['/membership', 'Membership'],
   ['/payments', 'Payments'],
+  ['/gifts', 'Giving'],
 ] as const;

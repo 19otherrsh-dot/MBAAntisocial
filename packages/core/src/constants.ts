@@ -632,6 +632,8 @@ export const NOTIFICATION_KINDS = [
   'event',
   'membership',
   'practice',
+  'giving',
+  'college_plan',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

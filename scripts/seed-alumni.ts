@@ -24,6 +24,7 @@ import { BillingProfile, Invoice, Payment, PaymentAccount, Refund } from '@campu
 import { CvFile, ReferralOpening, ReferralRequest } from '@campus/core/models/Referral';
 import Upload from '@campus/core/models/Upload';
 import User from '@campus/core/models/User';
+import { clearGiving, seedGiving } from './seed-giving';
 
 /**
  * The alumni side of the demo: two colleges, so it can be seen that nothing
@@ -78,13 +79,13 @@ async function member(campus: string, person: Person, password: string) {
 
 export async function clearAlumni(): Promise<void> {
   const campus = { campus: { $in: [HERE, THERE] } };
-  if (await Payment.exists({ ...campus, live: true })) throw new Error('This database holds real payments for a demo college. Not clearing it.');
+  if (await Payment.exists({ ...campus, live: true, offline: { $exists: false } })) throw new Error('This database holds real payments for a demo college. Not clearing it.');
   await Promise.all([
     AlumniRecord.deleteMany(campus), AlumniProfile.deleteMany(campus), AlumniPost.deleteMany(campus), AlumniImport.deleteMany(campus), AlumniImportRow.deleteMany(campus),
     Chapter.deleteMany(campus), JoinRequest.deleteMany(campus), Campaign.deleteMany(campus), MailDelivery.deleteMany(campus), MailSuppression.deleteMany(campus), Segment.deleteMany(campus),
     MentorOffer.deleteMany(campus), MentorMonth.deleteMany(campus), MentoringProgramme.deleteMany(campus), ReferralOpening.deleteMany(campus), ReferralRequest.deleteMany(campus), CvFile.deleteMany(campus),
     AlumniEvent.deleteMany(campus), EventBooking.deleteMany(campus), EventPhoto.deleteMany(campus), DuesPlan.deleteMany(campus), DuesMember.deleteMany(campus), Upload.deleteMany(campus),
-    PaymentAccount.deleteMany(campus), BillingProfile.deleteMany(campus), Payment.deleteMany(campus), Refund.deleteMany(campus), Invoice.deleteMany(campus),
+    PaymentAccount.deleteMany(campus), BillingProfile.deleteMany(campus), Payment.deleteMany(campus), Refund.deleteMany(campus), Invoice.deleteMany(campus), clearGiving(campus),
   ]);
 }
 
@@ -130,9 +131,11 @@ export async function seedAlumni(password: string): Promise<void> {
   await Chapter.updateOne({ _id: fintech._id }, { $set: { leads: [farhan] } });
   await seedEvents(office._id, { nandini, farhan, ishaan, lakshmi, pune: pune._id });
   await seedHelp({ nandini, farhan, leela: leela._id });
+  await seedGiving(HERE, office, { _id: farhan, name: 'Farhan Ali', email: 'farhan@example.com', gradYear: 2015 });
 
   // Accepting people writes to the log as it would for real; a demo starts without that noise.
   await AuditLog.collection.deleteMany({ campus: { $in: [HERE, THERE] }, action: 'alumni.joined' satisfies AuditAction, actor: { $in: people.map((person) => new Types.ObjectId(String(person._id))) } });
+  await AuditLog.collection.deleteMany({ campus: HERE, action: { $in: ['gift.recorded', 'giving.setup'] satisfies AuditAction[] }, actor: new Types.ObjectId(String(office._id)) });
   console.log(`Created ${people.length} alumni, ${NOT_JOINED.length} people to invite, 2 chapters and an alumni office at each of 2 colleges.`);
 }
 

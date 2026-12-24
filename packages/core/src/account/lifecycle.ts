@@ -26,6 +26,7 @@ import { CARD_DATA } from '../cards/personal-data';
 import { CALENDAR_DATA } from '../calendars/personal-data';
 import { MENTORING_DATA } from '../mentoring/personal-data';
 import { REFERRAL_DATA } from '../referrals/personal-data';
+import { GIVING_DATA } from '../giving/personal-data';
 import { DUES_DATA } from '../dues/personal-data';
 import { EVENT_DATA } from '../events/personal-data';
 import { PAYMENT_DATA } from '../payments/personal-data';
@@ -37,8 +38,8 @@ import type { EraseOptions, PersonalData } from './personal-data';
  * owes its users (India's DPDP Act, and GDPR for anyone abroad).
  */
 
-/** Areas that look after their own part. Add a new one here. Bookings go before payments, which their refunds come from, and files last. */
-const AREAS: readonly PersonalData[] = [ALUMNI_DATA, CV_DATA, PRACTICE_DATA, CARD_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, UPLOAD_DATA];
+/** Areas that look after their own part. Add a new one here. Giving goes first: if someone's bank cannot be told to stop, nothing is deleted. Bookings go before payments, which their refunds come from, and files last. */
+const AREAS: readonly PersonalData[] = [GIVING_DATA, ALUMNI_DATA, CV_DATA, PRACTICE_DATA, CARD_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, UPLOAD_DATA];
 
 /** Everything stored about one person, as plain JSON. Secrets are excluded. */
 export async function exportAccount(userId: string) {

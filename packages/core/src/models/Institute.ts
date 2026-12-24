@@ -50,6 +50,8 @@ export interface IInstitute {
   pilot?: Pilot;
   /** How its students' CVs look. Unset means the usual format. */
   cvFormat?: CvFormat;
+  /** Its plan has run out: it keeps what it has and cannot add to it. Worked out by `billing/state.ts`. */
+  limited: boolean;
   status: 'active' | 'paused';
   createdBy?: Types.ObjectId;
   createdAt: Date;
@@ -99,6 +101,7 @@ const InstituteSchema = new Schema<IInstitute>(
         { _id: false }
       ),
     },
+    limited: { type: Boolean, default: false },
     status: { type: String, enum: ['active', 'paused'], default: 'active' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },

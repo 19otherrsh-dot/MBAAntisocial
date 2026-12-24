@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ hoo
   await connectDB();
   const account = raw.length <= MOST ? await accountForHook((await params).hook) : null;
   if (!account || !signedByRazorpay(raw, request.headers.get('x-razorpay-signature') ?? '', account.secret)) return new NextResponse('Bad signature', { status: 401 });
-  await heardFrom(account.campus);
+  await heardFrom(account.hook);
   try {
     await settleReport(account.campus, readReport(raw));
   } catch (error) {

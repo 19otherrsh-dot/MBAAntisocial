@@ -3,13 +3,14 @@ import { ApiError } from '../api/errors';
 import { Invoice, Payment, type IInvoice, type InvoiceKind, type IPayment, type IRefund, type PaymentLine } from '../models/Payment';
 import { billingOf } from './account';
 import { financialYear, shareOut, taxLine } from './gst';
+import { PAPERS } from './papers';
 
 /**
  * Invoices, receipts and credit notes. Tax rules want numbers that run without
  * gaps, so a number is taken by writing the document that uses it: the next
  * one after the last, and again if someone else got there first.
  */
-const LETTER: Record<InvoiceKind, string> = { invoice: 'I', receipt: 'R', credit_note: 'C' };
+const LETTER: Record<InvoiceKind, string> = { invoice: 'I', receipt: 'R', donation: 'D', credit_note: 'C' };
 const TRIES = 50;
 const isDuplicate = (error: unknown) => (error as { code?: number }).code === 11000;
 
@@ -42,15 +43,17 @@ export async function issueInvoice(payment: IPayment, now = new Date()): Promise
   const billing = await billingOf(payment.campus);
   const registered = Boolean(billing.gstin);
   const place = payment.place || billing.state;
+  const { billTo } = payment;
   return issue(
     {
       campus: payment.campus, payment: payment._id,
       // Tax can only be charged by someone registered for it, on something that carries it.
       kind: registered && payment.lines.some((line) => line.gstRate > 0) ? 'invoice' : 'receipt',
       seller: { name: billing.legalName, address: billing.address, gstin: billing.gstin, state: billing.state },
-      buyer: { name: payment.payerName, email: payment.payerEmail }, place,
-      lines: payment.lines.filter((line) => line.price > 0).map((line) => taxLine(line, { registered, sameState: place === billing.state, sac: billing.sac[payment.purpose] })),
-      total: payment.amount,
+      buyer: billTo ? { name: billTo.name, email: payment.payerEmail, address: billTo.address, gstin: billTo.gstin } : { name: payment.payerName, email: payment.payerEmail }, place,
+      lines: payment.lines.filter((line) => line.price > 0).map((line) => taxLine(line, { registered, sameState: place === billing.state, sac: billing.sac[payment.purpose as keyof typeof billing.sac] ?? '' })),
+      total: payment.amount, test: !payment.live,
+      ...(await PAPERS[payment.purpose]?.(payment)),
     },
     billing.prefix, now
   );
@@ -61,12 +64,12 @@ export async function issueCreditNote(refund: IRefund, now = new Date()): Promis
   if (refund.extra || refund.key.startsWith(UNDELIVERED)) return null;
   // Someone quick can cancel before their invoice has been written, and it has to come first.
   const original = await issueInvoice((await Payment.findById(refund.payment).lean<IPayment>())!, now);
-  const { campus, payment, seller, buyer, place } = original;
+  const { campus, payment, seller, buyer, place, donation, test } = original;
   const lines: PaymentLine[] = original.lines.map(({ label, quantity, price, gstRate }) => ({ label, quantity, price, gstRate }));
   const sac = new Map(original.lines.map((line) => [line.label, line.sac]));
   return issue(
     {
-      campus, payment, refund: refund._id, kind: 'credit_note', seller, buyer, place, total: refund.amount,
+      campus, payment, refund: refund._id, kind: 'credit_note', seller, buyer, place, donation, test, total: refund.amount,
       lines: shareOut(lines, refund.amount).map((line) => taxLine(line, { registered: Boolean(seller.gstin), sameState: place === seller.state, sac: sac.get(line.label) })),
       against: { number: original.number, issuedAt: original.issuedAt },
     },
@@ -82,9 +85,10 @@ const present = (doc: IInvoice) => {
 export type InvoiceView = ReturnType<typeof present>;
 
 /** One invoice, for the person who paid it or for the office of the college they paid. Whoever calls says which they have checked. */
-export async function readInvoice(reader: { payer: string } | { office: string }, id: string): Promise<InvoiceView> {
+export type InvoiceReader = { payer: string } | { office: string } | { billedTo: string };
+export async function readInvoice(reader: InvoiceReader, id: string): Promise<InvoiceView> {
   const doc = await Invoice.findById(id).lean<IInvoice>();
-  const allowed = doc && ('office' in reader ? doc.campus === reader.office : await Payment.exists({ _id: doc.payment, payer: reader.payer }));
+  const allowed = doc && ('office' in reader ? doc.campus === reader.office : await Payment.exists({ _id: doc.payment, ...('billedTo' in reader ? { 'billTo.campus': reader.billedTo } : { payer: reader.payer }) }));
   if (!allowed) throw ApiError.notFound('There is no such invoice.');
   return present(doc);
 }

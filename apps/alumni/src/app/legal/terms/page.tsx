@@ -21,6 +21,8 @@ export default function TermsPage() {
         <li>Nothing abusive, misleading, unlawful, or that belongs to someone else.</li>
         <li>The alumni office may hide a post that breaks these terms.</li>
       </ul>
+      <h2>Giving</h2>
+      <p>A gift is to your college, not to us, and goes straight into its account. The college decides how it is spent, within what the appeal says, and whether one can be sent back. A promise to give is a promise, not a debt: you can stop at any time.</p>
       <h2>Your account</h2>
       <p>Keep your password to yourself. Your college may suspend an account that breaks these terms or does not belong to one of its alumni. You can leave at any time, and take a copy of your data with you.</p>
       <h2>What we do not promise</h2>

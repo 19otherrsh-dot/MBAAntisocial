@@ -70,7 +70,8 @@ it('reports count only when signed with the college’s own secret, over the exa
   assert.equal(signedByRazorpay(`${raw} `, signature, 's3cret'), false);
   assert.equal(signedByRazorpay(raw, signature, 'other'), false);
   assert.equal(signedByRazorpay(raw, createHmac('sha256', '').update(raw).digest('hex'), ''), false);
-  assert.deepEqual(readReport(raw), { orderId: 'order_9', refundId: undefined });
+  assert.deepEqual(readReport(raw), { orderId: 'order_9', refundId: undefined, mandateId: undefined });
+  assert.equal(readReport('{"payload":{"subscription":{"entity":{"id":"sub_1"}},"payment":{"entity":{"id":"pay_1"}}}}').mandateId, 'sub_1');
   assert.deepEqual(readReport('{"payload":{"payment":{"entity":{"order_id":{"$gt":""}}}}}').orderId, undefined);
 });
 
@@ -89,6 +90,31 @@ it('Razorpay is asked the right things, and its answers are told apart', async (
   assert.equal(await temporary(() => new Response('<html>', { status: 200 })), true);
   reply = () => Response.json({ items: [{ id: 'p', order_id: 'o', amount: 100, currency: 'USD', status: 'captured', created_at: 1 }, { id: 'q', order_id: 'o', amount: 100, currency: 'INR', status: 'authorized', created_at: 1 }] });
   assert.deepEqual((await razorpay.paymentsOf('o')).map(({ amount, captured }) => [amount, captured]), [[0, true], [100, false]]);
+});
+
+it('a regular gift is a plan and a subscription at Razorpay, and only payments it vouches for count', async () => {
+  const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+  const answers: Record<string, unknown> = {
+    'POST /v1/plans': { id: 'plan_1' }, 'POST /v1/subscriptions': { id: 'sub_1', status: 'created' }, 'GET /v1/subscriptions/sub_1': { id: 'sub_1', status: 'halted' }, 'POST /v1/subscriptions/sub_1/cancel': { id: 'sub_1', status: 'cancelled' },
+    'GET /v1/invoices': { items: [{ payment_id: 'pay_1', status: 'paid' }, { payment_id: 'pay_2', status: 'paid' }, { payment_id: null, status: 'issued' }] },
+    'GET /v1/payments/pay_2': { id: 'pay_2', order_id: 'order_2', amount: 50_000, currency: 'INR', status: 'captured', method: 'upi', fee: 100, created_at: 1 },
+  };
+  let refuse = false;
+  const razorpay = new Razorpay({ id: 'rzp_test_1', secret: 'shh' }, 'https://api.razorpay.com', async (url, init) => {
+    const { pathname, search } = new URL(String(url));
+    calls.push({ url: `${init!.method} ${pathname}${search}`, body: init!.body ? JSON.parse(String(init!.body)) : {} });
+    if (refuse) return Response.json({ error: { description: 'Not enabled.' } }, { status: 400 });
+    return Response.json(answers[`${init!.method} ${pathname}`] ?? null);
+  });
+  assert.deepEqual(await razorpay.startMandate({ amount: 50_000, every: 'quarter', times: 4, label: 'Gift to Library', notes: { for: 'gift' } }), { id: 'sub_1' });
+  assert.deepEqual(calls[0].body, { period: 'monthly', interval: 3, item: { name: 'Gift to Library', amount: 50_000, currency: 'INR' }, notes: { for: 'gift' } });
+  assert.deepEqual([calls[1].body.plan_id, calls[1].body.total_count], ['plan_1', 4]);
+  const { status, charges } = await razorpay.mandate('sub_1', new Set(['pay_1']));
+  assert.deepEqual([status, charges.map(({ id, orderId, amount }) => [id, orderId, amount])], ['paused', [['pay_2', 'order_2', 50_000]]]);
+  await razorpay.stopMandate('sub_1');
+  assert.deepEqual([calls.at(-1)!.url, calls.at(-1)!.body], ['POST /v1/subscriptions/sub_1/cancel', { cancel_at_cycle_end: 0 }]);
+  refuse = true;
+  assert.equal(await razorpay.canRecur(), false);
 });
 
 it('files are checked by ending and size, and what is signed says where, once, and of what kind', () => {

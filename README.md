@@ -312,6 +312,20 @@ sealed, and never the money.
 **Receipts are never edited.** A refund adds a credit note. They stay when the payer leaves, with
 nothing pointing to an account.
 
+**A gift says what the law asks and no more.** Citizenship is a question, because the law sends foreign
+gifts to a separate account and nothing else can tell. A tax number is asked for only by someone who wants
+the certificate, sealed at once, and shown by its last four characters from then on.
+
+**A promise is worked out, not kept.** How far along a pledge is comes from counting its gifts, so nothing
+drifts when a gift is refunded or a report arrives twice. When a bank collects by itself, each charge
+becomes a payment like any other, and the same code gives it a receipt.
+
+**The platform is one more payee.** Colleges pay it through the code that pays them, under a name no
+college can have. That is one set of rules for refunds, tax and numbering, and one place for a mistake.
+
+**Not paying never locks anyone out.** A college whose plan has ended keeps everything and can add nothing.
+`standingOf()` decides, from dates alone.
+
 **The door works from the phone.** The list is taken along as hashes of the tickets, so a lost
 phone is not a pile of blank ones. What is noted is stored on the phone first and sent when there
 is a signal; two doors that were both offline are merged person by person, the latest word winning.

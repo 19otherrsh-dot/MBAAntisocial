@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { pretendCloudinary as cloudinary, pretender } from '@campus/core/testing/pretend';
+import { pretendCloudinary as cloudinary, pretender, pretendRazorpay as razorpay } from '@campus/core/testing/pretend';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /** Where the stand-in for Razorpay and Cloudinary listens: see the Playwright config. */
@@ -10,23 +10,7 @@ export const pretendCloudinary = (page: Page) => cloudinary(page, PORT);
 export const refundsSent = (request: APIRequestContext, payment: string): Promise<Array<{ amount: number }>> => pretend(request, `refunds/${payment}`);
 export const payAtBank = async (request: APIRequestContext, order: string): Promise<string> => (await pretend(request, 'pay', { order })).payment;
 
-/** In place of Razorpay's form: a button that pays, and reports back as theirs does. */
-export async function pretendRazorpay(page: Page) {
-  await page.exposeFunction('payAtBank', (order: string) => payAtBank(page.request, order));
-  await page.route('https://checkout.razorpay.com/v1/checkout.js', (route) => route.fulfill({
-    contentType: 'text/javascript',
-    body: `window.Razorpay = class {
-      constructor(options) { this.options = options; }
-      on() {}
-      open() {
-        const button = document.createElement('button');
-        button.textContent = 'Pay at the bank';
-        button.onclick = async () => { button.remove(); await window.payAtBank(this.options.order_id); this.options.handler({}); };
-        document.body.prepend(button);
-      }
-    };`,
-  }));
-}
+export const pretendRazorpay = (page: Page) => razorpay(page, PORT);
 
 /** Connects the college's Razorpay account, on screen, and gives back what Razorpay would be told. */
 export async function connectRazorpay(office: Page): Promise<{ hook: string; secret: string }> {

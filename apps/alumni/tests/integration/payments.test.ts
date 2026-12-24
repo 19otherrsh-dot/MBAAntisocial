@@ -187,7 +187,7 @@ it('checking against Razorpay finds what we missed, and leaves other sales alone
   await pay(heard!);
   provider.pay((await paymentOf(unheard!)).orderId!);
   provider.payments.push({ id: 'pay_shop', orderId: 'order_shop', amount: 9_900, captured: true, method: 'card', fee: 0, at: new Date() });
-  const period = { from: new Date(Date.now() - 3_600_000), to: new Date(Date.now() + 3_600_000) };
+  const period = { from: new Date(Date.now() - 3_600_000), to: new Date(Date.now() + 3_600_000), fund: 'main' as const };
   const found = await lib.money.reconcile(staff, period);
   assert.deepEqual([found.matched.count, found.matched.amount, found.fixed.length, found.elsewhere.amount, found.missing.length], [2, 236_000, 1, 9_900, 0]);
   assert.equal((await bookingOf(unheard!))!.status, 'confirmed');

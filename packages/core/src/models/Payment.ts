@@ -14,8 +14,12 @@ export interface BillingDetails {
   /** Starts every invoice number. */
   prefix: string;
   /** Service codes, as the college's accountant gives them. */
-  sac: { event: string; dues: string };
+  sac: { event: string; dues: string; plan: string };
 }
+
+/** Gifts from foreign sources have to arrive in an account of their own, by law. Everything else goes into the main one. */
+export const FUNDS = ['main', 'foreign'] as const;
+export type Fund = (typeof FUNDS)[number];
 
 /**
  * A college's own account with the payment provider. Money goes straight into
@@ -25,6 +29,7 @@ export interface BillingDetails {
 export interface IPaymentAccount {
   _id: Types.ObjectId;
   campus: string;
+  fund: Fund;
   keyId: string;
   /** Sealed, and never fetched unless asked for by name. */
   keySecret: string;
@@ -39,7 +44,8 @@ export interface IPaymentAccount {
   connectedAt: Date;
 }
 const PaymentAccountSchema = new Schema<IPaymentAccount>({
-  campus: { type: String, required: true, unique: true, maxlength: 120 },
+  campus: { type: String, required: true, maxlength: 120 },
+  fund: { type: String, enum: FUNDS, default: 'main' },
   keyId: { type: String, required: true, maxlength: 60 },
   keySecret: { type: String, required: true, select: false },
   webhookSecret: { type: String, required: true, select: false },
@@ -49,6 +55,7 @@ const PaymentAccountSchema = new Schema<IPaymentAccount>({
   connectedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   connectedAt: { type: Date, default: Date.now },
 });
+PaymentAccountSchema.index({ campus: 1, fund: 1 }, { unique: true });
 
 export interface IBillingProfile extends BillingDetails {
   _id: Types.ObjectId;
@@ -61,14 +68,36 @@ const BillingProfileSchema = new Schema<IBillingProfile>({
   gstin: { type: String, default: '', maxlength: 15 },
   state: { type: String, default: '', maxlength: 2 },
   prefix: { type: String, default: '', maxlength: 3 },
-  sac: { event: { type: String, default: '', maxlength: 8 }, dues: { type: String, default: '', maxlength: 8 } },
+  sac: { event: { type: String, default: '', maxlength: 8 }, dues: { type: String, default: '', maxlength: 8 }, plan: { type: String, default: '', maxlength: 8 } },
 });
 
-export const PAYMENT_PURPOSES = ['event', 'dues'] as const;
+/** `gift` is a donation to a college. `plan` is a college paying for the platform itself. */
+export const PAYMENT_PURPOSES = ['event', 'dues', 'gift', 'plan'] as const;
 export type PaymentPurpose = (typeof PAYMENT_PURPOSES)[number];
 /** `dropped` is one nobody finished. Money can still arrive for it, and is then dealt with. */
 export const PAYMENT_STATUSES = ['waiting', 'paid', 'dropped'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/** Money that came some other way, and was written down by a person. */
+export const OFFLINE_WAYS = ['bank', 'cheque', 'cash', 'other'] as const;
+export type OfflineWay = (typeof OFFLINE_WAYS)[number];
+export interface OfflinePayment {
+  how: OfflineWay;
+  /** A cheque or transfer number. */
+  reference: string;
+  /** Tax the payer kept back and paid to the government in our name. Counts as paid. */
+  withheld: number;
+  byName: string;
+}
+
+/** Who an invoice is made out to, when that is an organisation and not whoever pressed the button. */
+export interface BillTo {
+  campus: string;
+  name: string;
+  address: string;
+  gstin: string;
+  state: string;
+}
 
 /** One line of a bill. Prices include tax. */
 export interface PaymentLine {
@@ -80,9 +109,12 @@ export interface PaymentLine {
 
 export interface IPayment {
   _id: Types.ObjectId;
+  /** Whose money it is: a college, or the platform itself. */
   campus: string;
+  /** Which of their accounts it goes into. */
+  fund: Fund;
   purpose: PaymentPurpose;
-  /** The booking, or the membership plan. */
+  /** The booking, the membership plan, the gift, or what the college is buying. */
   subject: Types.ObjectId;
   /** Gone once they delete their account; the payment is the college's record too, and stays. */
   payer?: Types.ObjectId;
@@ -95,6 +127,11 @@ export interface IPayment {
   place: string;
   live: boolean;
   orderId?: string;
+  /** The provider's id for a standing instruction to the bank, when this is one of its payments. */
+  mandate?: string;
+  /** Set for money that did not come through the provider. */
+  offline?: OfflinePayment;
+  billTo?: BillTo;
   /** The provider's id for the money that came in. */
   providerPaymentId?: string;
   method: string;
@@ -113,6 +150,7 @@ export interface IPayment {
 const PaymentSchema = new Schema<IPayment>(
   {
     campus: { type: String, required: true, maxlength: 120 },
+    fund: { type: String, enum: FUNDS, default: 'main' },
     purpose: { type: String, enum: PAYMENT_PURPOSES, required: true },
     subject: { type: Schema.Types.ObjectId, required: true },
     payer: { type: Schema.Types.ObjectId, ref: 'User' },
@@ -124,6 +162,9 @@ const PaymentSchema = new Schema<IPayment>(
     place: { type: String, default: '', maxlength: 2 },
     live: { type: Boolean, required: true },
     orderId: { type: String, maxlength: 60 },
+    mandate: { type: String, maxlength: 60 },
+    offline: { type: new Schema({ how: { type: String, enum: OFFLINE_WAYS, required: true }, reference: { type: String, default: '', maxlength: 80 }, withheld: { type: Number, default: 0, min: 0 }, byName: { type: String, default: '', maxlength: 80 } }, { _id: false }) },
+    billTo: { type: new Schema({ campus: { type: String, required: true, maxlength: 120 }, name: { type: String, required: true, maxlength: 160 }, address: { type: String, default: '', maxlength: 400 }, gstin: { type: String, default: '', maxlength: 15 }, state: { type: String, default: '', maxlength: 2 } }, { _id: false }) },
     providerPaymentId: { type: String, maxlength: 60 },
     method: { type: String, default: '', maxlength: 30 },
     fee: { type: Number, default: 0 },
@@ -136,6 +177,10 @@ const PaymentSchema = new Schema<IPayment>(
   { timestamps: true }
 );
 PaymentSchema.index({ orderId: 1 }, { unique: true, partialFilterExpression: { orderId: { $exists: true } } });
+// One payment at the bank is one payment here, however it was noticed.
+PaymentSchema.index({ providerPaymentId: 1 }, { unique: true, partialFilterExpression: { providerPaymentId: { $exists: true } } });
+PaymentSchema.index({ mandate: 1 }, { partialFilterExpression: { mandate: { $exists: true } } });
+PaymentSchema.index({ 'billTo.campus': 1, createdAt: -1 }, { partialFilterExpression: { 'billTo.campus': { $exists: true } } });
 PaymentSchema.index({ campus: 1, createdAt: -1 });
 PaymentSchema.index({ campus: 1, paidAt: -1 });
 PaymentSchema.index({ purpose: 1, subject: 1 });
@@ -149,6 +194,7 @@ export type RefundStatus = (typeof REFUND_STATUSES)[number];
 export interface IRefund {
   _id: Types.ObjectId;
   campus: string;
+  fund: Fund;
   payment: Types.ObjectId;
   /** Which of the provider's payments it comes out of. Not the payment's own when someone paid twice. */
   providerPaymentId: string;
@@ -169,6 +215,7 @@ export interface IRefund {
 const RefundSchema = new Schema<IRefund>(
   {
     campus: { type: String, required: true, maxlength: 120 },
+    fund: { type: String, enum: FUNDS, default: 'main' },
     payment: { type: Schema.Types.ObjectId, ref: 'Payment', required: true },
     providerPaymentId: { type: String, required: true, maxlength: 60 },
     amount: { ...paise, min: 1 },
@@ -196,8 +243,24 @@ export interface InvoiceLine extends PaymentLine {
   igst: number;
   total: number;
 }
-export const INVOICE_KINDS = ['invoice', 'receipt', 'credit_note'] as const;
+export const INVOICE_KINDS = ['invoice', 'receipt', 'donation', 'credit_note'] as const;
 export type InvoiceKind = (typeof INVOICE_KINDS)[number];
+
+/** What a donation receipt says beyond the amount. Copied when it is issued, like the rest. */
+export interface DonationFacts {
+  /** The appeal it was given to. */
+  purpose: string;
+  /** What kind of gift, in the tax form's words. */
+  type: string;
+  mode: string;
+  /** The donor's number, with most of it hidden: this is a paper people forward. */
+  donorId: string;
+  pan: string;
+  approval: string;
+  fcra: string;
+  /** What the donor can and cannot claim, as the law stood. */
+  note: string;
+}
 
 /** As issued. Nothing here follows later changes to the payment, the person, or the college. */
 export interface IInvoice {
@@ -211,7 +274,10 @@ export interface IInvoice {
   payment: Types.ObjectId;
   refund?: Types.ObjectId;
   seller: { name: string; address: string; gstin: string; state: string };
-  buyer: { name: string; email: string };
+  buyer: { name: string; email: string; address?: string; gstin?: string };
+  donation?: DonationFacts;
+  /** Made with practice keys: no money moved, and it proves nothing. */
+  test: boolean;
   place: string;
   lines: InvoiceLine[];
   total: number;
@@ -229,7 +295,9 @@ const InvoiceSchema = new Schema<IInvoice>({
   payment: { type: Schema.Types.ObjectId, ref: 'Payment', required: true },
   refund: { type: Schema.Types.ObjectId, ref: 'Refund' },
   seller: { name: String, address: String, gstin: { type: String, default: '' }, state: { type: String, default: '' } },
-  buyer: { name: String, email: { type: String, default: '' } },
+  buyer: { name: String, email: { type: String, default: '' }, address: { type: String, default: '' }, gstin: { type: String, default: '' } },
+  donation: { type: new Schema({ purpose: String, type: { type: String }, mode: String, donorId: String, pan: String, approval: String, fcra: String, note: String }, { _id: false }) },
+  test: { type: Boolean, default: false },
   place: { type: String, default: '' },
   lines: [{ _id: false, label: String, quantity: Number, price: Number, gstRate: money, sac: { type: String, default: '' }, taxable: money, cgst: money, sgst: money, igst: money, total: money }],
   total: { type: Number, required: true },

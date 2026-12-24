@@ -3,7 +3,7 @@ import { containing } from '../alumni/criteria';
 import { ApiError } from '../api/errors';
 import { pageMeta, paginate, paginationSchema, type Actor } from '../api/handler';
 import { recordAudit } from '../audit';
-import { Invoice, Payment, PAYMENT_PURPOSES, type IInvoice, type IPayment } from '../models/Payment';
+import { FUNDS, Invoice, Payment, PAYMENT_PURPOSES, type IInvoice, type IPayment } from '../models/Payment';
 import { formatDate } from '../utils';
 import { providerFor } from './account';
 import { DELIVERIES } from './deliveries';
@@ -27,7 +27,7 @@ async function present(payments: IPayment[]) {
   const of = <T extends { payment: unknown }>(all: T[], id: unknown) => all.filter((entry) => String(entry.payment) === String(id));
   return payments.map((payment) => ({
     id: String(payment._id), purpose: payment.purpose, description: payment.description, name: payment.payerName, email: payment.payerEmail, amount: payment.amount, status: payment.status,
-    at: payment.paidAt ?? payment.createdAt, method: payment.method, reference: payment.providerPaymentId ?? '', refundable: payment.status === 'paid' ? payment.refundable : 0, live: payment.live,
+    at: payment.paidAt ?? payment.createdAt, method: payment.method, reference: payment.providerPaymentId ?? payment.offline?.reference ?? '', byHand: Boolean(payment.offline), wholeOnly: Boolean(DELIVERIES[payment.purpose].wholeOnly), fund: payment.fund, billedTo: payment.billTo?.name ?? '', refundable: payment.status === 'paid' ? payment.refundable : 0, live: payment.live,
     refunds: of(refunds, payment._id).map((refund) => ({ id: String(refund._id), amount: refund.amount, status: refund.status, reason: refund.reason, error: refund.error, by: refund.byName, at: refund.createdAt })),
     invoices: of(invoices, payment._id).map((invoice) => ({ id: String(invoice._id), number: invoice.number, kind: invoice.kind })),
   }));
@@ -64,24 +64,26 @@ export async function refundPayment(by: Actor, id: string, { amount, reason, tak
   const payment = await Payment.findOne({ _id: id, campus: by.campus, status: 'paid' }).lean<IPayment>();
   if (!payment) throw ApiError.notFound('There is no such payment.');
   if (!payment.settledAt) throw ApiError.conflict('This payment is still being worked through. Try again in a minute.');
+  const { takeBack: undo, wholeOnly } = DELIVERIES[payment.purpose];
+  if (wholeOnly && amount !== payment.amount) throw ApiError.unprocessable('Some fields need fixing.', { amount: 'This one goes back whole, because its receipt is cancelled with it.' });
   const asked = await askRefund({ payment, amount, reason, key: `office:${id}:${once}`, by });
   if (asked) await recordAudit({ actor: by, action: 'payment.refunded', target: { type: 'payment', id, label: `${payment.payerName}: ${payment.description}`.slice(0, 200) }, detail: { amount, reason, takeBack } });
   // Repeated along with a repeated press, in case the first one got no further than the money.
-  if (takeBack) await DELIVERIES[payment.purpose].takeBack(payment);
+  if (takeBack || wholeOnly) await undo(payment);
 }
 
 /* ───────────────── Checking against the provider ───────────────── */
 
 export const periodSchema = z
-  .object({ from: z.coerce.date(), to: z.coerce.date() })
+  .object({ from: z.coerce.date(), to: z.coerce.date(), fund: z.enum(FUNDS).default('main') })
   .refine(({ from, to }) => to > from, { path: ['to'], message: 'The end has to be after the start.' })
   .refine(({ from, to }) => to.getTime() - from.getTime() <= 93 * 86_400_000, { path: ['to'], message: 'Three months at most.' });
 export type Period = z.infer<typeof periodSchema>;
 
 const MOST = 5_000;
 
-async function everythingTaken(campus: string, { from, to }: Period): Promise<TakenPayment[]> {
-  const { provider } = await providerFor(campus);
+async function everythingTaken(campus: string, { from, to, fund }: Period): Promise<TakenPayment[]> {
+  const { provider } = await providerFor(campus, fund);
   const all: TakenPayment[] = [];
   for (;;) {
     const { payments, more } = await provider.taken(from, to, all.length);
@@ -105,7 +107,7 @@ export async function reconcile(by: Actor, period: Period) {
   const seen = new Set(taken.map((payment) => payment.id));
   const elsewhere = taken.filter((payment) => !ours.has(payment.orderId));
   // Right at the edges of the period the two clocks can disagree, so a payment there is looked up rather than reported.
-  const missing = (await Payment.find({ campus: by.campus, status: 'paid', paidAt: { $gte: period.from, $lt: period.to } }).lean<IPayment[]>()).filter((payment) => !seen.has(payment.providerPaymentId!));
+  const missing = (await Payment.find({ campus: by.campus, fund: period.fund, offline: { $exists: false }, status: 'paid', paidAt: { $gte: period.from, $lt: period.to } }).lean<IPayment[]>()).filter((payment) => !seen.has(payment.providerPaymentId!));
   const sum = (payments: readonly { amount: number }[]) => payments.reduce((total, payment) => total + payment.amount, 0);
   const matched = taken.filter((payment) => ours.has(payment.orderId));
   return {
@@ -116,7 +118,7 @@ export async function reconcile(by: Actor, period: Period) {
 export type Reconciliation = Awaited<ReturnType<typeof reconcile>>;
 
 /** Every invoice, receipt and credit note, with the tax split out, for the college's accountant. */
-export async function accountRows(campus: string, { from, to }: Period): Promise<unknown[][]> {
+export async function accountRows(campus: string, { from, to }: Pick<Period, 'from' | 'to'>): Promise<unknown[][]> {
   const documents = await Invoice.find({ campus, issuedAt: { $gte: from, $lt: to } }).sort({ issuedAt: 1, n: 1 }).lean<IInvoice[]>();
   const payments = new Map((await Payment.find({ _id: { $in: documents.map((doc) => doc.payment) } }).select('providerPaymentId method description live').lean()).map((payment) => [String(payment._id), payment]));
   const rupees = (paise: number) => (paise / 100).toFixed(2);

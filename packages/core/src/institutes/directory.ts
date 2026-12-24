@@ -24,6 +24,8 @@ export interface Institute {
   pilot: Pilot | null;
   /** Null means the usual one. */
   cvFormat: CvFormat | null;
+  /** Its plan has run out. See `billing/standing.ts`. */
+  limited: boolean;
   status: 'active' | 'paused';
 }
 
@@ -45,7 +47,7 @@ export function defaultInstitute(key: string): Institute {
   return {
     id: null, key, name: key, slug: slugify(key), emailDomains: [], openSignup: true, hosts: [],
     branding: { logoUrl: '', colour: '' }, programmes: [], departments: [],
-    apps: { student: true, alumni: false }, alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, status: 'active',
+    apps: { student: true, alumni: false }, alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, limited: false, status: 'active',
   };
 }
 
@@ -84,7 +86,7 @@ function toInstitute(doc: IInstitute): Institute {
     departments: doc.departments ?? [],
     apps: { student: doc.apps?.student ?? true, alumni: doc.apps?.alumni ?? false },
     alumniOffice: { replyTo: doc.alumniOffice?.replyTo ?? '', joinOpen: doc.alumniOffice?.joinOpen ?? true },
-    plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, pilot: doc.pilot ?? null, cvFormat: doc.cvFormat ?? null, status: doc.status,
+    plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, pilot: doc.pilot ?? null, cvFormat: doc.cvFormat ?? null, limited: doc.limited ?? false, status: doc.status,
   };
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import CollegePlan from '@campus/ui/billing/CollegePlan';
 import StepUpGate from '@campus/ui/security/StepUpGate';
 import AiUsage from './AiUsage';
 import College from './College';
@@ -27,6 +28,7 @@ const TABS = [
   { value: 'ai', label: 'AI usage' },
   { value: 'comps', label: 'Competitions' },
   { value: 'college', label: 'College' },
+  { value: 'plan', label: 'Plan' },
   { value: 'audit', label: 'Audit log' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
@@ -86,6 +88,7 @@ function Admin() {
       {tab === 'ai' && <AiUsage />}
       {tab === 'comps' && <Competitions />}
       {tab === 'college' && <College />}
+      {tab === 'plan' && <CollegePlan />}
       {tab === 'audit' && <AuditTrail />}
     </>
   );
@@ -660,6 +663,11 @@ const ACTION_LABEL: Record<string, string> = {
   'college.branded': 'Changed the college’s look',
   'college.cv_format': 'Changed the CV format',
   'college.pilot': 'Set the pilot’s goals',
+  'college.plan': 'Started a paid plan',
+  'college.plan_asked': 'Asked to pay by bank transfer',
+  'college.plan_invoiced': 'Sent a tax invoice',
+  'college.plan_paid': 'Matched the bank transfer',
+  'college.plan_let_go': 'Cancelled an unpaid bill',
   'college.paused': 'Paused the college',
   'college.resumed': 'Resumed the college',
   'platform.granted': 'Gave platform access',

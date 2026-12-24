@@ -15,6 +15,24 @@ export interface SentRefund {
   status: 'pending' | 'processed' | 'failed';
 }
 
+/** A standing instruction to someone's bank, and what it has brought in. */
+export interface Mandate {
+  /** `waiting` until the bank agrees; `paused` when it has stopped answering for this person; `ended` for good. */
+  status: 'waiting' | 'running' | 'paused' | 'ended';
+  /** Payments not already known. */
+  charges: TakenPayment[];
+}
+export const RHYTHMS = ['month', 'quarter', 'year'] as const;
+export type Rhythm = (typeof RHYTHMS)[number];
+
+/** Collecting the same amount again and again. Apart from the rest because not every account can, and most of the app never asks. */
+export interface RecurringProvider {
+  canRecur(): Promise<boolean>;
+  startMandate(ask: { amount: number; every: Rhythm; times: number; label: string; notes: Record<string, string> }): Promise<{ id: string }>;
+  mandate(id: string, known: ReadonlySet<string>): Promise<Mandate>;
+  stopMandate(id: string): Promise<void>;
+}
+
 export interface PaymentProvider {
   /** Throws when the keys do not work. */
   check(): Promise<void>;

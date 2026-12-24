@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 24 December 2026 · **Version:** 0.10.1 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 25 December 2026 · **Version:** 0.11.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -36,15 +36,18 @@ In the alumni app:
 | **Directory** | Find people by name, batch, city, employer, skill, or what they will help with. Each person decides who sees their email, phone and employer |
 | **Events** | Book for yourself and guests, pay, wait for a place, cancel; a ticket that opens without a signal; photos afterwards |
 | **Membership** | Join for a year or for life; a card with a code that anyone can check |
+| **Give** | Give to an appeal once, regularly, or promise it for later; be named or not; get a receipt at once. Batches see how they compare |
 | **Chapters** | Join by city, industry or interest. A lead describes the chapter and runs free events for it, and sees nothing else |
 | **Help** | Say what you offer students, when, and how many requests a month; hold sessions; run programmes; post referral openings and choose who to put forward; connect a calendar |
 | **You** | Profile, privacy, the record of what they agreed to, a copy of their data, leaving |
-| **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; events and the door; memberships; payments, refunds and a check against Razorpay; chapters and their leads; reported posts; activity log. **Insights**: who joined and came back, help given, events, how good the list is, as counts to download. A getting-started list that ticks itself, and a guide |
+| **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; events and the door; memberships; giving: appeals, gifts by cheque, promises, and the yearly tax statement; payments, refunds and a check against Razorpay; chapters and their leads; reported posts; activity log. **Insights**: who joined and came back, help given, events, how good the list is, as counts to download. A getting-started list that ticks itself, and a guide |
 
 Roles: `student` (first-year), `mentor` (shown as Senior — can host mocks), `alumni`,
 `moderator`, `placement_office`, `alumni_office` (runs the alumni app; admins can too), `admin`. A role belongs to a membership, so one person
 can be an alum at one college and an admin at another. Separately, an **operator** runs
 the platform across colleges, and can hold a college's trial to agreed goals (`/platform` → **Pilot**).
+Operators also set what colleges pay, under `/platform` → **Billing**; a college's admin chooses and pays for its plan
+in the student app (Admin → **Plan**) or the alumni app (Office → **Your plan**).
 
 ## 2. State at handoff
 
@@ -54,8 +57,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 178 student, 102 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 37 student, 74 alumni, 8 with both apps running, passing |
+| Unit and integration tests | 178 student, 127 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 39 student, 80 alumni, 8 with both apps running, passing |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -67,7 +70,8 @@ dark mode, installable as an app (PWA).
 PostHog project; live Gemini calls through the new AI limits. Tests cover each with
 stand-ins. Try all three on staging before students do. The same goes for the alumni
 app's bulk email and its bounce reports, which need a Resend account, for Google and
-Outlook calendars (§4b), and above all for **Razorpay payments and refunds** (§4c) and direct
+Outlook calendars (§4b), and above all for **Razorpay payments, refunds and regular gifts** (§4c), donation receipts and the tax
+statement, which no accountant has seen yet (§4d), and direct
 uploads to Cloudinary, which have only met stand-ins.
 
 A college's own web address shows its look before sign-in (tested on a local address);
@@ -240,6 +244,7 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
    before their people can use it.
 
 Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
+**Version 0.11.0 changes data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -264,6 +269,42 @@ back, and that the webhook arrives.
 
 Unpaid places are let go, waiting people offered them, and missed payments picked up by
 `/api/cron/jobs`, so the hourly call to the alumni app (step 9 above) matters once tickets cost money.
+
+### 4d. Donations, for each college that wants them
+
+Do §4c first. Then, with the college's accountant in the room:
+
+1. Alumni app: Office → Giving → **Set-up**. Enter the college's PAN and its approval number for tax
+   deductions. Without the number, receipts say there is no deduction.
+2. Press **See a sample receipt** and have the accountant read it. With live keys no appeal opens
+   until someone has written down who checked it, and changing the details asks again.
+3. **Regular gifts taken by the bank** need Razorpay's Subscriptions product, which the college asks
+   Razorpay to switch on. Then switch it on in Set-up, and tick `subscription.charged` on the webhook.
+   Without it, donors are reminded instead, which needs nothing.
+4. **Foreign gifts** need the college's own FCRA registration, and a second Razorpay account paying into
+   its designated FCRA account at State Bank of India, New Delhi. Enter the number, and the second
+   account's box appears. The same keys cannot be used for both.
+
+The tax wording, form numbers and codes are in one file, `packages/core/src/giving/law.ts`: section 133,
+Form 113 and Form 114 under the Income-tax Act 2025, as they stood in December 2026. They were checked
+against search results from the government's own pages, not the full text. **Have an accountant confirm
+them now, and again each April.**
+
+### 4e. Charging colleges
+
+Nothing is charged until you say so, and no price is written in the code.
+
+1. `/platform` → **Billing** → Payments → Setup: connect **your own** Razorpay account, and enter what your
+   invoices say. GST is added only if you enter a GSTIN.
+2. **Bank and rules:** the account for transfers, days of grace, and where questions go.
+3. **Prices:** one for each thing a college can buy, for a year. A price can be for one college only.
+4. Put each college on a **Pilot**, so it has an end date. Colleges without one are never asked to pay.
+5. **Start charging.** Trials already over get the days of grace from that day.
+
+A college pays online, which starts its plan at once, or by transfer. For a transfer it gets a proforma
+invoice, and you press **It has arrived** when your bank shows the money. The alumni app's hourly job
+notices online payments, and the student app's tells admins what is coming and applies the rules, so both
+matter here.
 
 ## 5. Environment variables
 
@@ -342,6 +383,8 @@ packages/core/src/   shared by both; never imports from an app
   events/            booking, places, the waiting list, running events, the door, photos
   payments/          Razorpay, settling, refunds, GST, invoices, checking the books
   dues/              membership plans, terms and cards
+  giving/            appeals, gifts, promises, receipts, the tax statement, and the law behind them
+  billing/           what colleges pay the platform: prices, standing, buying, transfers
   uploads/           files sent straight to the file store
   cv/                the CV studio: what a CV holds, versions, the college's format, checks, job matching
   practice/          group discussions and cases: kinds, topics, the clock, marks
@@ -393,6 +436,11 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 | `PaymentProvider` in `packages/core/src/payments/provider.ts` | What a payment company must be able to do. Another is one more class |
 | `settle()` in `packages/core/src/payments/settle.ts` | The only way a payment becomes paid |
 | `DELIVERIES` in `packages/core/src/payments/deliveries.ts` | What is handed over when something is paid for, and taken back. Something new to sell is one more entry |
+| `LAW` in `packages/core/src/giving/law.ts` | What tax law says about donations: sections, forms, donor numbers, wording. **The one place to change when the law does** |
+| `PAPERS` in `packages/core/src/payments/papers.ts` | What a receipt says beyond the ordinary, by what was paid for |
+| `RecurringProvider` in `packages/core/src/payments/provider.ts` | Collecting by itself. Apart from `PaymentProvider`, because not every account can |
+| `standingOf()` in `packages/core/src/billing/standing.ts` | Whether a college is free, on trial, paid, or on hold |
+| `PLATFORM` in `packages/core/src/billing/platform.ts` | The name the platform's own money is kept under, so it uses the same code as a college's |
 | `runBy()` in `packages/core/src/events/people.ts`, and `organiserRoute()` in `apps/alumni/src/lib/organiser.ts` | Who may run which events |
 | `UPLOAD_KINDS` in `packages/core/src/uploads/kinds.ts` | What can be uploaded, how big, and who can open it |
 | `SECTION_META` in `packages/core/src/cv/content.ts` | What a CV can hold. `CV_CHECKS` beside it is what the checker says |
@@ -427,7 +475,9 @@ each), `CalendarConnection` and `CalendarEntry`. Office-hour chats are `Intervie
 
 Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with their guests),
 `EventPhoto`, `DuesPlan`, `DuesMember`, `PaymentAccount` (sealed keys), `BillingProfile`, `Payment`,
-`Refund`, `Invoice` (invoices, receipts and credit notes; never edited), `Upload`.
+`Refund`, `Invoice` (invoices, receipts and credit notes; never edited), `Upload`, `GivingProfile`,
+`Appeal`, `Gift` (one each time money arrives), `Pledge` (promises and regular gifts), `PlatformBilling`,
+`Offering` (a price), `CollegePlan`.
 
 ## 7. Security model
 
@@ -492,6 +542,14 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
   keeps the strict policy. A webhook must be signed with that college's own secret, and even then we
   look up what was paid. Refunds need the alumni office's two-step code, a reason, and go in the log.
 - **Razorpay keys** are sealed with `DATA_ENCRYPTION_KEY`. Nobody can read a secret back.
+- **Donors' tax numbers** are sealed the same way, never sent back to a browser, and shown by their last
+  four characters, on receipts too. They are opened for two things: the yearly statement, and the donor's
+  own copy of their data. Each download of the statement is in the log. Aadhaar is never asked for.
+- **Who gave** is shown only for those who say yes, under the name on their account, and never with an
+  amount. A batch's figures appear once five of it have given.
+- **Regular gifts** are stopped at the bank before we say they are stopped. An account is not deleted while
+  its owner's bank could still be charged.
+- **A college on hold** loses nothing and nobody: it cannot add members, email in bulk, upload or use AI.
 - **Tickets and cards** are signed codes, not guessable and not stored, so a copy of the database
   does not contain them. Checking a card shows a name, year, college and whether it is in date.
 - **On the phone.** Tickets, cards and door lists are kept for use without a signal, and removed at
@@ -584,7 +642,14 @@ Ask Vercel first: load tests without notice can break their terms. Never aim it 
 | A refund did not go through | Office → Payments shows why. Usually not enough balance in Razorpay: add money there, then press **Refund** again |
 | Someone asks for their money back | Refund **here**, not in Razorpay's dashboard: one made there does not cancel the ticket or make a credit note |
 | A college is changing its Razorpay account | Finish refunds first: payments taken by the old account can only be refunded there. Best done with no paid event on sale |
-| Someone paid by cheque | Office → Memberships → **Give a membership** |
+| Someone paid by cheque | Office → Memberships → **Give a membership**. For a gift: Office → Giving → Gifts → **Record a gift** |
+| A donor wants a tax certificate | Office → Giving → **Tax statement**. The accountant files Form 113 by 31 May, and the tax portal makes the certificates |
+| A donor gave a wrong PAN | Office → Giving → Gifts → **Tax details**. The receipt stays as issued; the statement uses the new one. If the year is already filed, the accountant files a correction |
+| A donor wants a regular gift to stop | They press **Stop** under You → Giving. If it says the payment company is not answering, try again: nothing has been stopped yet |
+| A college says it has paid | `/platform` → Billing → **It has arrived**, once your bank shows it. Enter any tax it kept back |
+| A college needs the tax invoice before it pays | Same place → **Send tax invoice first** |
+| A college needs more time | `/platform` → **Pilot**, and add weeks. Its limits come back within the hour |
+| A college has an app its plan does not cover | Billing says so. Tell them, then `/platform` → **Edit** and switch it off |
 | Tickets will not scan at the door | Find them by name on the same page. It works without a signal once the list is on that phone, so open it before leaving |
 | A membership card is being passed around | The member: You → Membership → **Replace card** |
 | A wrong list was imported | Alumni app → Import → open it → **Undo**. People who have joined since keep their accounts |
@@ -647,12 +712,21 @@ each time; against a long-running local server, restart it between runs or the
 
 ## 10. Known limits and what is not built
 
-- **The alumni app** has no fundraising yet. Its name, "Alumni Network", is a placeholder.
+- **The alumni app's** name, "Alumni Network", is a placeholder.
+- **Donations have not been seen by an accountant or the real Razorpay.** See §4d. Subscriptions least of all:
+  the stand-in follows Razorpay's published SDK, and the real thing has more moods.
+- **Only members can give online.** Parents, companies and friends give by cheque or transfer, which staff
+  record. There is no public donation page.
+- **The tax statement is rows to copy** into the tax department's own template, not a file to upload. The
+  template could not be opened from here. Whether several gifts from one donor go on one line, as they do
+  now, is for the accountant to confirm.
+- **Certificates (Form 114)** come from the tax portal. Staff send them on; the app does not.
+- **A college changes plans** mid-year by writing to you. There is no part refund worked out for it.
 - **Payments have not met the real Razorpay.** See §4c. Settlements and disputes (chargebacks) are
   handled in Razorpay's own dashboard.
 - **GST.** Rates, SAC codes and the invoice layout need an accountant's yes. There is no e-invoicing
   (IRN), which large sellers must use.
-- **Memberships do not renew themselves.** People are reminded and pay again.
+- **Memberships and college plans do not renew themselves.** People are reminded and pay again.
 - **Event times are in the app's own time zone** (`APP_TIME_ZONE`), including chapters abroad.
 - **Photos** can be saved or screenshotted by anyone who can see them.
 - **Alumni limits on the pilot plan:** 5,000 members, 100,000 records, 20,000 bulk emails a
@@ -676,8 +750,6 @@ each time; against a long-running local server, restart it between runs or the
   one total, and their activity counts in both colleges' engagement figures.
 - **The member limit is checked, not reserved.** Two people joining in the same instant can
   both take the last place.
-- **Billing.** Limits are enforced, but there is no way to charge an institute yet. That waits for a
-  decision on pricing after the pilot.
 - **Push on iPhone** needs the app added to the Home Screen first; that is Apple's rule.
 - **SAML and SCIM.** SSO is Google and Microsoft (OIDC). A SAML-only institute needs an
   OIDC bridge; accounts are created at first sign-in, not pushed from a directory.
@@ -706,7 +778,8 @@ The software is ready for a pilot. What is left before real people join needs th
 4. **Outside security test,** then fix and retest.
 5. **Pilot two colleges,** one business school and one general, free, for about eight weeks. Set the
    goals under `/platform` → **Pilot** first.
-6. **Then decide.** If people join but do not come back, fix that before building more.
+6. **Then decide.** If people join but do not come back, fix that before building more. If they do, set
+   prices and start charging (§4e).
 
 ## 12. Accounts the owner holds
 
@@ -722,8 +795,10 @@ account.
 | Sentry | Error tracking | DSNs, auth token |
 | Google Cloud / Microsoft Entra | SSO and calendars (optional) | OAuth client ids and secrets |
 | Google AI Studio | Gemini (optional) | `GOOGLE_GENERATIVE_AI_API_KEY` |
-| Razorpay | Tickets and memberships | Each college's own account, connected in the alumni app |
+| Razorpay | Tickets, memberships and gifts | Each college's own account, connected in the alumni app |
+| Razorpay | Colleges paying for the platform | Your own account, on `/platform` → Billing |
 | Cloudinary, Pusher, Upstash, PostHog | Uploads, realtime, shared rate limits, analytics (optional) | Their keys |
 
 Store `AUTH_SECRET`, `DATA_ENCRYPTION_KEY` and `VAPID_PRIVATE_KEY` in a password manager as well as in
-Vercel: losing `DATA_ENCRYPTION_KEY` turns off everyone's two-step verification.
+Vercel: losing `DATA_ENCRYPTION_KEY` turns off everyone's two-step verification, disconnects every payment
+account, and makes donors' tax numbers unreadable, which a college needs for its yearly statement.

@@ -14,6 +14,10 @@ export interface ViewerInfo {
   isAlum: boolean;
   /** Runs events: the alumni office, and people who lead a chapter. */
   canOrganise: boolean;
+  /** Looks after the college’s plan with us. */
+  isAdmin: boolean;
+  /** The college is raising money for something right now. */
+  hasAppeals: boolean;
   gradYear: number | null;
 }
 

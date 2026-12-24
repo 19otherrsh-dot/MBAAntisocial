@@ -1,6 +1,7 @@
 import { eventTomorrow } from '../events/reminders';
 import { expireHolds } from '../events/booking';
 import { membershipEnding } from '../dues/reminders';
+import { giftDue, STANDING_GIFTS, UNPAID_GIFTS } from '../giving/chores';
 import type { Chore } from '../jobs/chores';
 import { unanswered } from '../mentoring/reminders';
 import { runReminders } from '../jobs/reminders';
@@ -11,6 +12,8 @@ import { UNUSED_UPLOADS } from '../uploads/service';
 export const ALUMNI_CHORES: readonly Chore[] = [
   { name: 'payments', run: () => sweepPayments() },
   { name: 'held places', run: () => expireHolds() },
-  { name: 'reminders', run: () => runReminders(new Date(), [eventTomorrow, membershipEnding, unanswered]) },
+  STANDING_GIFTS,
+  UNPAID_GIFTS,
+  { name: 'reminders', run: () => runReminders(new Date(), [eventTomorrow, membershipEnding, unanswered, giftDue]) },
   UNUSED_UPLOADS,
 ];

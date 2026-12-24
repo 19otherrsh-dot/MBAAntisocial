@@ -1,6 +1,7 @@
 import { brandForMember } from '@campus/core/branding/resolve';
 import { confirmFromList, profileOf } from '@campus/core/alumni/members';
 import { currentViewer } from '@campus/core/membership/viewer';
+import { isRaising } from '@campus/core/giving/read';
 import BrandStyle from '@campus/ui/BrandStyle';
 import Notice from '@campus/ui/Notice';
 import { LogoMark } from '@/components/Logo';
@@ -30,13 +31,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const brand = await brandForMember(actor.id, actor.membershipId);
   // Someone who signed up as an alum before their college uploaded its list may be on it by now.
   const confirmed = actor.isVerified || (await confirmFromList(actor.id, actor.campus));
-  const [profile, leads] = confirmed ? await Promise.all([profileOf(actor.id, actor.campus), ledBy(actor)]) : [null, []];
+  const [profile, leads, hasAppeals] = confirmed ? await Promise.all([profileOf(actor.id, actor.campus), ledBy(actor), isRaising(actor.campus)]) : [null, [], false];
 
   return (
     <ViewerProvider
       viewer={{
         id: actor.id, name: actor.name, email: actor.email, college: actor.campusName ?? actor.campus,
-        isOffice: Boolean(actor.isAlumniOffice), isAlum: Boolean(profile), gradYear: profile?.gradYear ?? null, canOrganise: Boolean(actor.isAlumniOffice) || leads.length > 0,
+        isOffice: Boolean(actor.isAlumniOffice), isAdmin: actor.isAdmin, hasAppeals, isAlum: Boolean(profile), gradYear: profile?.gradYear ?? null, canOrganise: Boolean(actor.isAlumniOffice) || leads.length > 0,
       }}
     >
       <BrandStyle css={brand?.css} />

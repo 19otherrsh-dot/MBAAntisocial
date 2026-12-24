@@ -46,6 +46,8 @@ export function totpNow(base32: string): string {
 
 /** From a locked page: turns two-step verification on, comes back, and unlocks it for this session. */
 export async function setUpTwoStep(page: Page, path: string) {
+  // Another file may have done this already, and what it unlocked lasts longer than a run.
+  if ((await (await page.request.get('/api/me/two-factor')).json()).enabled) return;
   await expect(page.getByRole('heading', { name: 'Turn on two-step verification' })).toBeVisible();
   await page.getByRole('button', { name: 'Set it up' }).click();
   await page.waitForURL('**/profile#security');

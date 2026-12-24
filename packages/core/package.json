@@ -1,6 +1,6 @@
 {
   "name": "@campus/core",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "private": true,
   "description": "What every app shares: sign-in, permissions, audit, notifications, jobs, and the database models. Must never import from an app.",
   "exports": {

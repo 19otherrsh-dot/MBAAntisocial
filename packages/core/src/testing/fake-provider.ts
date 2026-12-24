@@ -1,9 +1,12 @@
-import { ProviderError, type PaymentProvider, type SentRefund, type TakenPayment } from '../payments/provider';
+import { ProviderError, type Mandate, type PaymentProvider, type RecurringProvider, type SentRefund, type TakenPayment } from '../payments/provider';
 
 /** A payment provider in memory, which can be told to misbehave in the ways real ones do. */
-export class FakeProvider implements PaymentProvider {
+export class FakeProvider implements PaymentProvider, RecurringProvider {
   readonly orders = new Map<string, { amount: number; receipt: string }>();
   readonly payments: TakenPayment[] = [];
+  readonly mandates = new Map<string, { amount: number; status: Mandate['status']; every: string; times: number }>();
+  /** Whether this account may collect by itself. */
+  recurring = true;
   readonly refunds = new Map<string, SentRefund & { payment: string; amount: number }>();
   /** While true, nothing answers. */
   away = false;
@@ -32,6 +35,37 @@ export class FakeProvider implements PaymentProvider {
   async paymentsOf(orderId: string) {
     this.answer();
     return this.payments.filter((payment) => payment.orderId === orderId);
+  }
+  async canRecur() {
+    this.answer();
+    return this.recurring;
+  }
+  async startMandate({ amount, every, times }: { amount: number; every: string; times: number }) {
+    this.answer();
+    if (!this.recurring) throw new ProviderError('Subscriptions are not enabled.', false, 400);
+    const id = `sub_${(this.n += 1)}`;
+    this.mandates.set(id, { amount, every, times, status: 'waiting' });
+    return { id };
+  }
+  /** Someone's bank pays the next one. The first time, that is them agreeing to it. */
+  charge(mandate: string, at = new Date()): string {
+    const known = this.mandates.get(mandate)!;
+    known.status = 'running';
+    const order = `order_${(this.n += 1)}`;
+    this.orders.set(order, { amount: known.amount, receipt: mandate });
+    this.chargesOf.set(order, mandate);
+    return this.pay(order, { at });
+  }
+  private readonly chargesOf = new Map<string, string>();
+  async mandate(id: string, known: ReadonlySet<string>) {
+    this.answer();
+    return { status: this.mandates.get(id)!.status, charges: this.payments.filter((payment) => this.chargesOf.get(payment.orderId) === id && !known.has(payment.id)) };
+  }
+  async stopMandate(id: string) {
+    this.answer();
+    const mandate = this.mandates.get(id)!;
+    if (mandate.status === 'ended') throw new ProviderError('Subscription is not cancellable in cancelled status.', false, 400);
+    mandate.status = 'ended';
   }
   async refund(payment: string, { amount, key }: { amount: number; key: string }) {
     this.answer();

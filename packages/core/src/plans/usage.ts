@@ -25,7 +25,7 @@ const SOURCES: Record<Metric, (campus: string, now: Date) => Promise<number>> = 
   storageMb: async (campus, now) => Math.round((await counter('storageMb')(campus, now)) * 10) / 10,
 };
 
-export const instituteLimits = (institute: Pick<Institute, 'plan' | 'limits'>): Limits =>
+export const instituteLimits = (institute: Pick<Institute, 'plan' | 'limits' | 'limited'>): Limits =>
   limitsFor(institute, { ai: env.AI_MONTHLY_LIMIT_PER_CAMPUS });
 
 export interface UsageLine {
@@ -34,7 +34,7 @@ export interface UsageLine {
   limit: number;
 }
 
-export async function usageOf(institute: Pick<Institute, 'key' | 'plan' | 'limits'>, now = new Date()): Promise<UsageLine[]> {
+export async function usageOf(institute: Pick<Institute, 'key' | 'plan' | 'limits' | 'limited'>, now = new Date()): Promise<UsageLine[]> {
   const limits = instituteLimits(institute);
   return Promise.all(METRICS.map(async (metric) => ({ metric, used: await SOURCES[metric](institute.key, now), limit: limits[metric] })));
 }
@@ -75,6 +75,7 @@ export async function giveBackUsage(campus: string, metric: Counted, amount: num
  */
 export async function assertRoomForMember(campus: string): Promise<void> {
   const institute = await instituteFor(campus);
+  if (institute.limited) throw new ApiError(403, 'college_full', `${institute.name}’s plan has ended, so nobody new can join. Ask its admin to renew it.`);
   if ((await SOURCES.members(campus, new Date())) >= instituteLimits(institute).members) {
     throw new ApiError(403, 'college_full', `${institute.name} has reached its member limit. Ask its admin to contact us.`);
   }

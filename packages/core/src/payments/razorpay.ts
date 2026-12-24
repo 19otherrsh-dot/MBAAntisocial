@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { ProviderError, type PaymentProvider, type SentRefund, type TakenPayment } from './provider';
+import { ProviderError, type Mandate, type PaymentProvider, type RecurringProvider, type Rhythm, type SentRefund, type TakenPayment } from './provider';
 
 /** Razorpay's API, as much of it as is needed. Field names follow its official Node SDK, version 2.9.9. */
 interface RazorpayPayment {
@@ -15,6 +15,14 @@ interface RazorpayPayment {
 interface RazorpayRefund {
   id: string;
   status: SentRefund['status'];
+}
+interface RazorpaySubscription {
+  id: string;
+  status: 'created' | 'authenticated' | 'active' | 'pending' | 'halted' | 'cancelled' | 'completed' | 'expired';
+}
+interface RazorpayInvoice {
+  payment_id: string | null;
+  status: string;
 }
 interface List<T> {
   count: number;
@@ -33,7 +41,14 @@ const read = (payment: RazorpayPayment): TakenPayment => ({
   method: payment.method ?? '', fee: payment.fee ?? 0, at: new Date(payment.created_at * 1000),
 });
 
-export class Razorpay implements PaymentProvider {
+const PERIOD: Record<Rhythm, { period: 'monthly' | 'yearly'; interval: number }> = { month: { period: 'monthly', interval: 1 }, quarter: { period: 'monthly', interval: 3 }, year: { period: 'yearly', interval: 1 } };
+const STANDING: Record<RazorpaySubscription['status'], Mandate['status']> = {
+  created: 'waiting', authenticated: 'running', active: 'running', pending: 'running', halted: 'paused', cancelled: 'ended', completed: 'ended', expired: 'ended',
+};
+/** How long someone has to say yes to their bank. */
+const AGREE_BY_SECONDS = 86_400;
+
+export class Razorpay implements PaymentProvider, RecurringProvider {
   constructor(
     private readonly keys: { id: string; secret: string },
     private readonly api = RAZORPAY_API,
@@ -84,6 +99,37 @@ export class Razorpay implements PaymentProvider {
     return { id, status };
   }
 
+  /** Subscriptions have to be switched on for an account, by asking Razorpay. Where they are not, this is refused. */
+  async canRecur() {
+    try {
+      await this.call('GET', '/plans?count=1');
+      return true;
+    } catch (error) {
+      if (error instanceof ProviderError && !error.temporary) return false;
+      throw error;
+    }
+  }
+
+  async startMandate({ amount, every, times, label, notes }: { amount: number; every: Rhythm; times: number; label: string; notes: Record<string, string> }) {
+    const plan = await this.call<{ id: string }>('POST', '/plans', { ...PERIOD[every], item: { name: label.slice(0, 80), amount, currency: 'INR' }, notes });
+    const { id } = await this.call<RazorpaySubscription>('POST', '/subscriptions', { plan_id: plan.id, total_count: times, customer_notify: 1, expire_by: Math.floor(Date.now() / 1000) + AGREE_BY_SECONDS, notes });
+    return { id };
+  }
+
+  async mandate(id: string, known: ReadonlySet<string>) {
+    const { status } = await this.call<RazorpaySubscription>('GET', `/subscriptions/${encodeURIComponent(id)}`);
+    const { items } = await this.call<List<RazorpayInvoice>>('GET', `/invoices?subscription_id=${encodeURIComponent(id)}&count=${PAGE}`);
+    const fresh = items.filter((invoice) => invoice.status === 'paid' && invoice.payment_id && !known.has(invoice.payment_id));
+    // Its own record of each payment, rather than the invoice's word for it.
+    const charges: TakenPayment[] = [];
+    for (const { payment_id } of fresh) charges.push(read(await this.call<RazorpayPayment>('GET', `/payments/${encodeURIComponent(payment_id!)}`)));
+    return { status: STANDING[status], charges };
+  }
+
+  async stopMandate(id: string) {
+    await this.call('POST', `/subscriptions/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: 0 });
+  }
+
   async taken(from: Date, to: Date, skip: number) {
     const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
     const { items } = await this.call<List<RazorpayPayment>>('GET', `/payments?from=${seconds(from)}&to=${seconds(to)}&count=${PAGE}&skip=${skip}`);
@@ -100,8 +146,8 @@ export function signedByRazorpay(raw: string, signature: string, secret: string)
 }
 
 /** What a report is about. What it says happened is not taken from it: we look that up. */
-export function readReport(raw: string): { orderId?: string; refundId?: string } {
+export function readReport(raw: string): { orderId?: string; refundId?: string; mandateId?: string } {
   const { payload } = JSON.parse(raw) as { payload?: Record<string, { entity?: Record<string, unknown> }> };
   const id = (value: unknown) => (typeof value === 'string' && /^[A-Za-z0-9_]{1,60}$/.test(value) ? value : undefined);
-  return { orderId: id(payload?.payment?.entity?.order_id) ?? id(payload?.order?.entity?.id), refundId: id(payload?.refund?.entity?.id) };
+  return { orderId: id(payload?.payment?.entity?.order_id) ?? id(payload?.order?.entity?.id), refundId: id(payload?.refund?.entity?.id), mandateId: id(payload?.subscription?.entity?.id) };
 }

@@ -160,7 +160,7 @@ for `admin@iima.ac.in` and `alumni@iimb.ac.in` as well.
 What to add next, in this order. Each is described in [HANDOFF.md](HANDOFF.md):
 
 1. **Resend**, for email (section 4)
-2. **Cloudinary**, for photos and files, and **Razorpay** in test mode (section 4c)
+2. **Cloudinary**, for photos and files, and **Razorpay** in test mode (sections 4c, 4d and 4e)
 3. **Push notifications**, on a real phone (section 5, `VAPID_…`)
 4. A **paid database**, then the backup check, then the load test (section 8)
 5. **Vercel Pro**, then the outside security test

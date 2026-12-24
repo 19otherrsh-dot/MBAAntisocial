@@ -26,6 +26,7 @@ function optionalServices(): Record<string, string> {
     VAPID_PRIVATE_KEY: vapid.privateKey,
     VAPID_SUBJECT: 'mailto:e2e@example.com',
     FILE_STORE_STAND_IN: `http://localhost:${STAND_INS_PORT}`,
+    PAYMENTS_STAND_IN: `http://localhost:${STAND_INS_PORT}`,
     CLOUDINARY_CLOUD_NAME: 'demo',
     CLOUDINARY_API_KEY: 'test',
     CLOUDINARY_API_SECRET: 'test',

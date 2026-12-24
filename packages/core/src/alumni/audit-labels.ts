@@ -32,6 +32,14 @@ export const OFFICE_ACTION_LABELS = {
   'payments.disconnected': 'Disconnected Razorpay',
   'payments.billing': 'Changed receipt details',
   'payment.refunded': 'Refunded a payment',
+  'giving.setup': 'Changed the giving set-up',
+  'giving.checked': 'Said the accountant has checked the receipts',
+  'giving.statement': 'Downloaded the yearly donation statement',
+  'appeal.opened': 'Opened an appeal',
+  'appeal.updated': 'Changed an appeal',
+  'appeal.closed': 'Closed an appeal',
+  'gift.recorded': 'Recorded a gift',
+  'gift.details': 'Changed a donor’s tax details',
   'content.hidden': 'Hid a post',
 } as const satisfies Partial<Record<AuditAction, string>>;
 export const OFFICE_ACTIONS = Object.keys(OFFICE_ACTION_LABELS) as AuditAction[];

@@ -1,0 +1,38 @@
+/* On a wide screen the form stands beside everything. On a phone it comes straight after what the money is for, ahead of the names. */
+.detail { display: grid; grid-template: 'about form' auto 'people form' 1fr / minmax(0, 1fr) minmax(320px, 420px); gap: var(--s-4) var(--s-5); align-items: start; }
+.detail > :nth-child(1) { grid-area: about; }
+.detail > :nth-child(2) { grid-area: form; }
+.detail > :nth-child(3) { grid-area: people; }
+.about { line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.raised { font-size: var(--t-2xl); font-weight: 660; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.appeals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s-4); }
+.appeal { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); transition: border-color var(--dur) var(--ease); min-width: 0; }
+.appeal:hover { border-color: var(--line-strong); }
+.clip { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: var(--t-sm); line-height: 1.55; color: var(--text-secondary); overflow-wrap: anywhere; }
+
+/* Names, as many to a line as fit. */
+.wall { columns: 2 200px; column-gap: var(--s-5); margin: 0; padding: 0; list-style: none; }
+.wall li { padding: var(--s-1) 0; break-inside: avoid; overflow-wrap: anywhere; }
+.year { color: var(--text-secondary); font-size: var(--t-sm); }
+
+.batches { display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.batch { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; font-variant-numeric: tabular-nums; }
+.bar { height: 10px; overflow: hidden; background: var(--surface-hover); border-radius: 999px; }
+.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.ours { font-weight: 650; }
+
+/* Pick one. Real radio buttons, so arrow keys and screen readers know what they are. */
+.choices { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.choices legend { margin-bottom: var(--s-2); padding: 0; font-size: var(--t-sm); font-weight: 560; }
+.options { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.option { position: relative; display: flex; align-items: center; min-height: 42px; padding: var(--s-2) var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); font-weight: 560; cursor: pointer; }
+.option:hover { background: var(--surface-hover); }
+.option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.option:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.option input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.error { font-size: var(--t-sm); color: var(--rose-text); }
+
+@media (max-width: 860px) {
+  .detail { grid-template: 'about' 'form' 'people' / minmax(0, 1fr); }
+  .appeal { padding: var(--s-4); }
+}

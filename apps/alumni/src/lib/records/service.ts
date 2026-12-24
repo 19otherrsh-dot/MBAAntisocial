@@ -156,6 +156,8 @@ export async function overview(campus: string) {
     counts: { ...records, members, listed, waiting, reported, news, events },
     help,
     usage: await usageOf(institute),
+    /** Its plan has run out, so nothing can be added. */
+    limited: institute.limited,
     joinOpen: institute.alumniOffice.joinOpen, replyTo: institute.alumniOffice.replyTo, slug: institute.slug, college: institute.name,
     emailReady: env.emailConfigured,
     /** Without this, addresses that bounce are never noticed. */

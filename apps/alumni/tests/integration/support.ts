@@ -58,6 +58,12 @@ export const load = async () => ({
   door: await import('@campus/core/events/checkin'),
   photos: await import('@campus/core/events/photos'),
   dues: await import('@campus/core/dues/service'),
+  Pay: { ...(await import('@campus/core/payments/start')), ...(await import('@campus/core/payments/invoices')) },
+  givingModels: await import('@campus/core/models/Giving'),
+  giving: { ...(await import('@campus/core/giving/give')), ...(await import('@campus/core/giving/office')), ...(await import('@campus/core/giving/read')), ...(await import('@campus/core/giving/statement')), ...(await import('@campus/core/giving/chores')) },
+  billingModels: await import('@campus/core/models/Billing'),
+  billing: { ...(await import('@campus/core/billing/buy')), ...(await import('@campus/core/billing/office')), ...(await import('@campus/core/billing/state')), ...(await import('@campus/core/billing/platform')), ...(await import('@campus/core/billing/chores')) },
+  usage: await import('@campus/core/plans/usage'),
   uploads: await import('@campus/core/uploads/service'),
   store: await import('@campus/core/uploads/store'),
 });
@@ -109,7 +115,7 @@ export function helpers(lib: () => Lib) {
     lib().account.usePaymentProvider(() => provider);
     const staff = await office(name);
     await lib().account.connectAccount(staff, { keyId: 'rzp_test_abc12345', keySecret: 'secret-secret' });
-    await lib().account.saveBilling(staff, { legalName: `${name} Alumni Association`, address: '1 Campus Road', gstin, state: '27', prefix: 'AA', sac: { event: '998596', dues: '999599' } });
+    await lib().account.saveBilling(staff, { legalName: `${name} Alumni Association`, address: '1 Campus Road', gstin, state: '27', prefix: 'AA', sac: { event: '998596', dues: '999599', plan: '' } });
     return { staff, run: { actor: staff, chapters: null } };
   };
   const HOUR = 3_600_000;

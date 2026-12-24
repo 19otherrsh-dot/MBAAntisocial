@@ -72,11 +72,24 @@ const TOPICS: readonly Topic[] = [
     ],
   },
   {
+    id: 'giving',
+    title: 'Raise money',
+    steps: [
+      <>Talk to your accountant first. Under <To href="/office/giving">Giving</To>, Set-up, fill in your college’s PAN and approval number, and have them look at the sample receipt.</>,
+      <>Write an appeal for one thing people can picture. Save it as a draft, look at it, then open it. Tell people about it on <To href="/home">the home page</To> and by <To href="/office/email">email</To>.</>,
+      <>A cheque or a transfer came in? Under Gifts, press Record a gift. It counts, and gets a receipt with the next number.</>,
+      <>Under Promises, choose Late. Ring those people: they meant to give.</>,
+      <>In April, open Tax statement and ask everyone who is missing a tax number. Give both files to your accountant, who files Form 113 by 31 May. Then send each donor the certificate it makes.</>,
+      <>Never take a gift from a foreign citizen into the ordinary account, whatever they prefer. An OCI card holder is a foreign citizen for this.</>,
+    ],
+  },
+  {
     id: 'money',
     title: 'Refund someone',
     steps: [
       <>Find the payment in <To href="/office/payments">Payments</To> and press Refund. The money goes back from your college’s own Razorpay account.</>,
       <>It can take a few days to reach them. If a refund shows as failed, press Refund again.</>,
+      <>A gift goes back whole, and its receipt is cancelled. If its year has already been reported to the tax department, tell your accountant: the statement needs correcting.</>,
     ],
   },
   {
