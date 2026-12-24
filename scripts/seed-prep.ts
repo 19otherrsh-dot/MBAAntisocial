@@ -6,6 +6,7 @@ import Cv from '@campus/core/models/Cv';
 import { Card, CardMemory, Deck, DeckStudy } from '@campus/core/models/Flashcard';
 import { PracticeGroup, PracticeRating } from '@campus/core/models/Practice';
 import ReadinessSnapshot from '@campus/core/models/ReadinessSnapshot';
+import User from '@campus/core/models/User';
 import { KIND_META } from '@campus/core/practice/kinds';
 import { TOPIC_BY_ID } from '@campus/core/practice/topics';
 import { dayKey } from '@campus/core/time';
@@ -21,6 +22,12 @@ export async function clearPrep(campus: string, users: readonly Types.ObjectId[]
   ]);
 }
 
+/** The rest of the class, so that figures about groups have groups to be about. They sign in to nothing. */
+const CLASSMATES = [
+  'Aarav Joshi', 'Ishita Bose', 'Kabir Malhotra', 'Neha Pillai', 'Rahul Verghese', 'Zoya Khan', 'Aditya Rao', 'Pooja Hegde', 'Vikram Seth', 'Ananya Ghosh', 'Harsh Vora', 'Lavanya Krishnan',
+].map((name, i) => ({ name, email: `classmate${i + 1}@iima.ac.in`, year: (i < 7 ? 1 : 2) as 1 | 2 }));
+export const CLASSMATE_EMAILS = CLASSMATES.map(({ email }) => email);
+
 let made = 0;
 const id = () => `seed${String((made += 1)).padStart(6, '0')}`;
 const entry = (section: CvSection, title: string, rest: Partial<Omit<CvEntry, 'bullets'>> & { points?: string[] } = {}): CvEntry => {
@@ -28,7 +35,9 @@ const entry = (section: CvSection, title: string, rest: Partial<Omit<CvEntry, 'b
   return { id: id(), section, title, org: '', when: '', result: '', ...fields, bullets: points.map((text) => ({ id: id(), text })) };
 };
 
-export async function seedPrep(campus: string, [sneha, arjun, meera, devansh, tanvi]: readonly Person[], seniors: readonly Person[]): Promise<void> {
+export async function seedPrep(campus: string, [sneha, arjun, meera, devansh, tanvi]: readonly Person[], seniors: readonly Person[], password: string): Promise<void> {
+  const classmates: Person[] = [];
+  for (const { year, ...person } of CLASSMATES) classmates.push(await User.create({ ...person, password, campus, batch: year === 1 ? '2025-27' : '2024-26', year, role: year === 1 ? 'student' : 'mentor', onboardedAt: new Date(), honorCodeAcceptedAt: new Date() }));
   const contact = (person: Person, phone: string) => ({ name: person.name, programme: 'MBA, 2025-27', phone, email: person.email ?? '', place: 'Ahmedabad', link: '' });
   const product = entry('projects', 'App for a campus laundry', { org: 'Product Club', when: '2025', points: ['Interviewed 34 students and cut the booking form from 9 fields to 3'] });
   const steel = entry('experience', 'Business Analyst', {
@@ -46,7 +55,7 @@ export async function seedPrep(campus: string, [sneha, arjun, meera, devansh, ta
       versions: [{ name: 'General' }, { name: 'Consulting', track: 'consulting', headline: 'Plant analyst moving into operations consulting', leftOut: [product.id, steel.bullets[2].id] }],
     },
     { user: meera._id, campus, contact: contact(meera, '+91 98200 22222'), entries: [entry('education', 'BBA', { org: 'Christ University', when: '2024' }), entry('experience', 'Brand intern', { org: 'A D2C skincare brand', when: '2024', points: ['Ran 12 store tests across Bengaluru'] })], versions: [{ name: 'General', track: 'marketing' }] },
-    ...[arjun, devansh, tanvi, ...seniors.slice(0, 2)].map((person) => ({ user: person._id, campus, contact: contact(person, '+91 98200 33333'), entries: [entry('experience', 'Summer intern', { org: 'A bank in Mumbai', when: '2025', points: ['Reconciled 3 ledgers and closed 14 open items'] })], versions: [{ name: 'General' }] })),
+    ...[arjun, devansh, tanvi, ...seniors.slice(0, 2), ...classmates.slice(0, 5)].map((person) => ({ user: person._id, campus, contact: contact(person, '+91 98200 33333'), entries: [entry('experience', 'Summer intern', { org: 'A bank in Mumbai', when: '2025', points: ['Reconciled 3 ledgers and closed 14 open items'] })], versions: [{ name: 'General' }] })),
   ]);
 
   const evening = (days: number, hour: number) => new Date(`${dayKey(new Date(Date.now() + days * DAY))}T${String(hour).padStart(2, '0')}:00:00+05:30`);
@@ -81,6 +90,6 @@ export async function seedPrep(campus: string, [sneha, arjun, meera, devansh, ta
   // How the last weeks looked, so the placement office has a line to read.
   const shares = (ready: number | 'few') => ({ cv: 40, targets: 30, mock: 'few', group: 'few', revise: 'few', ready });
   await ReadinessSnapshot.insertMany(([42, 35, 28, 21, 14, 7] as const).map((ago, i) => ({
-    campus, day: dayKey(new Date(Date.now() - ago * DAY)), report: { all: { key: '1+2', label: 'Everyone', people: 9, shares: shares((['few', 'few', 'few', 20, 30, 45] as const)[i]) }, byYear: [], byTrack: [] },
+    campus, day: dayKey(new Date(Date.now() - ago * DAY)), report: { all: { key: '1+2', label: 'Everyone', people: 21, shares: shares((['few', 'few', 'few', 20, 30, 45] as const)[i]) }, byYear: [], byTrack: [] },
   })));
 }
