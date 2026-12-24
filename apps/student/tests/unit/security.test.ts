@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { demoPassword, isLocalDatabase } from '../../../../scripts/demo-password';
 import assert from 'node:assert/strict';
 import { authConfig } from '@campus/core/auth.config';
 import { hashToken, issueToken } from '@campus/core/tokens';
@@ -54,4 +55,11 @@ test('emailed tokens: only the hash is stored, and it is not the token', () => {
   assert.notEqual(issued.tokenHash, issued.raw);
   assert.ok(issued.raw.length >= 40);
   assert.notEqual(issueToken(60_000).raw, issued.raw);
+});
+
+test('the demo password everyone can read is refused for a database others can reach', () => {
+  for (const uri of ['mongodb://127.0.0.1:27017/x', 'mongodb://localhost/x', 'mongodb://user:p%40ss@mongo:27017/x']) assert.equal(isLocalDatabase(uri), true, uri);
+  for (const uri of ['mongodb+srv://u:p@staging.abc.mongodb.net/x', 'mongodb://u:p@10.0.0.5:27017/x', 'mongodb://localhost,db.example.com/x', 'mongodb://localhost@db.example.com/x', '']) assert.equal(isLocalDatabase(uri), false, uri);
+  assert.throws(() => demoPassword('SEED_PASSWORD', 'usual', 'mongodb+srv://u:p@staging.abc.mongodb.net/x'), /Set SEED_PASSWORD/);
+  assert.equal(demoPassword('SEED_PASSWORD', 'usual', 'mongodb://127.0.0.1/x'), 'usual');
 });

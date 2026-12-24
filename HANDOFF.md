@@ -99,7 +99,7 @@ npm run db:migrate
 ```
 
 ```bash
-npm run seed    # demo campus; every account's password is seedpassword123
+npm run seed    # demo campus; every account's password is seedpassword123 (choose SEED_PASSWORD for a database online)
 ```
 
 ```bash
@@ -191,7 +191,8 @@ image and `docker-compose.yml` exist for any other host.
 
 ### 4a. Staging, and trying database changes on real data
 
-A staging site is a second copy where mistakes cost nothing.
+A staging site is a second copy where mistakes cost nothing. **[STAGING.md](STAGING.md) is the
+click-by-click version**; in short:
 
 1. Create a **separate** Atlas database for it.
 2. Create a second Vercel project (Root Directory `apps/student`) with its own
@@ -521,12 +522,13 @@ the copy, then point `MONGODB_URI` in Vercel at it.
 
 Ask Vercel first: load tests without notice can break their terms. Never aim it at production.
 
-1. With `MONGODB_URI` pointing at the **staging** database:
+1. Set `MONGODB_URI`, `AUTH_SECRET` and `DATA_ENCRYPTION_KEY` as they are on **staging** (the office's
+   two-step code is sealed with the key), and choose a `LOAD_PASSWORD`. Keep the same window for step 2:
    ```bash
    npm run seed:volume
    ```
-   This adds "Load Test College" with 20,000 invented alumni. Its passwords are in the code for
-   anyone to read, so take it away again afterwards.
+   This adds "Load Test College" with 20,000 invented alumni. Atlas's free and Flex clusters cap how
+   many operations they do a second, so use the size you plan to run live.
 2. Run it for each app:
    ```bash
    LOAD_URL=https://staging.example.com npm run load-test

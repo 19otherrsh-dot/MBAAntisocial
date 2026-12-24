@@ -8,7 +8,8 @@
  *
  *   npm run seed          # wipes the seeded campus and rebuilds it
  *
- * Every account uses the same password, printed at the end.
+ * Every account uses the same password, printed at the end. For a database that
+ * is not on this machine, choose it with SEED_PASSWORD.
  */
 
 import './load-env';
@@ -39,12 +40,13 @@ import AiUsage from '@campus/core/models/AiUsage';
 import AiQuotaCounter from '@campus/core/models/AiQuotaCounter';
 import { campusMonthly, monthKey } from '@campus/core/ai-usage/quotas';
 import Message from '@campus/core/models/Message';
+import { demoPassword } from './demo-password';
 import { ALUMNI_EMAILS, clearAlumni, seedAlumni } from './seed-alumni';
 import { zonedParts, zonedTime, dayKey, startOfWeek } from '@campus/core/time';
 
 const CAMPUS = 'IIM Ahmedabad';
 const BATCH = '2025-27';
-const PASSWORD = 'seedpassword123';
+const PASSWORD = demoPassword('SEED_PASSWORD', 'seedpassword123');
 const STAFF_EMAIL = 'placements@iima.ac.in';
 const ADMIN_EMAIL = 'admin@iima.ac.in';
 /** One person on another campus, to prove the campus boundary holds (e2e/isolation.spec.ts). */

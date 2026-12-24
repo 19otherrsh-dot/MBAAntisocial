@@ -89,6 +89,7 @@ Every account uses the password `seedpassword123`.
 | `npm run test:e2e` / `test:e2e:alumni` | Playwright, desktop and phone, against a production build (reseeds the database) |
 | `npm run test:e2e:both` | The same with both apps running, for what happens between them. Build both first |
 | `npm run test:import -- <url>` | Import 50,000 rows while members use the alumni app (freshly seeded database) |
+| [`STAGING.md`](STAGING.md) | Step by step: a private copy on the internet |
 | `npm run seed:volume` | Adds a made-up college of 20,000 alumni to load-test against; `-- --remove` takes it away |
 | `npm run load-test` | Signed-in load test of the busiest reads; fails over a p99 budget. `LOAD_APP=alumni` for the other app |
 | `npm run db:check-restore` | Checks a restored backup against the live database, reading only |

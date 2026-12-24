@@ -30,6 +30,7 @@ import Notification from '@campus/core/models/Notification';
 import Post from '@campus/core/models/Post';
 import User from '@campus/core/models/User';
 import { seal } from '@campus/core/security/secret-box';
+import { demoPassword } from './demo-password';
 import { LOAD_AUTHENTICATOR, LOAD_CAMPUS as campus, LOAD_DOMAIN, LOAD_PASSWORD } from './load-accounts';
 
 const DAY = 86_400_000;
@@ -72,7 +73,7 @@ async function main() {
   }
 
   await Institute.create({ key: campus, name: campus, slug: 'load-test-college', emailDomains: [], apps: { student: true, alumni: true }, plan: 'large' });
-  const password = await bcrypt.hash(LOAD_PASSWORD, 12);
+  const password = await bcrypt.hash(demoPassword('LOAD_PASSWORD', LOAD_PASSWORD), 12);
   const person = (email: string, name: string, role: 'student' | 'alumni' | 'alumni_office', gradYear: number, createdAt: Date) => {
     const place = { campus, role, batch: batchOf(gradYear, 2), year: 2 as const };
     return { _id: new Types.ObjectId(), name, email: `${email}@${LOAD_DOMAIN}`, password, ...place, memberships: [{ ...place, joinedAt: createdAt, ...(role === 'alumni' ? { alumniConfirmedAt: createdAt } : {}) }], emailVerifiedAt: createdAt, onboardedAt: createdAt, honorCodeAcceptedAt: createdAt, createdAt };
@@ -120,7 +121,7 @@ async function main() {
     return { campus, mentor: alumni[(i + Math.floor(i / 600)) % 300]._id, student: students[i % 600]._id, months: 2, message: 'I would like to learn how pricing works in practice.', createdAt, ...answer };
   }));
   await insert(Notification, [...alumni.slice(0, 200), ...students.slice(0, 200)].flatMap((user) => Array.from({ length: 40 }, () => ({ user: user._id, kind: 'event', title: 'Something is on tomorrow', createdAt: ago(60) }))));
-  console.log(`\n${campus} is ready. Everyone’s password is in scripts/load-accounts.ts. Remove it with: npm run seed:volume -- --remove`);
+  console.log(`\n${campus} is ready. Everyone’s password is LOAD_PASSWORD, or the one in scripts/load-accounts.ts if that is not set. Remove it with: npm run seed:volume -- --remove`);
 }
 
 main().catch((error: Error) => {
