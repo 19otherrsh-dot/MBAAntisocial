@@ -34,7 +34,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Session files and real settings must never be committed: anyone who can
       # read the repository could use them.
@@ -106,7 +106,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -161,7 +161,7 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -202,7 +202,7 @@ jobs:
       matrix:
         app: [student, alumni]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t campus --build-arg APP=${{ matrix.app }} .
       - name: It starts and serves the sign-in page
         run: |
