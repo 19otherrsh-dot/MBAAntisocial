@@ -1,6 +1,6 @@
 {
   "name": "@campus/student",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -12,24 +12,24 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.44",
-    "@ai-sdk/react": "^4.0.69",
+    "@ai-sdk/google": "^4.0.147",
+    "@ai-sdk/react": "^4.0.212",
     "@campus/core": "*",
     "@campus/ui": "*",
-    "@sentry/nextjs": "11.11.0",
-    "ai": "^7.0.66",
-    "cloudinary": "^2.10.0",
+    "@sentry/nextjs": "11.28.0",
+    "ai": "^7.1.16",
+    "cloudinary": "^2.12.0",
     "fontkit": "^3.1.1",
-    "lucide-react": "^1.31.0",
+    "lucide-react": "^1.94.0",
     "mongoose": "^9.13.6",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "next-auth": "5.0.0-beta.32",
     "pdf-parse": "^2.4.5",
     "pdfkit": "^0.21.0",
     "pusher-js": "^8.6.0",
     "qrcode": "1.5.4",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "zod": "^4.4.3"
   }
 }

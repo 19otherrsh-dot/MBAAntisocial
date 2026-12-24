@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 24 December 2026 · **Version:** 0.10.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 24 December 2026 · **Version:** 0.10.1 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -516,7 +516,7 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
 | When | Do |
 | --- | --- |
 | Every deploy with schema changes | `npm run db:migrate && npm run db:indexes` |
-| Weekly | Merge Dependabot updates after CI passes; glance at Sentry and Engagement |
+| Weekly | Merge Dependabot updates after CI passes, and never one that fails. New major versions of TypeScript and ESLint are not offered until Next.js accepts them (`.github/dependabot.yml`); glance at Sentry and Engagement |
 | Each new college | `/platform` → **Add a college**, then **Invite** its first admin. If `ALLOWED_EMAIL_DOMAINS` is set, add its domain there too |
 | Before the first college, then quarterly | Restore a backup and check it: below |
 | Before the first college, and before a much bigger one | Load test on staging: below |

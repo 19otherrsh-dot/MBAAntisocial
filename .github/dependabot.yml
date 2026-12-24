@@ -16,6 +16,13 @@ updates:
         exclude-patterns: ['next', 'react', 'react-dom', 'next-auth', '@auth/*']
       tooling:
         dependency-type: development
+    # Next.js's lint rules do not accept these yet, and one of them stops the
+    # whole group from installing. Take a line out when eslint-config-next does.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /

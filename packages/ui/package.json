@@ -1,6 +1,6 @@
 {
   "name": "@campus/ui",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "Shared interface: buttons, dialogs, forms, theme, and the browser-side data hooks.",
   "exports": {
@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@campus/core": "*",
-    "lucide-react": "^1.31.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "lucide-react": "^1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
