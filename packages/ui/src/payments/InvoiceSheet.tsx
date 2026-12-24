@@ -49,7 +49,8 @@ export default function InvoiceSheet({ invoice }: { invoice: Sheet }) {
         <dl className={styles.facts}>
           <dt>For</dt><dd>{donation.purpose}</dd>
           <dt>Kind of gift</dt><dd>{donation.type}</dd>
-          <dt>How it came</dt><dd>{donation.mode}</dd>
+          <dt>Received on</dt><dd>{formatDate(donation.receivedAt)}</dd>
+          <dt>How it came</dt><dd>{donation.mode}{donation.reference && `, ${donation.reference}`}</dd>
           {!back && <><dt>Given in return</dt><dd>Nothing</dd></>}
         </dl>
       ) : (

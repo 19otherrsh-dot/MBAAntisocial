@@ -77,7 +77,7 @@ export async function markChecked(by: Actor, { accountant }: z.infer<typeof chec
 export async function sampleReceipt(campus: string, now = new Date()) {
   const [profile, billing] = await Promise.all([profileFor(campus), billingOf(campus)]);
   const donor = { name: 'Asha Sample', email: 'asha@example.com', citizen: true, address: '12 Lake View Road', city: 'Pune', state: 'Maharashtra', country: 'India', pin: '411001', idType: 'pan' as const, idTail: '234F' };
-  const facts = donationFacts({ fund: 'main', amount: 1_000_000, mode: 'electronic', giftType: 'general', donor }, 'Library fund', profile, now);
+  const facts = donationFacts({ fund: 'main', amount: 1_000_000, mode: 'electronic', giftType: 'general', donor }, 'Library fund', profile, { at: now, reference: 'pay_SAMPLE' });
   return {
     id: 'sample', kind: 'donation' as const, number: `${billing.prefix || 'ABC'}D/SAMPLE`, issuedAt: now, seller: { name: billing.legalName || 'Your registered name', address: billing.address, gstin: billing.gstin, state: billing.state },
     buyer: facts.buyer!, donation: facts.donation, place: billing.state, test: true, total: 1_000_000, against: undefined,

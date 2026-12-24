@@ -250,6 +250,10 @@ export type InvoiceKind = (typeof INVOICE_KINDS)[number];
 export interface DonationFacts {
   /** The appeal it was given to. */
   purpose: string;
+  /** The day the money arrived. That decides its tax year, and can be earlier than the receipt. */
+  receivedAt: Date;
+  /** The cheque, transfer or payment number. */
+  reference: string;
   /** What kind of gift, in the tax form's words. */
   type: string;
   mode: string;
@@ -296,7 +300,7 @@ const InvoiceSchema = new Schema<IInvoice>({
   refund: { type: Schema.Types.ObjectId, ref: 'Refund' },
   seller: { name: String, address: String, gstin: { type: String, default: '' }, state: { type: String, default: '' } },
   buyer: { name: String, email: { type: String, default: '' }, address: { type: String, default: '' }, gstin: { type: String, default: '' } },
-  donation: { type: new Schema({ purpose: String, type: { type: String }, mode: String, donorId: String, pan: String, approval: String, fcra: String, note: String }, { _id: false }) },
+  donation: { type: new Schema({ purpose: String, receivedAt: Date, reference: { type: String, default: '' }, type: { type: String }, mode: String, donorId: String, pan: String, approval: String, fcra: String, note: String }, { _id: false }) },
   test: { type: Boolean, default: false },
   place: { type: String, default: '' },
   lines: [{ _id: false, label: String, quantity: Number, price: Number, gstRate: money, sac: { type: String, default: '' }, taxable: money, cgst: money, sgst: money, igst: money, total: money }],

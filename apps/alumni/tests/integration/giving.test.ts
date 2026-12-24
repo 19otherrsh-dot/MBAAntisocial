@@ -127,6 +127,12 @@ it('records what came on paper, once, and reports the year to the tax department
   const paper = (over: object) => ({ appeal: id, amount: 1_000_000, how: 'cheque' as const, reference: '000123', at: new Date(), fund: 'main' as const, email: 'asha@example.com', gradYear: 1998, shown: 'named' as const, donor: donor(), once: 'dddddddd', ...over });
   const { receipt } = await lib.giving.recordGift(staff, paper({}));
   assert.ok(receipt);
+  // One that arrived earlier says so: the day decides its tax year.
+  const earlier = new Date(Date.now() - 3 * DAY);
+  const back = await lib.giving.recordGift(staff, paper({ once: 'zzzzzzzz', donor: donor({ id: 'ZZZZZ9999Z' }), email: 'z@example.com', at: earlier, amount: 100_000 }));
+  const paperwork = await lib.Pay.readInvoice({ office: 'Give E' }, back.receipt!);
+  assert.deepEqual([paperwork.donation!.receivedAt.getTime(), paperwork.donation!.reference], [earlier.getTime(), '000123']);
+  await lib.money.refundPayment(staff, String(paperwork.payment), { amount: 100_000, reason: 'Entered to test the date', takeBack: false, once: 'yyyyyyyy' });
   await assert.rejects(lib.giving.recordGift(staff, paper({})), status(409));
   await lib.giving.recordGift(staff, paper({ once: 'eeeeeeee', amount: 250_000 }));
   await lib.giving.recordGift(staff, paper({ once: 'ffffffff', how: 'cash', reference: '', amount: 300_000 }));

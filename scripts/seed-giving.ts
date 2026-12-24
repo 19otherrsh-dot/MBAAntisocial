@@ -16,7 +16,7 @@ const LAST = ['Joshi', 'Khanna', 'Iyer', 'Bose', 'Pillai', 'Shetty', 'Verma', 'N
 
 export async function seedGiving(campus: string, office: { _id: Types.ObjectId; name: string; email: string }, member: { _id: Types.ObjectId; name: string; email: string; gradYear: number }): Promise<void> {
   const by = { id: String(office._id), name: office.name, email: office.email, campus, campusName: campus, role: 'alumni_office' } as Actor;
-  await BillingProfile.create({ campus, legalName: 'IIMA Alumni Association (demo)', address: 'Vastrapur, Ahmedabad 380015', gstin: '', state: '24', prefix: 'ALM' });
+  await BillingProfile.create({ campus, legalName: 'Demo Alumni Association', address: '1 College Road, Ahmedabad 380015', gstin: '', state: '24', prefix: 'ALM' });
   await saveSetup(by, { pan: 'AAATI1234F', approval: 'AAATI1234F20214', approvedUntil: null, fcra: '', extra: '', auto: false });
   const [library, hall] = await Appeal.create([
     {
