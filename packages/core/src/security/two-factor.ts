@@ -5,6 +5,7 @@ import User from '../models/User';
 import StepUp from '../models/StepUp';
 import { ApiError } from '../api/errors';
 import { open, seal } from './secret-box';
+import { APPS } from '../apps';
 
 /**
  * Two-step verification with an authenticator app (TOTP, RFC 6238).
@@ -18,7 +19,7 @@ import { open, seal } from './secret-box';
  * (`StepUp`), so a stolen session cookie alone cannot run the admin console.
  */
 
-const ISSUER = 'MBAAntisocial';
+const ISSUER = APPS.student.name;
 const PERIOD = 30;
 /** How long one verification unlocks privileged work in a session. */
 export const STEP_UP_HOURS = 12;

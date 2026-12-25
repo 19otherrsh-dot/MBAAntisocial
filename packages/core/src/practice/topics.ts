@@ -1,4 +1,8 @@
 import type { PracticeKind } from './kinds';
+import { CLINICAL } from './library/clinical';
+import { DEBATES } from './library/debates';
+import { MOOTS } from './library/moots';
+import { WHITEBOARD } from './library/whiteboard';
 
 /**
  * Things to practise on. Written for this app: the companies are invented and
@@ -33,9 +37,9 @@ const DISCUSSIONS: readonly PracticeTopic[] = [
   gd('gd-cities', 'Society', 'Build new cities instead of repairing the old ones'),
   gd('gd-social-media', 'Society', 'Nobody under sixteen should be on social media'),
   gd('gd-exams', 'Education', 'One exam should not decide who gets into a good college'),
-  gd('gd-engineers', 'Education', 'Business schools admit too many engineers'),
-  gd('gd-attendance', 'Education', 'Attendance should not be compulsory in a postgraduate programme'),
-  gd('gd-placements', 'Education', 'Business schools should stop publishing average salaries'),
+  gd('gd-engineers', 'Education', 'Colleges should admit fewer students and teach them better'),
+  gd('gd-attendance', 'Education', 'Attendance should not be compulsory in college'),
+  gd('gd-placements', 'Education', 'Colleges should stop publishing average salaries'),
   gd('gd-red', 'Abstract', 'Red'),
   gd('gd-half-full', 'Abstract', 'The map is not the territory'),
   gd('gd-slow', 'Abstract', 'Slow is smooth, and smooth is fast'),
@@ -135,6 +139,6 @@ What a good answer does:
   },
 ];
 
-export const PRACTICE_TOPICS: readonly PracticeTopic[] = [...DISCUSSIONS, ...CASES];
+export const PRACTICE_TOPICS: readonly PracticeTopic[] = [...DISCUSSIONS, ...CASES, ...WHITEBOARD, ...CLINICAL, ...MOOTS, ...DEBATES];
 export const TOPIC_BY_ID = new Map(PRACTICE_TOPICS.map((topic) => [topic.id, topic]));
 export const topicsFor = (kind: PracticeKind) => PRACTICE_TOPICS.filter((topic) => topic.kind === kind);

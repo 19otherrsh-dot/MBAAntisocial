@@ -95,7 +95,7 @@ const envSchema = z.object({
   RESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
   /** Most emails to alumni one college may send in a day. New senders who start fast end up in spam. */
   MAIL_DAILY_LIMIT_PER_COLLEGE: z.coerce.number().int().min(1).default(2_000),
-  EMAIL_FROM: z.string().min(3).default('MBAAntisocial <noreply@mbaantisocial.com>'),
+  EMAIL_FROM: z.string().min(3).default('Antisocial <noreply@mbaantisocial.com>'),
 
   /**
    * Whether a new account must confirm its address before signing in. Defaults

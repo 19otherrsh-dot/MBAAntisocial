@@ -1,0 +1,2 @@
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+@media (max-width: 420px) { .pair { grid-template-columns: 1fr; } }

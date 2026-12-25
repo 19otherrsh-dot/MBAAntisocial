@@ -10,7 +10,7 @@ import { findOnList } from './matching';
  * "alumni" when signing up as a student, or an admin invited them.
  */
 async function describe(userId: string, campus: string) {
-  const user = await User.findById(userId).select('name email emailVerifiedAt campus batch year role memberships createdAt alumniConfirmedAt').lean();
+  const user = await User.findById(userId).select('name email emailVerifiedAt campus batch portal course department years year senior role memberships createdAt alumniConfirmedAt').lean();
   const membership = user && membershipAt(user, campus);
   if (!user || membership?.role !== 'alumni') return null;
   return {

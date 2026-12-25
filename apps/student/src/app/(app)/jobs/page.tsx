@@ -22,6 +22,7 @@ import {
 } from '@campus/core/constants';
 import { timeAgo } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 interface JobAuthor {
   _id: string;
@@ -91,7 +92,7 @@ export default function JobsPage() {
         <div>
           <h2 className={styles.pageTitle}>Campus opportunities</h2>
           <p className={styles.pageSubtitle}>
-            Club roles, TA positions, live projects, and alumni referrals — from {me?.campus ?? 'your campus'}.
+            Clubs, projects, assistant roles and internships — from {me?.campus ?? 'your campus'}.
           </p>
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>
@@ -218,6 +219,7 @@ export default function JobsPage() {
 }
 
 function CreateJobDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const portal = usePortal();
   const { me } = useMe();
 
   const [form, setForm] = useState({
@@ -306,7 +308,7 @@ function CreateJobDialog({ onClose, onCreated }: { onClose: () => void; onCreate
         error={fieldErrors.title}
         placeholder={
           form.kind === 'club_role'
-            ? 'Consulting Club — Research Associate'
+            ? portal.examples.society
             : form.kind === 'teaching_assistant'
               ? 'TA for Marketing Management'
               : 'Looking for two people'

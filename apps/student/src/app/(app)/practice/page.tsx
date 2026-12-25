@@ -15,6 +15,7 @@ import styles from '../app.module.css';
 import CreateDialog from './CreateDialog';
 import Scores from './Scores';
 import own from './practice.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 /** As it arrives: dates are text. */
 export type Row = Omit<PracticeSummary, 'startsAt'> & { startsAt: string };
@@ -26,6 +27,7 @@ const STATUS: Record<PracticeStatus, { label: string; tone: Tone }> = {
 };
 
 export default function PracticePage() {
+  const portal = usePortal();
   const router = useRouter();
   const { data, error } = useApiQuery<List>('/api/practice');
   const [creating, setCreating] = useState(false);
@@ -36,7 +38,7 @@ export default function PracticePage() {
       <div className={styles.pageHead}>
         <div>
           <h2 className={styles.pageTitle}>Group practice</h2>
-          <p className={styles.pageSubtitle}>Group discussions and cases with classmates. You mark each other, and nobody sees who said what.</p>
+          <p className={styles.pageSubtitle}>{portal.practice.map((kind) => KIND_META[kind].label).join(', ')}: with classmates, against a clock. You mark each other, and nobody sees who said what.</p>
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>Set one up</Button>
       </div>

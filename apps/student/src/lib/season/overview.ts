@@ -21,7 +21,7 @@ export async function currentSeason(actor: Actor, now: Date) {
     campus: actor.campus,
     endsAt: { $gte: startOfDay(now) },
     // Staff oversee every cohort; everyone else sees their own year's.
-    ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.year) } }),
+    ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.senior) } }),
   })
     .sort({ startsAt: 1 })
     .lean();
@@ -42,7 +42,7 @@ export async function seasonOverview(actor: Actor, now: Date = new Date()) {
     CompanyVisit.find({
       campus: actor.campus,
       startsAt: { $gte: startOfDay(now), $lt: windowEnd },
-      ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.year) } }),
+      ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.senior) } }),
     })
       .sort({ startsAt: 1 })
       .limit(60)

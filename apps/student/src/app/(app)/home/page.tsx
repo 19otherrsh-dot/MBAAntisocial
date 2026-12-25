@@ -314,7 +314,7 @@ export default function HomePage() {
               ) : upcoming.length === 0 ? (
                 <div className={styles.miniEmpty}>
                   <p style={{ marginBottom: 'var(--s-3)' }}>
-                    No sessions booked. Seniors have published slots — take one before placement
+                    No sessions booked. Seniors have published slots — take one before the season
                     season does the deciding for you.
                   </p>
                   <ButtonLink href="/sessions" size="sm" variant="secondary">

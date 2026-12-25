@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ExternalLink, FileText, Handshake, MapPin, Search } from 'lucide-react';
-import { ROLE_TRACKS, ROLE_TRACK_META } from '@campus/core/constants';
+import { ROLE_TRACK_META } from '@campus/core/constants';
 import type { BoardOpening, MyRequest } from '@campus/core/referrals/service';
 import { REFERRAL_STATUS_META } from '@campus/core/referrals/states';
 import { describeDeadline, hostnameOf, pluralise, timeAgo } from '@campus/core/utils';
@@ -18,6 +18,7 @@ import ReferralMoves from '@campus/ui/help/ReferralMoves';
 import styles from '../app.module.css';
 import AskDialog from './AskDialog';
 import Cvs from './Cvs';
+import { offered, usePortal } from '@/lib/client/portal';
 
 const VIEWS = [{ value: 'board', label: 'Openings' }, { value: 'mine', label: 'My requests' }, { value: 'cvs', label: 'My CVs' }] as const;
 type View = (typeof VIEWS)[number]['value'];
@@ -53,6 +54,7 @@ function Referrals() {
 }
 
 function OpenBoard({ onAsked }: { onAsked: () => void }) {
+  const portal = usePortal();
   const toast = useToast();
   const [q, setQ] = useState('');
   const [track, setTrack] = useState('');
@@ -69,7 +71,7 @@ function OpenBoard({ onAsked }: { onAsked: () => void }) {
     <>
       <div className={styles.toolbar} role="search">
         <div className={styles.searchBox}><Input aria-label="Search openings" type="search" icon={<Search size={15} />} placeholder="Role, company, place" value={q} onChange={(event) => { setPage(1); setQ(event.target.value); }} /></div>
-        <Select aria-label="Role" value={track} onChange={(event) => { setPage(1); setTrack(event.target.value); }} options={[{ value: '', label: 'Any role' }, ...ROLE_TRACKS.map((value) => ({ value, label: ROLE_TRACK_META[value].label }))]} />
+        <Select aria-label="Role" value={track} onChange={(event) => { setPage(1); setTrack(event.target.value); }} options={[{ value: '', label: 'Any role' }, ...offered(portal.tracks, ROLE_TRACK_META)]} />
       </div>
       {error && <Banner variant="danger">{error}</Banner>}
       {!data && !error && <div className={styles.cardList}>{[0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 170 }} />)}</div>}

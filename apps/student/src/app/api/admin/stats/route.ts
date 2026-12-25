@@ -44,7 +44,7 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
     InterviewSlot.countDocuments({ campus, status: 'no_show' }),
     InterviewSlot.countDocuments({ campus, status: 'available', startAt: { $gte: new Date() } }),
     User.countDocuments({ ...membersOf(campus), 'mentorProfile.acceptingBookings': true }),
-    User.countDocuments(membersOf(campus, { year: 2 })),
+    User.countDocuments(membersOf(campus, { senior: true })),
     // Batch readiness: how many people have actually sat one, not how many
     // could have. This is the headline number for a placement cell.
     InterviewSlot.distinct('bookedBy', { campus, status: 'completed' }).then((ids) => ids.length),
@@ -54,7 +54,7 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
     InterviewQuestion.countDocuments({ campus, hiddenAt: { $exists: false } }),
   ]);
 
-  const firstYears = await User.countDocuments(membersOf(campus, { year: 1 }));
+  const juniors = await User.countDocuments(membersOf(campus, { senior: false }));
 
   return ok({
     engagement: {
@@ -68,8 +68,8 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
       noShowSessions: unlessFew(noShowSessions),
       openSlots,
       studentsWithSession: unlessFew(studentsWithSession),
-      /** The share of first-years who have completed at least one mock. */
-      readinessShare: unlessFew(studentsWithSession) === null ? null : firstYears === 0 ? 0 : Math.round((studentsWithSession / firstYears) * 100),
+      /** The share of juniors who have completed at least one mock. */
+      readinessShare: unlessFew(studentsWithSession) === null ? null : juniors === 0 ? 0 : Math.round((studentsWithSession / juniors) * 100),
     },
     contribution: {
       hostingMentors,

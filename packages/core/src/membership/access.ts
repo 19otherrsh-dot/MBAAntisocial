@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 import type { UserRole } from '../constants';
 import type { IUser, Membership } from '../models/User';
+import type { PortalId } from '../portals';
 
 /**
  * Reading memberships. Pure.
@@ -11,7 +12,7 @@ import type { IUser, Membership } from '../models/User';
  * reads the memberships.
  */
 type HomeFields = Pick<IUser, 'campus' | 'batch' | 'year' | 'role'> &
-  Partial<Pick<IUser, 'alumniConfirmedAt' | 'alumniConfirmedBy' | 'suspendedAt' | 'suspendedBy' | 'suspensionReason' | 'createdAt'>>;
+  Partial<Pick<IUser, 'portal' | 'course' | 'department' | 'years' | 'senior' | 'alumniConfirmedAt' | 'alumniConfirmedBy' | 'suspendedAt' | 'suspendedBy' | 'suspensionReason' | 'createdAt'>>;
 export type WithMemberships = HomeFields & { memberships?: Membership[] };
 
 /** The membership described by an account's own fields. */
@@ -20,7 +21,12 @@ export function homeMembershipOf(user: HomeFields): Omit<Membership, '_id'> {
     campus: user.campus,
     role: user.role,
     batch: user.batch,
+    portal: user.portal ?? 'general',
+    course: user.course ?? '',
+    department: user.department ?? '',
+    years: user.years ?? 2,
     year: user.year,
+    senior: user.senior ?? false,
     joinedAt: user.createdAt ?? new Date(),
     suspensionReason: user.suspensionReason ?? '',
     ...(user.alumniConfirmedAt ? { alumniConfirmedAt: user.alumniConfirmedAt, alumniConfirmedBy: user.alumniConfirmedBy } : {}),
@@ -69,7 +75,9 @@ export function sharedCampuses(a: WithMemberships, b: WithMemberships): string[]
 
 export interface MemberCriteria {
   role?: UserRole | { $in: readonly UserRole[] } | { $nin: readonly UserRole[] };
-  year?: 1 | 2;
+  /** Far enough along to help others, or not yet. */
+  senior?: boolean;
+  portal?: PortalId;
   /** True for people in good standing, false for suspended ones. */
   active?: boolean;
   unconfirmedAlum?: boolean;
@@ -82,7 +90,8 @@ export function membersOf(campus: string, criteria: MemberCriteria = {}) {
       $elemMatch: {
         campus,
         ...(criteria.role ? { role: criteria.role } : {}),
-        ...(criteria.year ? { year: criteria.year } : {}),
+        ...(criteria.senior === undefined ? {} : { senior: criteria.senior }),
+        ...(criteria.portal ? { portal: criteria.portal } : {}),
         ...(criteria.active === undefined ? {} : { suspendedAt: { $exists: !criteria.active } }),
         ...(criteria.unconfirmedAlum ? { role: 'alumni', alumniConfirmedAt: { $exists: false } } : {}),
       },
@@ -94,7 +103,8 @@ export function membersOf(campus: string, criteria: MemberCriteria = {}) {
 export const activeAnywhere = () => ({ memberships: { $elemMatch: { suspendedAt: { $exists: false } } } });
 
 /** Add to a `select()` or `populate()` whose result goes through `seenFrom`. */
-export const BYLINE = 'campus batch year role memberships';
+export const BYLINE = 'campus batch portal course department years year senior role memberships';
+const OF_A_COLLEGE = ['campus', 'batch', 'portal', 'course', 'department', 'years', 'year', 'senior', 'role'] as const;
 
 const isPlain = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
@@ -117,7 +127,7 @@ export function seenFrom<T>(campus: string | null, value: T): T {
   if (campus && Array.isArray(value.memberships)) {
     const own = (value.memberships as Membership[]).find((membership) => membership.campus === campus);
     if (own) {
-      for (const field of ['campus', 'batch', 'year', 'role'] as const) if (field in out) out[field] = own[field];
+      for (const field of OF_A_COLLEGE) if (field in out) out[field] = own[field];
     }
   }
   return out as T;

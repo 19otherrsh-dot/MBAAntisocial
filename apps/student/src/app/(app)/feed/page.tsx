@@ -34,12 +34,13 @@ import {
 } from '@campus/core/constants';
 import { cn, hostnameOf, timeAgo } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 interface Author {
   _id: string;
   name: string;
   image?: string;
-  year?: 1 | 2;
+  year?: number;
   batch?: string;
   campus?: string;
 }
@@ -230,6 +231,7 @@ export default function FeedPage() {
 /* ───────────────────────── Composer ───────────────────────── */
 
 function Composer({ onPosted }: { onPosted: () => void }) {
+  const portal = usePortal();
   const toast = useToast();
   const { me } = useMe();
 
@@ -269,7 +271,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
         <Avatar name={me?.name ?? '?'} image={me?.image} seed={me?.id} size={34} />
         <textarea
           className={styles.composerInput}
-          placeholder="Ask something, share something, or admit you also have no idea what a 'guesstimate' is."
+          placeholder={portal.careful ?? 'Ask something, share something, or admit you have no idea either.'}
           value={content}
           onChange={(event) => setContent(event.target.value)}
           rows={content.length > 90 ? 4 : 2}

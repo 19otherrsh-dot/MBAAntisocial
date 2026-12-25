@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import DeleteAccount from '@campus/ui/legal/DeleteAccount';
 import styles from '../../(app)/app.module.css';
+import { APPS } from '@campus/core/apps';
 
 export const metadata: Metadata = { title: 'Delete your account' };
 
@@ -8,7 +9,7 @@ export default function DeleteAccountPage() {
   return (
     <div className={styles.prose}>
       <DeleteAccount
-        app="MBAAntisocial" where="Profile, then Your data"
+        app={APPS.student.name} where="Profile, then Your data"
         goes={[
           'Your profile, tasks, applications, contacts, CVs, flashcards, points and settings.',
           'Your messages, posts, comments, uploads and course reviews, for everyone.',

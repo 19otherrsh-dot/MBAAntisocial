@@ -1,3 +1,4 @@
+import { APPS } from '@campus/core/apps';
 interface LogoMarkProps {
   size?: number;
   className?: string;
@@ -19,7 +20,7 @@ export function LogoMark({ size = 28, className }: LogoMarkProps) {
       fill="none"
       className={className}
       role="img"
-      aria-label="MBAAntisocial"
+      aria-label={APPS.student.name}
     >
       <path
         d="M4 8.5A4.5 4.5 0 0 1 8.5 4H20l8 8v11.5a4.5 4.5 0 0 1-4.5 4.5H8.5A4.5 4.5 0 0 1 4 23.5v-15Z"
@@ -56,7 +57,7 @@ export function Wordmark({ className, showMark = true, size = 24 }: WordmarkProp
           whiteSpace: 'nowrap',
         }}
       >
-        MBA<span style={{ color: 'var(--accent)' }}>Antisocial</span>
+        Anti<span style={{ color: 'var(--accent)' }}>social</span>
       </span>
     </span>
   );

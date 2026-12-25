@@ -32,7 +32,7 @@ export async function companyDirectory(actor: Actor, now: Date = new Date()): Pr
       campus: actor.campus,
       startsAt: { $gte: now },
       cancelledAt: { $exists: false },
-      ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.year) } }),
+      ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.senior) } }),
     })
       .sort({ startsAt: 1 })
       .select('company companyKey startsAt')

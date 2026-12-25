@@ -19,7 +19,7 @@ import { useApiQuery, useAction, useDebounced } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import { OFFICE_ACTION_LABELS } from '@campus/core/alumni/audit-labels';
-import { COMP_CATEGORIES, ROLE_META, USER_ROLES, type CompCategory, type UserRole } from '@campus/core/constants';
+import { COMP_CATEGORIES, COMP_CATEGORY_META, ROLE_META, USER_ROLES, type CompCategory, type UserRole } from '@campus/core/constants';
 import { cn, formatDate, formatDateTime, timeAgo, toDateTimeLocalValue } from '@campus/core/utils';
 import styles from '../app.module.css';
 
@@ -103,7 +103,7 @@ interface Person {
   email: string;
   image: string;
   role: UserRole;
-  year: 1 | 2;
+  year: number;
   batch: string;
   suspended: boolean;
   suspensionReason: string;
@@ -508,7 +508,7 @@ function Competitions() {
         <EmptyState
           art={<Plus size={36} strokeWidth={1.4} />}
           title="No campus competitions yet"
-          body="Add the case competitions your students should know about."
+          body="Add the competitions your students should know about."
           action={<Button onClick={() => setEditing('new')}>Add competition</Button>}
         />
       ) : (
@@ -517,7 +517,7 @@ function Competitions() {
             <article key={comp._id} className={styles.slotCard} style={comp.archivedAt ? { opacity: 0.55 } : undefined}>
               <div className={styles.slotMain}>
                 <div className={styles.slotTop}>
-                  <Chip tone="violet">{comp.category}</Chip>
+                  <Chip tone="violet">{COMP_CATEGORY_META[comp.category].label}</Chip>
                   <Chip outline>Closes {formatDate(comp.registrationDeadline)}</Chip>
                   <Chip outline>{comp.saves} saved</Chip>
                   {comp.archivedAt && <Chip tone="slate">Archived</Chip>}
@@ -606,14 +606,14 @@ function CompDialog({ comp, onClose, onDone }: { comp: Comp | null; onClose: () 
       {save.error && <Banner variant="danger">{save.error}</Banner>}
       <div className={styles.checkGrid}>
         <Input label="Title" value={form.title} onChange={(e) => set('title', e.target.value)} maxLength={200} autoFocus />
-        <Input label="Host" placeholder="e.g. HUL, Bain" value={form.host} onChange={(e) => set('host', e.target.value)} maxLength={120} />
+        <Input label="Host" placeholder="e.g. IIT Bombay, HUL" value={form.host} onChange={(e) => set('host', e.target.value)} maxLength={120} />
       </div>
       <div className={styles.checkGrid}>
         <Select
           label="Category"
           value={form.category}
           onChange={(e) => set('category', e.target.value as CompCategory)}
-          options={COMP_CATEGORIES.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))}
+          options={COMP_CATEGORIES.map((value) => ({ value, label: COMP_CATEGORY_META[value].label }))}
         />
         <Input label="Link" type="url" placeholder="https://" value={form.url} onChange={(e) => set('url', e.target.value)} />
       </div>

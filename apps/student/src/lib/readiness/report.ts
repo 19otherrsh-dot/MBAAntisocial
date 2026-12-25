@@ -37,19 +37,19 @@ async function aimsOf(campus: string): Promise<Map<string, RoleTrack>> {
 
 export async function buildReadiness(campus: string): Promise<ReadinessReport | null> {
   const [members, aims, ...done] = await Promise.all([
-    User.find(membersOf(campus, PLACED)).select('campus batch year role memberships').lean(), aimsOf(campus),
+    User.find(membersOf(campus, PLACED)).select('campus batch portal course department years year senior role memberships').lean(), aimsOf(campus),
     ...READINESS_STEPS.map((step) => step.done(campus).then((people) => new Set(people.map(String)))),
   ]);
   const people = members.map((member) => {
     const id = String(member._id);
     const steps = READINESS_STEPS.map((_, i) => done[i].has(id));
-    return { year: membershipAt(member, campus)?.year ?? 1, track: aims.get(id) ?? null, steps, ready: steps.filter(Boolean).length >= READY_AT };
+    return { senior: membershipAt(member, campus)?.senior ?? false, track: aims.get(id) ?? null, steps, ready: steps.filter(Boolean).length >= READY_AT };
   });
   const count = (key: string, label: string, group: typeof people): Counted => ({
     key, label, people: group.length,
     done: { ...Object.fromEntries(READINESS_STEPS.map((step, i) => [step.id, group.filter((person) => person.steps[i]).length])), [READY]: group.filter((person) => person.ready).length },
   });
-  const years = protect([count('1', 'First-years', people.filter(({ year }) => year === 1)), count('2', 'Second-years', people.filter(({ year }) => year === 2))]);
+  const years = protect([count('1', 'Juniors', people.filter(({ senior }) => !senior)), count('2', 'Seniors', people.filter(({ senior }) => senior))]);
   if (!years) return null;
   const tracks = [...new Set(people.map(({ track }) => track))];
   const byTrack = protect(tracks.map((track) => count(track ?? 'none', track ? ROLE_TRACK_META[track].label : 'Not chosen yet', people.filter((person) => person.track === track))));

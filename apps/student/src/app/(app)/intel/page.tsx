@@ -16,9 +16,7 @@ import HelpBadge from '@campus/ui/help/HelpBadge';
 import type { HelpGiven } from '@campus/core/reputation/levels';
 import { api } from '@campus/ui/client/api';
 import {
-  ROUND_TYPES,
   ROUND_TYPE_META,
-  ROLE_TRACKS,
   ROLE_TRACK_META,
   QUESTION_DIFFICULTIES,
   QUESTION_DIFFICULTY_META,
@@ -31,12 +29,13 @@ import { companyHref } from '@campus/core/company';
 import { cn, formatDate, timeAgo, toDateTimeLocalValue } from '@campus/core/utils';
 import FlashcardDialog from './FlashcardDialog';
 import styles from '../app.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 interface Contributor {
   _id: string;
   name: string;
   image?: string;
-  year?: 1 | 2;
+  year?: number;
   batch?: string;
 }
 
@@ -77,6 +76,7 @@ export default function IntelPage() {
 }
 
 function IntelView() {
+  const portal = usePortal();
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
@@ -216,7 +216,7 @@ function IntelView() {
           onChange={(event) => setRoundType(event.target.value as RoundType | '')}
           options={[
             { value: '', label: 'All rounds' },
-            ...ROUND_TYPES.map((value) => ({ value, label: ROUND_TYPE_META[value].label })),
+            ...offered(portal.rounds, ROUND_TYPE_META),
           ]}
         />
 
@@ -226,7 +226,7 @@ function IntelView() {
           onChange={(event) => setTrack(event.target.value as RoleTrack | '')}
           options={[
             { value: '', label: 'All tracks' },
-            ...ROLE_TRACKS.map((value) => ({ value, label: ROLE_TRACK_META[value].label })),
+            ...offered(portal.tracks, ROLE_TRACK_META),
           ]}
         />
 
@@ -398,11 +398,12 @@ function AddQuestionDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const portal = usePortal();
   const toast = useToast();
 
   const [company, setCompany] = useState(defaultCompany);
   const [role, setRole] = useState('');
-  const [track, setTrack] = useState<RoleTrack>('consulting');
+  const [track, setTrack] = useState<RoleTrack>(portal.tracks[0]);
   const [roundType, setRoundType] = useState<RoundType>('case');
   const [question, setQuestion] = useState('');
   const [guidance, setGuidance] = useState('');
@@ -468,7 +469,7 @@ function AddQuestionDialog({
       <div className={styles.checkGrid}>
         <Input
           label="Company"
-          placeholder="Bain & Company"
+          placeholder={portal.examples.employer}
           value={company}
           onChange={(event) => setCompany(event.target.value)}
           maxLength={120}
@@ -476,7 +477,7 @@ function AddQuestionDialog({
         />
         <Input
           label="Role"
-          placeholder="Associate Consultant"
+          placeholder={portal.examples.role}
           value={role}
           onChange={(event) => setRole(event.target.value)}
           maxLength={120}
@@ -489,13 +490,13 @@ function AddQuestionDialog({
           label="Round"
           value={roundType}
           onChange={(event) => setRoundType(event.target.value as RoundType)}
-          options={ROUND_TYPES.map((value) => ({ value, label: ROUND_TYPE_META[value].label }))}
+          options={offered(portal.rounds, ROUND_TYPE_META)}
         />
         <Select
           label="Track"
           value={track}
           onChange={(event) => setTrack(event.target.value as RoleTrack)}
-          options={ROLE_TRACKS.map((value) => ({ value, label: ROLE_TRACK_META[value].label }))}
+          options={offered(portal.tracks, ROLE_TRACK_META)}
         />
       </div>
 

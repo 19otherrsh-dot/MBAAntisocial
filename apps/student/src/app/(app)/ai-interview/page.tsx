@@ -23,6 +23,7 @@ import {
 import { cn, pluralise } from '@campus/core/utils';
 import styles from '../app.module.css';
 import chat from '../chat.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -53,13 +54,14 @@ export default function AIInterviewPage() {
 }
 
 function Interview() {
+  const portal = usePortal();
   const params = useSearchParams();
   const presetTrack = params.get('track');
 
   // `?company=Bain` deep-links from a pipeline card straight into practice.
   const [company, setCompany] = useState(params.get('company') ?? '');
   const [track, setTrack] = useState<RoleTrack>(
-    (ROLE_TRACKS as readonly string[]).includes(presetTrack ?? '') ? (presetTrack as RoleTrack) : 'consulting'
+    (ROLE_TRACKS as readonly string[]).includes(presetTrack ?? '') ? (presetTrack as RoleTrack) : portal.tracks[0]
   );
 
   const pipeline = useApiQuery<PipelineLite>('/api/applications', { stage: 'open' });
@@ -173,7 +175,7 @@ function Interview() {
       <>
         <div className={styles.pageHead}>
           <div>
-            <h2 className={styles.pageTitle}>AI mock interviewer</h2>
+            <h2 className={styles.pageTitle}>{portal.words.aiPractice}</h2>
             <p className={styles.pageSubtitle}>
               Practise against the questions your own campus was asked — then book a senior for the real thing.
             </p>
@@ -184,7 +186,7 @@ function Interview() {
           <div>
             <h3 className={chat.setupTitle}>Who are you interviewing with?</h3>
             <p className={chat.setupBody}>
-              Name a company and the interviewer draws on what your batch and seniors logged in
+              Name a place and the interviewer draws on what your batch and seniors logged in
               Interview Intel after their rounds there. Leave it blank for a general round.
             </p>
           </div>
@@ -216,8 +218,8 @@ function Interview() {
           )}
 
           <Input
-            label="Company"
-            placeholder="e.g. Bain & Company"
+            label={portal.words.employer}
+            placeholder={`e.g. ${portal.examples.employer}`}
             value={company}
             maxLength={120}
             onChange={(event) => setCompany(event.target.value)}
@@ -228,7 +230,7 @@ function Interview() {
             label="Role track"
             value={track}
             onChange={(event) => setTrack(event.target.value as RoleTrack)}
-            options={ROLE_TRACKS.map((value) => ({ value, label: ROLE_TRACK_META[value].label }))}
+            options={offered(portal.tracks, ROLE_TRACK_META, track)}
           />
 
           <AiPermission>

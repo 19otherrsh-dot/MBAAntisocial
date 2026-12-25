@@ -2,9 +2,10 @@ import { streamText } from 'ai';
 import { PDFParse } from 'pdf-parse';
 import { route } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
-import { modelFor, streamAsText } from '@/lib/ai';
+import { describe, modelFor, streamAsText } from '@/lib/ai';
 import { aiMeter } from '@campus/core/ai-usage/meter';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
+import { portalOf } from '@campus/core/portals';
 
 /** Upper bound on the text handed to the model, so one CV cannot cost a fortune. */
 const MAX_RESUME_CHARS = 20_000;
@@ -79,20 +80,21 @@ export const POST = route({ rateLimit: 'ai' }, async ({ request, actor }) => {
   // to run up the bill, and truncating costs the user nothing real.
   extractedText = extractedText.slice(0, MAX_RESUME_CHARS);
 
-  const system = `You are the "Antisocial Resume Roaster", a recruiter who has screened ten thousand MBA resumes for consulting, finance, and product roles in India.
+  const portal = portalOf(actor.portal);
+  const system = `You are ${portal.ai.recruiter}.
 Read the candidate's resume text and critique it line by line.
 
 Tone: ${INTENSITY[intensity]}
 
 Rules:
 1. Call out fluff, empty buzzwords ("synergised", "leveraged"), and weak verbs.
-2. Demand impact. A bullet with no number (₹2 Cr revenue, 20% cost reduction, a team of 8) has not earned its line.
+2. Demand evidence. In this field that means ${portal.ai.evidence}. A bullet without any has not earned its line.
 3. Roast the writing, never the person, their background, their college, or anything they cannot change.
 4. For the weakest bullets, show a rewritten version next to the original.
 5. Use markdown: short headings, bullet lists, and **bold** for the phrases you are quoting.
 6. End with a section titled "Fix these first" — the three changes that would help most, in order.
 
-The candidate is ${actor.name}, a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campusName ?? actor.campus}. Start straight in with the critique.`;
+The candidate is ${describe(actor)}. If the text shows a name or contact details, do not repeat them. Start straight in with the critique.`;
 
   return aiMeter.run(actor, 'roast', (reportTokens) =>
     streamAsText(

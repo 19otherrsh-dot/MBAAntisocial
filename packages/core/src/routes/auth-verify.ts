@@ -16,7 +16,7 @@ export const POST = publicRoute({ body: verifyEmailSchema, rateLimit: 'login' },
     { $set: { emailVerifiedAt: new Date() }, $unset: { emailVerification: 1 } },
     { new: true }
   )
-    .select('email campus batch year role memberships createdAt')
+    .select('email campus batch portal course department years year senior role memberships createdAt')
     .lean();
 
   if (!user) {

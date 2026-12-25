@@ -11,6 +11,7 @@ import { useApiQuery, useAction, useNow } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { formatTime } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 interface Room {
   _id: string;
@@ -40,7 +41,7 @@ export default function RoomsPage() {
         <div>
           <h2 className={styles.pageTitle}>Study rooms</h2>
           <p className={styles.pageSubtitle}>
-            Live rooms for cracking cases and cramming midterms. They close by themselves.
+            Live rooms for studying together. They close by themselves.
           </p>
         </div>
         <Button onClick={() => setCreating(true)} icon={<Plus size={16} />}>
@@ -105,6 +106,7 @@ export default function RoomsPage() {
 }
 
 function CreateRoomDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const portal = usePortal();
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('');
   const [scope, setScope] = useState<'campus' | 'global'>('campus');
@@ -148,7 +150,7 @@ function CreateRoomDialog({ open, onClose, onDone }: { open: boolean; onClose: (
       {create.error && <Banner variant="danger">{create.error}</Banner>}
       <Input
         label="What are you working on?"
-        placeholder="Guesstimate grind before Bain"
+        placeholder={portal.examples.room}
         value={title}
         maxLength={100}
         onChange={(event) => setTitle(event.target.value)}
@@ -156,7 +158,7 @@ function CreateRoomDialog({ open, onClose, onDone }: { open: boolean; onClose: (
       />
       <Input
         label="Topic"
-        placeholder="Consulting, Finance, Term II exams…"
+        placeholder="Subject, exam or paper"
         value={topic}
         maxLength={50}
         onChange={(event) => setTopic(event.target.value)}

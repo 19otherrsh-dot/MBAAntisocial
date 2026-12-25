@@ -5,7 +5,8 @@ export interface Person {
   _id: string;
   name: string;
   image?: string;
-  year?: 1 | 2;
+  course?: string;
+  year?: number;
   batch?: string;
   role?: UserRole;
   mentorProfile?: { headline?: string };

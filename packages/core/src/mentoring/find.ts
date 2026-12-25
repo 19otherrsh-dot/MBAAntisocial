@@ -46,7 +46,7 @@ export interface MentorCard {
 /** People at the college who may be shown to its students as mentors: in good standing, and confirmed as alumni. */
 async function mentorsIn(campus: string, ids: readonly unknown[]) {
   const people = await User.find({ _id: { $in: ids as string[] }, ...membersOf(campus, { role: { $in: APPS.alumni.roles }, active: true }) })
-    .select('name image campus batch year role memberships mentorRating alumniConfirmedAt createdAt')
+    .select('name image campus batch portal course department years year senior role memberships mentorRating alumniConfirmedAt createdAt')
     .lean();
   return people.filter((person) => {
     const membership = membershipAt(person, campus);

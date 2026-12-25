@@ -38,7 +38,7 @@ export default function SeasonPage() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Placement season</h2>
+          <h2 className={styles.pageTitle}>Season</h2>
           <p className={styles.pageSubtitle}>What is coming, and what is worth doing about it today.</p>
         </div>
         {canManage && (

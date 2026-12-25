@@ -13,6 +13,7 @@ import { api } from '@campus/ui/client/api';
 import { ROLE_TRACKS, ROLE_TRACK_META, type RoleTrack } from '@campus/core/constants';
 import { formatInr, formatBand } from '@campus/core/money';
 import styles from '../app.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 interface OfferStat {
   track: RoleTrack;
@@ -216,6 +217,7 @@ function DropOfferDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const portal = usePortal();
   const toast = useToast();
   const [company, setCompany] = useState(preset.company);
   const [role, setRole] = useState(preset.role);
@@ -223,7 +225,7 @@ function DropOfferDialog({
   const [baseSalary, setBaseSalary] = useState('');
   const [signingBonus, setSigningBonus] = useState('');
   const [offerType, setOfferType] = useState<'internship' | 'full_time'>('full_time');
-  const [track, setTrack] = useState<RoleTrack>(preset.track ?? 'consulting');
+  const [track, setTrack] = useState<RoleTrack>(preset.track ?? portal.tracks[0]);
 
   const submit = useAction(async () => {
     await api.post('/api/offers', {
@@ -277,7 +279,7 @@ function DropOfferDialog({
           label="Track"
           value={track}
           onChange={(e) => setTrack(e.target.value as RoleTrack)}
-          options={ROLE_TRACKS.map((t) => ({ value: t, label: ROLE_TRACK_META[t].label }))}
+          options={offered(portal.tracks, ROLE_TRACK_META, track)}
         />
       </div>
 

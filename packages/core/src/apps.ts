@@ -14,7 +14,8 @@ interface AppInfo {
 }
 
 export const APPS: Record<AppId, AppInfo> = {
-  student: { name: 'MBAAntisocial', roles: ['student', 'mentor', 'alumni', 'moderator', 'placement_office', 'admin'], selfSignup: true },
+  // A working name, since it is no longer only for one degree. Change it here.
+  student: { name: 'Antisocial', roles: ['student', 'mentor', 'alumni', 'moderator', 'placement_office', 'admin'], selfSignup: true },
   // A working name. Change it here once the platform has one.
   alumni: { name: 'Alumni Network', roles: ['alumni', 'alumni_office', 'placement_office', 'admin'], selfSignup: false },
 };

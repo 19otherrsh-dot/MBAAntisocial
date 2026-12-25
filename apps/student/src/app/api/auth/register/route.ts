@@ -9,13 +9,14 @@ import { issueToken, VERIFY_EMAIL_TTL_MS } from '@campus/core/tokens';
 import { sendVerificationEmail } from '@campus/core/email';
 import User from '@campus/core/models/User';
 import { track } from '@campus/core/analytics/track';
+import { place } from '@campus/core/portals/studies';
 
 /**
  * Account creation.
  *
- * Second-years are given the `mentor` role so they can publish availability,
+ * Seniors are given the `mentor` role so they can publish availability,
  * but `mentorProfile.acceptingBookings` stays false until they opt in — nobody
- * is enrolled into mentoring by the mere fact of being in year two.
+ * is enrolled into mentoring by the mere fact of being further along.
  *
  * Campus is the boundary every query in the product is scoped by, so it cannot
  * be something the user merely claims. Where a college has email domains, the
@@ -43,8 +44,10 @@ export const POST = publicRoute({ body: registerSchema, rateLimit: 'register' },
 
   await assertRoomForMember(body.campus);
 
-  const isSenior = body.year === 2;
-  const role = body.isAlumni ? 'alumni' : (isSenior ? 'mentor' : 'student');
+  const { years } = body.studies;
+  const placed = place(body.isAlumni ? { ...body.studies, year: years } : body.studies);
+  if (body.isAlumni) placed.batch = `${body.gradYear! - years}-${String(body.gradYear).slice(-2)}`;
+  const role = body.isAlumni ? 'alumni' : placed.senior ? 'mentor' : 'student';
   const badges = body.isAlumni ? ['alumni'] : [];
 
   const verification = env.requireEmailVerification ? issueToken(VERIFY_EMAIL_TTL_MS) : null;
@@ -54,8 +57,7 @@ export const POST = publicRoute({ body: registerSchema, rateLimit: 'register' },
     email: body.email,
     password: body.password, // Hashed by the schema's pre-save hook.
     campus: body.campus,
-    batch: body.batch,
-    year: body.year,
+    ...placed,
     role,
     badges,
     mentorProfile: {

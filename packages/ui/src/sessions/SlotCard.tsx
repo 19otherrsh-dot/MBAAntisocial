@@ -11,6 +11,7 @@ import { Avatar, Chip } from '../Display';
 import { useNow } from '../client/hooks';
 import type { Person, SessionView, Slot } from './types';
 import styles from './sessions.module.css';
+import { studiesLine } from '@campus/core/portals/studies';
 
 /** What can be done to a session. Each opens its own dialog, or just happens. */
 export type SlotAction = 'book' | 'cancel' | 'complete' | 'noShow' | 'move' | 'feedback' | 'withdraw' | 'link';
@@ -23,7 +24,7 @@ const STATUS: Partial<Record<SlotStatus, { label: string; tone: Tone }>> = {
 
 /** "Alum, 2013–15", "Second year · 4.8/5 from 6 sessions · Blunt about resumes". */
 function about(person: Person, asHost: boolean, alum: boolean): string {
-  const who = alum ? ['Alum', person.batch].filter(Boolean).join(', ') : person.year === 2 ? 'Second year' : 'First year';
+  const who = alum ? ['Alum', person.batch].filter(Boolean).join(', ') : studiesLine({ course: person.course, year: person.year ?? 1 });
   if (!asHost) return who;
   const { sum, count } = person.mentorRating ?? { sum: 0, count: 0 };
   return [who, count > 0 && `${(sum / count).toFixed(1)}/5 from ${count} ${count === 1 ? 'session' : 'sessions'}`, !alum && person.mentorProfile?.headline].filter(Boolean).join(' · ');

@@ -14,7 +14,7 @@ export default function ReadinessPanel({ steps }: { steps: NonNullable<SeasonOve
         <span className={styles.sectionCount}>{done} of {steps.length}</span>
       </div>
       <div className={styles.panelBody}>
-        <div style={{ padding: 'var(--s-2) var(--s-3) var(--s-3)' }}><Progress value={done} max={steps.length} label="Ready for placements" /></div>
+        <div style={{ padding: 'var(--s-2) var(--s-3) var(--s-3)' }}><Progress value={done} max={steps.length} label="Ready to apply" /></div>
         {steps.map((step) => (
           <Link key={step.id} href={step.href} className={styles.miniRow}>
             {step.done ? <Check size={16} style={{ color: 'var(--teal-text)' }} aria-hidden /> : <Circle size={16} style={{ color: 'var(--line-strong)' }} aria-hidden />}

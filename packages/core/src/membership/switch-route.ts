@@ -12,7 +12,7 @@ const body = z.object({ membershipId: z.string().regex(/^[0-9a-f]{24}$/i) });
  * the person's memberships, so editing it gets them nowhere new.
  */
 export const switchCollege = route({ body, rateLimit: 'write' }, async ({ actor, body: { membershipId }, request }) => {
-  const user = await User.findById(actor.id).select('campus batch year role memberships').lean();
+  const user = await User.findById(actor.id).select('campus batch portal course department years year senior role memberships').lean();
   const chosen = user && membershipsOf(user).find((membership) => String(membership._id) === membershipId);
   if (!chosen || chosen.suspendedAt) throw ApiError.notFound('You are not a member of that college.');
 

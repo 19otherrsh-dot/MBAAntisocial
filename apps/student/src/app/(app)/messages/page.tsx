@@ -35,7 +35,7 @@ interface Message {
 }
 
 interface Thread {
-  peer: { _id: string; name: string; image: string; year: 1 | 2; role: string };
+  peer: { _id: string; name: string; image: string; year: number; role: string };
   reason: 'completed_session' | 'existing_thread' | 'open_to_contact' | 'moderator';
   messages: Message[];
 }

@@ -11,6 +11,7 @@ import { companyKeyOf } from '@campus/core/company';
 import { formatDayInline, pluralise } from '@campus/core/utils';
 import styles from '../app.module.css';
 import hub from './companies.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 interface CompanyEntry {
   key: string;
@@ -25,6 +26,7 @@ interface CompanyEntry {
 type Filter = 'all' | 'tracking' | 'visiting';
 
 export default function CompaniesPage() {
+  const portal = usePortal();
   const { data, loading, error } = useApiQuery<{ companies: CompanyEntry[] }>('/api/companies');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -45,9 +47,9 @@ export default function CompaniesPage() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Companies</h2>
+          <h2 className={styles.pageTitle}>{portal.words.employers}</h2>
           <p className={styles.pageSubtitle}>
-            Everything your campus knows about an employer, on one page: questions, offers, seniors, visits.
+            Everything your campus knows about each one, on a page: questions, offers, seniors, visits.
           </p>
         </div>
       </div>
@@ -55,8 +57,8 @@ export default function CompaniesPage() {
       <div className={styles.toolbar}>
         <div className={styles.searchBox}>
           <Input
-            aria-label="Search companies"
-            placeholder="Search companies"
+            aria-label={`Search ${portal.words.employers.toLowerCase()}`}
+            placeholder={`Search ${portal.words.employers.toLowerCase()}`}
             icon={<Search size={15} />}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -85,10 +87,10 @@ export default function CompaniesPage() {
       ) : shown.length === 0 ? (
         <EmptyState
           art={<Building size={40} strokeWidth={1.4} />}
-          title={companies.length === 0 ? 'No companies yet' : 'No match'}
+          title={companies.length === 0 ? 'Nothing here yet' : 'No match'}
           body={
             companies.length === 0
-              ? 'A company appears here once anyone on campus logs a question or an offer, or you track it.'
+              ? 'A place appears here once anyone on campus logs a question or an offer, or you track it.'
               : 'Nobody has added anything about that one. Track it to start its page.'
           }
           action={

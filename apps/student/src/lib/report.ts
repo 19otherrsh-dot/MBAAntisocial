@@ -50,7 +50,7 @@ export interface CoverageGap {
 export interface CampusReport {
   campus: string;
   generatedAt: string;
-  cohort: { firstYears: number; secondYears: number; total: number; active30d: number };
+  cohort: { juniors: number; seniors: number; total: number; active30d: number };
   readiness: {
     /** Null, with the share, when a handful have: "1 of 5" is somebody. */
     studentsWithSession: number | null;
@@ -93,8 +93,8 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
   const twelveWeeksAgo = new Date(now.getTime() - 84 * DAY_MS);
 
   const [
-    firstYears,
-    secondYears,
+    juniors,
+    seniors,
     total,
     active30d,
     completedSessions,
@@ -109,8 +109,8 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
     companiesCovered,
     studentsWithSessionIds,
   ] = await Promise.all([
-    User.countDocuments(membersOf(campus, { year: 1 })),
-    User.countDocuments(membersOf(campus, { year: 2 })),
+    User.countDocuments(membersOf(campus, { senior: false })),
+    User.countDocuments(membersOf(campus, { senior: true })),
     User.countDocuments(membersOf(campus)),
     User.countDocuments({ ...membersOf(campus, { active: true }), lastCheckInAt: { $gte: activeSince } }),
     InterviewSlot.countDocuments({ campus, status: 'completed' }),
@@ -122,7 +122,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
       startAt: { $gte: now, $lte: fortnight },
     }),
     User.countDocuments({ ...membersOf(campus), 'mentorProfile.acceptingBookings': true }),
-    User.countDocuments(membersOf(campus, { year: 2 })),
+    User.countDocuments(membersOf(campus, { senior: true })),
     Resource.countDocuments({ campus, hiddenAt: { $exists: false } }),
     Resource.distinct('course', { campus, hiddenAt: { $exists: false } }).then((v) => v.length),
     InterviewQuestion.countDocuments({ campus, hiddenAt: { $exists: false } }),
@@ -204,18 +204,18 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
 
   // ── Gaps: the part a placement cell can actually act on ──────────────────
   const gaps: CoverageGap[] = [];
-  const readinessShare = studentsWithSession === null ? null : share(studentsWithSession, firstYears);
+  const readinessShare = studentsWithSession === null ? null : share(studentsWithSession, juniors);
 
   if (slotsNextFortnight === 0) {
     gaps.push({
       label: 'No slots in the next fortnight',
-      detail: 'Juniors have nothing bookable. Ask second-years to publish availability.',
+      detail: 'Juniors have nothing bookable. Ask seniors to publish availability.',
       severity: 'high',
     });
   }
-  if ((readinessShare === null || readinessShare < 40) && firstYears >= MIN_REPORTABLE_COHORT) {
+  if ((readinessShare === null || readinessShare < 40) && juniors >= MIN_REPORTABLE_COHORT) {
     gaps.push({
-      label: readinessShare === null ? `Fewer than ${MIN_REPORTABLE_COHORT} students have sat a mock` : `Only ${readinessShare}% of first-years have sat a mock`,
+      label: readinessShare === null ? `Fewer than ${MIN_REPORTABLE_COHORT} students have sat a mock` : `Only ${readinessShare}% of juniors have sat a mock`,
       detail: 'The strongest single predictor of interview performance is having done one before.',
       severity: 'high',
     });
@@ -223,7 +223,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
   if (share(hostingMentors, eligibleMentors) < 25 && eligibleMentors >= MIN_REPORTABLE_COHORT) {
     gaps.push({
       label: 'Senior participation is thin',
-      detail: `${hostingMentors} of ${eligibleMentors} second-years are accepting bookings.`,
+      detail: `${hostingMentors} of ${eligibleMentors} seniors are accepting bookings.`,
       severity: 'high',
     });
   }
@@ -245,7 +245,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
   return {
     campus,
     generatedAt: now.toISOString(),
-    cohort: { firstYears, secondYears, total, active30d },
+    cohort: { juniors, seniors, total, active30d },
     readiness: {
       studentsWithSession,
       readinessShare,
@@ -276,18 +276,18 @@ const orFew = (value: number | null): string => (value === null ? `Under ${MIN_R
 export function reportToCsv(report: CampusReport): string {
   const rows: Array<[string, string, string]> = [
     ['Section', 'Metric', 'Value'],
-    ['Cohort', 'First years', String(report.cohort.firstYears)],
-    ['Cohort', 'Second years', String(report.cohort.secondYears)],
+    ['Cohort', 'Juniors', String(report.cohort.juniors)],
+    ['Cohort', 'Seniors', String(report.cohort.seniors)],
     ['Cohort', 'Total registered', String(report.cohort.total)],
     ['Cohort', 'Active last 30 days', String(report.cohort.active30d)],
-    ['Readiness', 'First-years with a completed mock', orFew(report.readiness.studentsWithSession)],
+    ['Readiness', 'Juniors with a completed mock', orFew(report.readiness.studentsWithSession)],
     ['Readiness', 'Readiness share (%)', orFew(report.readiness.readinessShare)],
     ['Readiness', 'Sessions completed', String(report.readiness.completedSessions)],
     ['Readiness', 'No-shows', orFew(report.readiness.noShows)],
     ['Readiness', 'Slots open now', String(report.readiness.openSlots)],
     ['Readiness', 'Slots in next fortnight', String(report.readiness.slotsNextFortnight)],
     ['Supply', 'Seniors accepting bookings', String(report.supply.hostingMentors)],
-    ['Supply', 'Second-years total', String(report.supply.eligibleMentors)],
+    ['Supply', 'Seniors in all', String(report.supply.eligibleMentors)],
     ['Supply', 'Participation share (%)', String(report.supply.mentorShare)],
     ['Supply', 'Median sessions per host', String(report.supply.medianSessionsPerHost)],
     ['Library', 'Resources shared', String(report.library.resources)],

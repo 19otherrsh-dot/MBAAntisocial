@@ -7,6 +7,7 @@ import type { ReportTarget } from '@campus/core/models/Report';
 import Resource from '@campus/core/models/Resource';
 import User from '@campus/core/models/User';
 import Whisper from '@campus/core/models/Whisper';
+import { studiesLine } from '@campus/core/portals/studies';
 
 /**
  * What can be reported: how a moderator sees it, and how it is taken down.
@@ -103,9 +104,9 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
   },
   user: {
     async preview({ target, campus }) {
-      const person = await User.findOne({ _id: target, ...membersOf(campus) }).select('name campus batch year role memberships').lean();
+      const person = await User.findOne({ _id: target, ...membersOf(campus) }).select('name campus batch portal course department years year senior role memberships').lean();
       const user = person && membershipAt(person, campus);
-      return user ? { subject: person.name, text: `${user.year === 2 ? 'Second' : 'First'} year · ${user.batch}`, available: !user.suspendedAt } : null;
+      return user ? { subject: person.name, text: `${studiesLine(user)} · ${user.batch}`, available: !user.suspendedAt } : null;
     },
   },
 };

@@ -21,13 +21,14 @@ import { useMe, type Me } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import {
   BADGES,
-  PUBLISHED_SESSION_TYPES,
   SESSION_TYPE_META,
   MAX_ACTIVE_BOOKINGS_PER_MENTEE,
   type SessionType,
 } from '@campus/core/constants';
 import { cn, formatDate } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { studiesLine } from '@campus/core/portals/studies';
+import { usePortal } from '@/lib/client/portal';
 
 export default function ProfilePage() {
   const { me, loading } = useMe();
@@ -47,6 +48,7 @@ export default function ProfilePage() {
 }
 
 function ProfileEditor({ me }: { me: Me }) {
+  const portal = usePortal();
   const { patch } = useMe();
   const toast = useToast();
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -112,7 +114,7 @@ function ProfileEditor({ me }: { me: Me }) {
         <div className="grow" style={{ minWidth: 0 }}>
           <h2 className={styles.profileName}>{me.name}</h2>
           <p className={styles.profileSub}>
-            {me.campus} · {me.batch} · {me.year === 2 ? 'Second year' : 'First year'}
+            {me.campus} · {studiesLine(me)} · {me.batch}
             {me.canMentor && ' · Can host sessions'}
           </p>
           {me.bio && <p className={styles.profileBio}>{me.bio}</p>}
@@ -171,7 +173,7 @@ function ProfileEditor({ me }: { me: Me }) {
 
         <Textarea
           label="Bio"
-          placeholder="Second year, marketing major. Summers at a consumer goods firm. Happy to tear apart a resume."
+          placeholder={me.senior ? portal.examples.seniorBio : portal.examples.bio}
           value={draft.bio ?? ''}
           onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
           maxLength={500}
@@ -219,7 +221,7 @@ function ProfileEditor({ me }: { me: Me }) {
               What you are willing to run
             </span>
             <div className={styles.checkGrid} style={{ marginTop: 'var(--s-2)' }}>
-              {PUBLISHED_SESSION_TYPES.map((type) => {
+              {portal.sessions.map((type) => {
                 const selected = draft.mentorProfile?.offers?.includes(type) ?? false;
                 return (
                   <button
@@ -247,7 +249,7 @@ function ProfileEditor({ me }: { me: Me }) {
 
           <Input
             label="One-line headline"
-            placeholder="Consulting summers · will be blunt about your resume"
+            placeholder={portal.examples.hostNote}
             value={draft.mentorProfile?.headline ?? ''}
             onChange={(event) =>
               setDraft({

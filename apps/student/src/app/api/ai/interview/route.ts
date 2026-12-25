@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { streamText, generateObject } from 'ai';
 import { route, ok } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
-import { modelFor, streamAsText } from '@/lib/ai';
+import { describe, modelFor, streamAsText } from '@/lib/ai';
 import { aiMeter } from '@campus/core/ai-usage/meter';
 import { award } from '@/lib/gamification';
 import InterviewQuestion from '@campus/core/models/InterviewQuestion';
@@ -15,6 +15,7 @@ import {
   RATING_MIN,
   RATING_MAX,
 } from '@campus/core/constants';
+import { portalOf } from '@campus/core/portals';
 
 /**
  * The AI mock interviewer.
@@ -89,8 +90,9 @@ export const POST = route({ body: bodySchema, rateLimit: 'ai' }, async ({ actor,
   const model = await modelFor(actor);
   const trackLabel = ROLE_TRACK_META[body.track].label;
   // Not by name: the interviewer is another company’s, and does not need it.
-  const candidate = `a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campusName ?? actor.campus}`;
-  const target = body.company ? `a ${trackLabel} role at ${body.company}` : `a ${trackLabel} role`;
+  const candidate = describe(actor);
+  const portal = portalOf(actor.portal);
+  const target = `${trackLabel}${body.company ? ` at ${body.company}` : ''}`;
 
   if (body.mode === 'debrief') {
     const answers = body.messages.filter((message) => message.role === 'user' && message.content.trim());
@@ -109,7 +111,7 @@ export const POST = route({ body: bodySchema, rateLimit: 'ai' }, async ({ actor,
         const { object, usage } = await generateObject({
           model,
           schema: debriefSchema,
-          system: `You are an experienced alumni interviewer writing a debrief after a mock interview for ${target}. The candidate is ${candidate}.
+          system: `You are ${portal.ai.interviewer}, writing a debrief after a practice for ${target}. The candidate is ${candidate}.
 
 Score the candidate from ${RATING_MIN} (weak) to ${RATING_MAX} (excellent) on each criterion:
 ${MENTOR_RUBRIC.map((criterion) => `- ${criterion.key}: ${criterion.label} — ${criterion.help}`).join('\n')}
@@ -142,14 +144,14 @@ ${grounding
 `
       : '';
 
-  const system = `You are the "Antisocial MBA Bot", a sharp, slightly dry, and honest alumni interviewer.
-You are running a mock interview for ${candidate}, who is preparing for ${target}.
+  const system = `You are ${portal.ai.interviewer}.
+You are running a practice (${portal.words.aiPractice}) for ${candidate}, who is preparing for ${target}.${portal.ai.limits ? `\n\nAbove everything else: ${portal.ai.limits}` : ''}
 
 Rules of engagement:
 1. Do not spoon-feed answers. If the candidate struggles, push them to think harder before you help.
 2. Be critical but constructive — a busy, high-performing professional giving up a weekend to help. Dry wit is welcome; contempt is not. Criticise the answer, never the person.
 3. Stay in character.
-4. Lead the interview. Open with one challenging question suited to the role. Ask one question at a time.
+4. Lead the interview. Open with one challenging question suited to it. Ask one question at a time.
 5. When an answer is good, say so briefly. When it is weak, say exactly what was missing.
 6. Keep each reply under 150 words. This is a fast-paced conversation.
 ${groundingBlock}`;

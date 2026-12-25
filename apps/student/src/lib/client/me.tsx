@@ -5,6 +5,7 @@ import { leave } from '@/lib/client/leave';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { SessionType, UserRole } from '@campus/core/constants';
 import type { HelpGiven } from '@campus/core/reputation/levels';
+import type { PortalId } from '@campus/core/portals';
 
 /**
  * The signed-in user's live figures.
@@ -41,7 +42,12 @@ export interface Me {
   colleges: Array<{ id: string; name: string; role: UserRole; active: boolean }>;
   isOperator: boolean;
   batch: string;
-  year: 1 | 2;
+  portal: PortalId;
+  course: string;
+  department: string;
+  years: number;
+  year: number;
+  senior: boolean;
   role: UserRole;
   bio: string;
   specializations: string[];

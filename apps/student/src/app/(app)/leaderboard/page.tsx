@@ -11,6 +11,7 @@ import { cn, formatCount, pluralise } from '@campus/core/utils';
 import { BADGE_BY_ID } from '@campus/core/constants';
 import g from '@/components/game/game.module.css';
 import styles from '../app.module.css';
+import { studiesLine } from '@campus/core/portals/studies';
 
 type Track = 'week' | 'karma' | 'points';
 type Scope = 'campus' | 'global';
@@ -19,7 +20,7 @@ interface Row {
   _id: string;
   name: string;
   image: string;
-  year: 1 | 2;
+  year: number;
   points: number;
   karma: number;
   streak: number;
@@ -159,7 +160,7 @@ function Standings() {
                       {isMe && <span className="dim"> · you</span>}
                     </div>
                     <div className={cn(styles.boardSub, 'row', 'gap-2')}>
-                      <span>{row.year === 2 ? 'Second year' : 'First year'}</span>
+                      <span>{studiesLine(row)}</span>
                       {scope === 'global' && row.campus && (
                         <span>· {row.campus}</span>
                       )}

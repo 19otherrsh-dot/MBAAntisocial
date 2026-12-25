@@ -17,7 +17,7 @@ export const GET = route({}, async ({ actor }) => {
     CompanyVisit.find({
       campus: actor.campus,
       startsAt: { $gte: startOfDay() },
-      ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.year) } }),
+      ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.senior) } }),
     })
       .sort({ startsAt: 1 })
       .limit(300)

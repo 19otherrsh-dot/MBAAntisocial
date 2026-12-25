@@ -60,7 +60,7 @@ export async function notify(input: NotifyInput): Promise<void> {
   // Nobody needs telling about something they just did themselves.
   if (input.actor && String(input.actor) === userId) return;
 
-  const recipient = await User.findById(userId).select('name email notificationPrefs campus batch year role memberships suspendedAt').lean();
+  const recipient = await User.findById(userId).select('name email notificationPrefs campus batch portal course department years year senior role memberships suspendedAt').lean();
   if (!recipient || isLockedOut(recipient)) return;
 
   const gate = PREFERENCE_GATE[input.kind];

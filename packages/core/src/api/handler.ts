@@ -13,6 +13,7 @@ import { hasStepUp } from '../security/two-factor';
 import { ApiError, toErrorResponse } from './errors';
 import { consume, type RateLimitName, clientIdentifier } from './rate-limit';
 import { ADMIN_ROLES, MENTOR_ROLES, MODERATOR_ROLES, OFFICE_ROLES, STAFF_ROLES, type UserRole } from '../constants';
+import { portalOf, type PortalId } from '../portals';
 
 /** The authenticated caller, resolved once per request. */
 export interface Actor {
@@ -21,7 +22,12 @@ export interface Actor {
   email: string;
   campus: string;
   batch: string;
-  year: 1 | 2;
+  portal: PortalId;
+  course: string;
+  department: string;
+  years: number;
+  year: number;
+  senior: boolean;
   role: UserRole;
   canMentor: boolean;
   canModerate: boolean;
@@ -176,7 +182,7 @@ export async function resolveActor(
   anyCollege = false
 ): Promise<Actor> {
   const user = await User.findById(userId)
-    .select('name email campus batch year role memberships platformRole suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt createdAt')
+    .select('name email campus batch portal course department years year senior role memberships platformRole suspendedAt passwordChangedAt sessionsRevokedAt twoFactor.enabledAt alumniConfirmedAt createdAt')
     .lean();
 
   if (!user) throw ApiError.unauthorized();
@@ -220,7 +226,12 @@ export async function resolveActor(
     isOperator,
     membershipId: membership._id ? String(membership._id) : undefined,
     batch: membership.batch,
+    portal: portalOf(membership.portal).id,
+    course: membership.course ?? '',
+    department: membership.department ?? '',
+    years: membership.years ?? 2,
     year: membership.year,
+    senior: membership.senior ?? false,
     role: membership.role,
     canMentor: MENTOR_ROLES.includes(membership.role),
     canModerate: MODERATOR_ROLES.includes(membership.role),

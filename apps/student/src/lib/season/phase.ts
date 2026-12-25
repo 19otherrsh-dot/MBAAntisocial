@@ -22,8 +22,8 @@ export function seasonPhase(season: { startsAt: Date; endsAt: Date } | null, now
   return { state: 'live', day: 1 - untilStart, daysLeft: untilEnd };
 }
 
-export function audienceFor(year: 1 | 2): SeasonAudience[] {
-  return year === 1 ? ['all', 'first_years'] : ['all', 'second_years'];
+export function audienceFor(senior: boolean): SeasonAudience[] {
+  return senior ? ['all', 'second_years'] : ['all', 'first_years'];
 }
 
 /** The span shown as "this week": today and the six days after it. */

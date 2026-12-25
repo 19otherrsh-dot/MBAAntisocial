@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { KIND_META, PRACTICE_KINDS, type PracticeKind } from '@campus/core/practice/kinds';
+import { KIND_META, type PracticeKind } from '@campus/core/practice/kinds';
 import { topicsFor } from '@campus/core/practice/topics';
 import { toDateTimeLocalValue } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
@@ -13,6 +13,7 @@ import { useAction } from '@campus/ui/client/hooks';
 import { cn } from '@campus/core/utils';
 import page from '../app.module.css';
 import styles from './practice.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 const SURPRISE = 'surprise';
 const OWN = 'own';
@@ -20,13 +21,14 @@ const OWN = 'own';
 const soon = () => toDateTimeLocalValue(new Date(Math.ceil((Date.now() + 45 * 60_000) / 1_800_000) * 1_800_000));
 
 export default function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
-  const [kind, setKind] = useState<PracticeKind>('gd');
+  const portal = usePortal();
+  const [kind, setKind] = useState<PracticeKind>(portal.practice[0]);
   const meta = KIND_META[kind];
   const [topic, setTopic] = useState(SURPRISE);
   const [title, setTitle] = useState('');
   const [startsAt, setStartsAt] = useState(soon);
-  const [minutes, setMinutes] = useState(String(KIND_META.gd.lengths[1]));
-  const [seats, setSeats] = useState(String(KIND_META.gd.seats.usual));
+  const [minutes, setMinutes] = useState(String(meta.lengths.at(-1)!));
+  const [seats, setSeats] = useState(String(meta.seats.usual));
   const [place, setPlace] = useState('');
   const pick = (next: PracticeKind) => {
     setKind(next); setTopic(SURPRISE); setSeats(String(KIND_META[next].seats.usual)); setMinutes(String(KIND_META[next].lengths.at(-1)!));
@@ -45,7 +47,7 @@ export default function CreateDialog({ onClose, onCreated }: { onClose: () => vo
       footer={<><Button variant="ghost" onClick={onClose} disabled={create.pending}>Cancel</Button><Button onClick={() => create.run()} loading={create.pending} disabled={!startsAt || place.trim().length < 3 || (topic === OWN && title.trim().length < 3)}>Set it up</Button></>}
     >
       {create.error && Object.keys(create.fieldErrors).length === 0 && <Banner variant="danger">{create.error}</Banner>}
-      <Segmented ariaLabel="Kind of practice" value={kind} onChange={pick} options={PRACTICE_KINDS.map((value) => ({ value, label: KIND_META[value].label }))} />
+      <Segmented ariaLabel="Kind of practice" value={kind} onChange={pick} options={offered(portal.practice, KIND_META)} />
       <p className={styles.note}>{meta.blurb}{meta.led && ' You will have the answers, so you run it and mark the others.'}</p>
       <Select
         label="Topic" value={topic} onChange={(event) => setTopic(event.target.value)} error={create.fieldErrors.topic}

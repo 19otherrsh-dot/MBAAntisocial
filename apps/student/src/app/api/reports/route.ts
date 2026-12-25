@@ -96,7 +96,7 @@ export const PATCH = route(
       }
 
       const subject = await User.findOne({ _id: report.target, ...membersOf(actor.campus) })
-        .select('campus batch year role memberships')
+        .select('campus batch portal course department years year senior role memberships')
         .lean()
         .then((person) => person && membershipAt(person, actor.campus));
       if (!subject) throw ApiError.notFound('That account no longer exists.');

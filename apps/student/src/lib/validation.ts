@@ -26,6 +26,7 @@ import {
   MAX_COMMENT_LENGTH,
   MAX_SLOT_LEAD_DAYS,
 } from '@campus/core/constants';
+import { studiesSchema } from '@campus/core/portals/schema';
 
 /** Request-body schemas. Every mutating route parses through one of these. */
 
@@ -64,10 +65,11 @@ export const registerSchema = z.object({
     .max(200, 'That password is too long.'),
   // Checked against the college directory by the route.
   campus: z.string({ message: 'Pick your institute from the list.' }).trim().min(1, 'Pick your institute from the list.').max(120),
-  batch: requiredText(4, 20, 'Batch'),
-  year: z.coerce.number().int().refine((v) => v === 1 || v === 2, 'Pick year 1 or 2.'),
+  studies: studiesSchema,
   isAlumni: z.boolean().default(false),
-});
+  /** When someone who has graduated did. */
+  gradYear: z.coerce.number().int().min(1950, 'Enter a year like 2015.').max(new Date().getFullYear() + 1, 'Enter the year you graduated.').optional(),
+}).refine(({ isAlumni, gradYear }) => !isAlumni || gradYear, { message: 'Enter the year you graduated.', path: ['gradYear'] });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -77,8 +79,7 @@ export const updateProfileSchema = z.object({
   /** Records that onboarding was seen, for the "skip for now" path that changes nothing else. */
   markOnboarded: z.literal(true).optional(),
   /** Accepted only before onboarding completes — see `PATCH /api/me`. */
-  year: z.coerce.number().int().refine((v) => v === 1 || v === 2, 'Pick year 1 or 2.').optional(),
-  batch: requiredText(4, 20, 'Batch').optional(),
+  studies: studiesSchema.optional(),
   name: requiredText(2, 80, 'Name').optional(),
   image: httpsUrl.optional(),
   bio: trimmed(500).optional(),

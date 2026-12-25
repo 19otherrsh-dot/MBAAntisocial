@@ -32,6 +32,8 @@ import {
   Map as MapIcon,
   type LucideIcon,
 } from 'lucide-react';
+import { APPS } from '@campus/core/apps';
+import type { Portal, Words } from '@campus/core/portals';
 
 export interface NavItem {
   href: string;
@@ -39,6 +41,9 @@ export interface NavItem {
   icon: LucideIcon;
   /** One line shown in the mobile "More" sheet, where there is room to explain. */
   hint?: string;
+  /** What a portal calls it, and says about it, instead. */
+  word?: keyof Words;
+  hintWord?: keyof Words;
   /** Only rendered for moderators and admins. */
   moderatorOnly?: boolean;
   /** Only rendered for institute staff reading the campus report. */
@@ -58,6 +63,7 @@ export type SectionKey = 'today' | 'placements' | 'prep' | 'campus' | 'institute
 export interface NavGroup {
   key: SectionKey;
   label: string;
+  word?: keyof Words;
   items: NavItem[];
 }
 
@@ -80,11 +86,11 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     key: 'placements',
-    label: 'Placements',
+    label: 'Placements', word: 'careers',
     items: [
       { href: '/season', label: 'Season', icon: CalendarRange, hint: 'Countdown, visits, today’s plan' },
       { href: '/pipeline', label: 'Pipeline', icon: Target, hint: 'Every process, round by round' },
-      { href: '/companies', label: 'Companies', icon: Building, hint: 'Everything your campus knows, by company' },
+      { href: '/companies', label: 'Companies', word: 'employers', icon: Building, hint: 'Everything your campus knows, one by one' },
       { href: '/intel', label: 'Interview Intel', icon: BookOpen, hint: 'What panels asked your campus' },
       { href: '/offer-intel', label: 'Offer Intel', icon: TrendingUp, hint: 'Anonymous pay benchmarks' },
       { href: '/black-book', label: 'Black Book', icon: BookUser, hint: 'Your private contact list' },
@@ -96,22 +102,22 @@ export const NAV_GROUPS: NavGroup[] = [
     key: 'prep',
     label: 'Prep',
     items: [
-      { href: '/sessions', label: 'Mock Prep', icon: CalendarClock, hint: 'Book a senior for a mock' },
+      { href: '/sessions', label: 'Mock Prep', word: 'mocks', hintWord: 'mocksHint', icon: CalendarClock },
       { href: '/mentors', label: 'Alumni Mentors', icon: UsersRound, askerOnly: true, hint: 'Fifteen minutes, or a few months' },
-      { href: '/practice', label: 'Group Practice', icon: Speech, hint: 'Group discussions and cases with classmates' },
+      { href: '/practice', label: 'Group Practice', icon: Speech, hint: 'Against a clock, with classmates' },
       { href: '/cards', label: 'Flashcards', icon: Layers, hint: 'A few minutes a day, and it sticks' },
-      { href: '/ai-interview', label: 'AI Interview', icon: Bot, hint: 'Warm up against your campus’s questions' },
+      { href: '/ai-interview', label: 'AI Interview', word: 'aiPractice', icon: Bot, hint: 'Warm up against your campus’s questions' },
       { href: '/cv', label: 'CV Studio', icon: ScrollText, hint: 'One CV, a version for each kind of job' },
       { href: '/resume-roast', label: 'Resume Roast', icon: FileText, hint: 'A line-by-line teardown' },
       { href: '/tasks', label: 'Tasks', icon: ListChecks, hint: 'Deadlines and daily habits' },
-      { href: '/comps', label: 'Competitions', icon: Swords, hint: 'Case comps worth entering' },
+      { href: '/comps', label: 'Competitions', word: 'contests', hintWord: 'contestsHint', icon: Swords },
     ],
   },
   {
     key: 'campus',
     label: 'Campus',
     items: [
-      { href: '/feed', label: 'Feed', icon: MessagesSquare, hint: 'Your campus, newest first' },
+      { href: '/feed', label: 'Feed', icon: MessagesSquare, hint: 'Every field, newest first' },
       { href: '/messages', label: 'Messages', icon: MessageCircle, hint: 'Threads after a session', showsUnreadMessages: true },
       { href: '/rooms', label: 'Study Rooms', icon: MessageSquare, hint: 'Live rooms that close by themselves' },
       { href: '/resources', label: 'Resources', icon: Library, hint: 'Notes your batch shared' },
@@ -181,11 +187,21 @@ export function canSee(
   );
 }
 
+/** The menu as one portal words it, without the pages that make no sense there. */
+export const menuFor = ({ words, without }: Pick<Portal, 'words' | 'without'>): NavGroup[] =>
+  NAV_GROUPS.map((group) => ({
+    ...group,
+    label: group.word ? words[group.word] : group.label,
+    items: group.items.filter((item) => !without.includes(item.href)).map((item) => ({
+      ...item, label: item.word ? words[item.word] : item.label, hint: item.hintWord ? words[item.hintWord] : item.hint,
+    })),
+  }));
+
 /** Page title for the top bar, matched longest-prefix-first. */
-export function titleForPath(pathname: string): string {
+export function titleForPath(pathname: string, { words }: Pick<Portal, 'words'>): string {
   const match = matchPath(pathname);
-  if (match) return match.item.label;
+  if (match) return match.item.word ? words[match.item.word] : match.item.label;
   if (pathname.startsWith('/profile')) return 'Profile';
   if (pathname.startsWith('/onboarding')) return 'Welcome';
-  return 'MBAAntisocial';
+  return APPS.student.name;
 }

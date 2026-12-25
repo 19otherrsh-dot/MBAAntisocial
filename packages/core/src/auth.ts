@@ -13,6 +13,7 @@ import { ssoProviders, decideSsoSignIn, providerVerifiedEmail } from './sso';
 import { getBatchOptions } from './constants';
 import { recordAudit } from './audit';
 import { track } from './analytics/track';
+import { place } from './portals/studies';
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -48,7 +49,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       await connectDB();
       const email = (user.email ?? (profile?.email as string | undefined) ?? '').toLowerCase();
       const existing = email
-        ? await User.findOne({ email }).select('_id campus batch year role memberships suspendedAt linkedAccounts').lean()
+        ? await User.findOne({ email }).select('_id campus batch portal course department years year senior role memberships suspendedAt linkedAccounts').lean()
         : null;
 
       const bound = email ? await institutes.byEmail(email) : null;
@@ -94,8 +95,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email,
         image: user.image ?? '',
         campus: decision.campus,
-        batch: getBatchOptions()[1],
-        year: 1,
+        // What they study is asked on the first page they see.
+        ...place({ portal: 'general', course: '', department: '', years: 3, year: 1 }),
         role: 'student',
         emailVerifiedAt: new Date(),
         linkedAccounts: [link],
@@ -127,7 +128,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (params.account && params.account.provider !== 'credentials' && token.email) {
         await connectDB();
         const own = await User.findOne({ email: token.email.toLowerCase() })
-          .select('campus batch year role onboardedAt name image')
+          .select('campus batch portal course department years year senior role onboardedAt name image')
           .lean();
         if (own) {
           token.id = String(own._id);
@@ -144,7 +145,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (params.trigger === 'update' && token.id) {
         await connectDB();
         const fresh = await User.findById(token.id)
-          .select('campus batch year role onboardedAt')
+          .select('campus batch portal course department years year senior role onboardedAt')
           .lean();
         if (fresh) {
           token.campus = fresh.campus;

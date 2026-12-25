@@ -27,7 +27,7 @@ export const areApart = async (one: string, other: string): Promise<boolean> =>
 
 export async function blockPerson(by: string, who: string): Promise<void> {
   if (by === who) throw ApiError.badRequest('That is you.');
-  const [me, them] = await Promise.all([by, who].map((id) => User.findById(id).select('campus batch year role memberships').lean()));
+  const [me, them] = await Promise.all([by, who].map((id) => User.findById(id).select('campus batch portal course department years year senior role memberships').lean()));
   // The same answer for someone at another college as for nobody at all.
   if (!me || !them || sharedCampuses(me, them).length === 0) throw ApiError.notFound('That person could not be found.');
   if ((await Block.countDocuments({ by })) >= MOST) throw ApiError.conflict(`You can block ${MOST} people at most.`);

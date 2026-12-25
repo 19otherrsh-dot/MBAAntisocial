@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MapPin, Search, Star, UsersRound } from 'lucide-react';
-import { ROLE_TRACKS, ROLE_TRACK_META } from '@campus/core/constants';
+import { ROLE_TRACK_META } from '@campus/core/constants';
 import type { MentorCard } from '@campus/core/mentoring/find';
 import { FORMATS, type Format } from '@campus/core/mentoring/formats';
 import type { ProgrammeView } from '@campus/core/mentoring/programmes';
@@ -19,6 +19,7 @@ import ProgrammeList from '@campus/ui/help/ProgrammeList';
 import styles from '../app.module.css';
 import own from './mentors.module.css';
 import { ChatDialog, ProgrammeDialog } from './AskDialogs';
+import { offered, usePortal } from '@/lib/client/portal';
 
 type View = 'find' | 'programmes';
 interface Results {
@@ -52,6 +53,7 @@ function Mentors() {
 }
 
 function Find() {
+  const portal = usePortal();
   const router = useRouter();
   const toast = useToast();
   const [q, setQ] = useState('');
@@ -72,7 +74,7 @@ function Find() {
     <>
       <div className={own.filters} role="search">
         <Input label="Search" type="search" icon={<Search size={15} />} placeholder="Name, company, what they do" value={q} onChange={(event) => { setPage(1); setQ(event.target.value); }} />
-        <Select label="Role you want" value={filters.track} onChange={set('track')} options={[{ value: '', label: 'Any role' }, ...ROLE_TRACKS.map((track) => ({ value: track, label: ROLE_TRACK_META[track].label }))]} />
+        <Select label="Role you want" value={filters.track} onChange={set('track')} options={[{ value: '', label: 'Any role' }, ...offered(portal.tracks, ROLE_TRACK_META)]} />
         <Input label="City" value={filters.city} onChange={set('city')} placeholder="Any" />
         <Select label="Kind of help" value={filters.format} onChange={set('format')} options={[{ value: '', label: 'Either' }, ...Object.entries(FORMATS).map(([value, { label }]) => ({ value, label }))]} />
       </div>

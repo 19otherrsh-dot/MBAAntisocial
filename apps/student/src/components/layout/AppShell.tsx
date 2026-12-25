@@ -21,6 +21,8 @@ import { usePersistentFlag } from '@campus/ui/client/hooks';
 import { LogoMark } from '@/components/brand/Logo';
 import { cn } from '@campus/core/utils';
 import styles from './shell.module.css';
+import { usePortal } from '@/lib/client/portal';
+import { APPS } from '@campus/core/apps';
 
 const COLLAPSE_KEY = 'sidebar-collapsed';
 
@@ -39,6 +41,7 @@ export default function AppShell({ children, brand }: { children: React.ReactNod
 }
 
 function ShellFrame({ children, brand }: { children: React.ReactNode; brand: ShellBrand }) {
+  const portal = usePortal();
   const pathname = usePathname();
   const router = useRouter();
   const { me } = useMe();
@@ -67,11 +70,11 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
       <div className={styles.main}>
         <header className={styles.topbar}>
           {/* Stands in for the sidebar, which is hidden on small screens. */}
-          <Link href="/home" className={styles.mobileBrand} aria-label="MBAAntisocial home">
+          <Link href="/home" className={styles.mobileBrand} aria-label={`${APPS.student.name} home`}>
             <LogoMark size={22} />
           </Link>
 
-          <h1 className={cn(styles.topbarTitle, 'truncate')}>{titleForPath(pathname)}</h1>
+          <h1 className={cn(styles.topbarTitle, 'truncate')}>{titleForPath(pathname, portal)}</h1>
 
           <div className={styles.topbarActions}>
             <GameHud />

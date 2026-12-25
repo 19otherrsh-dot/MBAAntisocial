@@ -42,7 +42,7 @@ export function ChatDialog({ mentor, onClose, onBooked }: { mentor: MentorCard; 
       <TimePicker key={attempt} from={`/api/mentors/${mentor._id}`} value={at} onChange={setAt} />
       <Textarea
         label="What do you want to talk about?" rows={3} maxLength={500} showCount value={note} onChange={(event) => setNote(event.target.value)} error={book.fieldErrors.note}
-        placeholder="I am choosing between product and consulting. How did you decide?" hint="A specific question gets a much better answer. Only they see this."
+        placeholder="I am choosing between two paths. How did you decide?" hint="A specific question gets a much better answer. Only they see this."
       />
       <p className="dim" style={{ fontSize: 'var(--t-xs)' }}>If you cannot make it, cancel at least {CANCELLATION_NOTICE_HOURS} hours before so someone else can have the time.</p>
     </Dialog>

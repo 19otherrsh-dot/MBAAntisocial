@@ -9,7 +9,7 @@ interface AppUserFields {
   id: string;
   campus: string;
   batch: string;
-  year: 1 | 2;
+  year: number;
   role: UserRole;
   onboardedAt: string | null;
   /** When this session was established, in epoch ms. */

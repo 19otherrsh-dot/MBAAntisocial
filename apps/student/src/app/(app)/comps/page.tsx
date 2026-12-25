@@ -10,9 +10,10 @@ import { Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
-import { COMP_CATEGORIES, type CompCategory, type Tone } from '@campus/core/constants';
+import { COMP_CATEGORY_META, type CompCategory } from '@campus/core/constants';
 import { cn, describeDeadline, formatDate, pluralise } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 interface Comp {
   _id: string;
@@ -31,16 +32,6 @@ interface Comp {
   isGlobal: boolean;
 }
 
-const CATEGORY_TONE: Record<CompCategory, Tone> = {
-  consulting: 'violet',
-  marketing: 'rose',
-  finance: 'teal',
-  operations: 'blue',
-  product: 'amber',
-  sustainability: 'teal',
-  general: 'slate',
-};
-
 const URGENCY_CLASS = {
   none: styles.dueSafe,
   safe: styles.dueSafe,
@@ -58,6 +49,7 @@ export default function CompsPage() {
 }
 
 function CompsView() {
+  const portal = usePortal();
   const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
@@ -123,7 +115,7 @@ function CompsView() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Competitions</h2>
+          <h2 className={styles.pageTitle}>{portal.words.contests}</h2>
           <p className={styles.pageSubtitle}>
             {pluralise(comps.length, 'live listing')}. Track one and its registration deadline lands
             in your task list.
@@ -149,10 +141,7 @@ function CompsView() {
             onChange={(event) => setCategory(event.target.value as CompCategory | 'all')}
             options={[
               { value: 'all', label: 'All categories' },
-              ...COMP_CATEGORIES.map((value) => ({
-                value,
-                label: value.charAt(0).toUpperCase() + value.slice(1),
-              })),
+              ...offered(portal.contests, COMP_CATEGORY_META, category === 'all' ? undefined : category),
             ]}
           />
         </div>
@@ -210,8 +199,8 @@ function CompsView() {
                 </div>
 
                 <div className="row gap-2 wrap">
-                  <Chip tone={CATEGORY_TONE[comp.category]}>
-                    {comp.category.charAt(0).toUpperCase() + comp.category.slice(1)}
+                  <Chip tone={COMP_CATEGORY_META[comp.category].tone}>
+                    {COMP_CATEGORY_META[comp.category].label}
                   </Chip>
                   {comp.isGlobal && <Chip outline>Global</Chip>}
                   <span className={cn(styles.taskDue, URGENCY_CLASS[deadline.urgency])}>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Wordmark } from '@/components/brand/Logo';
+import { APPS } from '@campus/core/apps';
 
 /**
  * Legal pages are outside the app shell so they can be read before signing in —
@@ -26,7 +27,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
             gap: 'var(--s-4)',
           }}
         >
-          <Link href="/" aria-label="MBAAntisocial home">
+          <Link href="/" aria-label={`${APPS.student.name} home`}>
             <Wordmark size={24} />
           </Link>
           <Link

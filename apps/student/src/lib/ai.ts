@@ -2,6 +2,9 @@ import { google } from '@ai-sdk/google';
 import { ApiError } from '@campus/core/api/errors';
 import { env } from '@campus/core/env';
 import User from '@campus/core/models/User';
+import type { Actor } from '@campus/core/api/handler';
+import { portalOf } from '@campus/core/portals';
+import { studiesLine } from '@campus/core/portals/studies';
 
 /** Whether this deployment has an AI provider at all. */
 export const aiConfigured = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
@@ -33,6 +36,10 @@ export async function modelFor(actor: { id: string }) {
   }
   return model;
 }
+
+/** Who the AI is told it is talking to. Never a name: it is another company’s, and does not need one. */
+export const describe = ({ portal, course, year, campusName, campus }: Pick<Actor, 'portal' | 'course' | 'year' | 'campusName' | 'campus'>): string =>
+  `a ${portalOf(portal).words.student} at ${campusName ?? campus} (${studiesLine({ course, year })})`;
 
 /** The subset of a `streamText` result this module reads. */
 interface TextStreamSource {

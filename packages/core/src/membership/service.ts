@@ -10,7 +10,7 @@ import { homeMembershipOf } from './access';
  * undone.
  */
 export type MembershipChange = Partial<
-  Pick<Membership, 'role' | 'batch' | 'year' | 'alumniConfirmedAt' | 'alumniConfirmedBy' | 'suspendedAt' | 'suspendedBy' | 'suspensionReason'>
+  Pick<Membership, 'role' | 'batch' | 'portal' | 'course' | 'department' | 'years' | 'year' | 'senior' | 'alumniConfirmedAt' | 'alumniConfirmedBy' | 'suspendedAt' | 'suspendedBy' | 'suspensionReason'>
 >;
 
 /** Fields given as `undefined` are cleared. */
@@ -37,7 +37,7 @@ export async function changeMembership(userId: string, campus: string, change: M
 /** Adds a college to an existing account. False when they already belong to it. */
 export async function joinCollege(
   userId: string,
-  membership: Pick<Membership, 'campus' | 'role' | 'batch' | 'year'> & Partial<Pick<Membership, 'alumniConfirmedAt' | 'alumniConfirmedBy'>>
+  membership: Pick<Membership, 'campus' | 'role' | 'batch' | 'year'> & Partial<Pick<Membership, 'portal' | 'course' | 'department' | 'years' | 'senior' | 'alumniConfirmedAt' | 'alumniConfirmedBy'>>
 ): Promise<boolean> {
   await adoptMemberships(userId);
   const result = await User.updateOne(

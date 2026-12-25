@@ -11,6 +11,8 @@ import { changeMembership, joinCollege } from '../membership/service';
 import { assertRoomForMember } from '../plans/usage';
 import { batchOf } from './batch';
 import { keysOf } from './identity';
+import type { PortalId } from '../portals';
+import { LONGEST_COURSE, portalForCourse } from '../portals/studies';
 
 /**
  * Accepting someone as a graduate. Every way in ends here: their link, a match
@@ -32,7 +34,11 @@ export interface Acceptance {
 export interface Standing {
   role: 'alumni';
   batch: string;
-  year: 2;
+  portal: PortalId;
+  course: string;
+  years: number;
+  year: number;
+  senior: true;
   alumniConfirmedAt: Date;
   alumniConfirmedBy?: Types.ObjectId;
 }
@@ -40,10 +46,15 @@ export interface Standing {
 async function standingFor(campus: string, record: Pick<IAlumniRecord, 'programme' | 'gradYear'>, by?: Acceptance['by']): Promise<Standing> {
   const { programmes } = await instituteFor(campus);
   const programme = programmes.find((entry) => entry.name.toLowerCase() === record.programme.toLowerCase());
+  const years = Math.min(programme?.durationYears ?? 2, LONGEST_COURSE);
   return {
     role: 'alumni',
-    batch: batchOf(record.gradYear, programme?.durationYears),
-    year: 2,
+    batch: batchOf(record.gradYear, years),
+    portal: portalForCourse(record.programme),
+    course: record.programme.slice(0, 60),
+    years,
+    year: years,
+    senior: true,
     alumniConfirmedAt: new Date(),
     ...(by && Types.ObjectId.isValid(by.id) ? { alumniConfirmedBy: new Types.ObjectId(by.id) } : {}),
   };
@@ -51,7 +62,7 @@ async function standingFor(campus: string, record: Pick<IAlumniRecord, 'programm
 
 /** Someone who has an account: a new membership, or a student here who has graduated. Staff keep their role. */
 async function enrol(campus: string, userId: string, standing: Standing): Promise<void> {
-  const user = await User.findById(userId).select('campus batch year role memberships suspendedAt createdAt').lean();
+  const user = await User.findById(userId).select('campus batch portal course department years year senior role memberships suspendedAt createdAt').lean();
   if (!user) throw ApiError.notFound('That account no longer exists.');
   const here = membershipAt(user, campus);
   if (here?.suspendedAt) throw ApiError.forbidden('Your account is suspended at this college. Contact its alumni office.');

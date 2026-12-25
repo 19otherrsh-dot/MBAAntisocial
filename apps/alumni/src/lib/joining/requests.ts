@@ -74,7 +74,7 @@ export async function requestToJoin(slug: string, details: Details): Promise<{ e
     return { emailed: false };
   }
 
-  const user = await User.findOne({ email: details.email }).select('name campus batch year role memberships createdAt').lean();
+  const user = await User.findOne({ email: details.email }).select('name campus batch portal course department years year senior role memberships createdAt').lean();
   const membership = user && membershipAt(user, institute.key);
   if (membership && (membership.role !== 'alumni' ? membership.role !== 'student' : true)) {
     await sendAlreadyMember(institute, details.email, user.name, `${env.APP_URL}/login`);
@@ -194,7 +194,7 @@ async function letIn(request: IJoinRequest, via: 'vouched' | 'office', by?: Acto
       const record = await recordFor(request);
       return { url: (await sendClaimLink(institute, record, `Hi ${request.name.split(' ')[0]}, your request to join was approved. This link is yours alone, and takes you straight in.`)).url };
     }
-    const user = await User.findById(request.user).select('campus batch year role memberships createdAt').lean();
+    const user = await User.findById(request.user).select('campus batch portal course department years year senior role memberships createdAt').lean();
     // An admin may have confirmed them from the student app in the meantime.
     if (user && !membershipAt(user, request.campus)?.alumniConfirmedAt) {
       const { name, email, gradYear, programme, rollNumber } = request;

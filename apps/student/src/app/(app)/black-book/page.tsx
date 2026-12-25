@@ -11,6 +11,7 @@ import { useApiQuery, useAction, useNow } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { timeAgo } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 type ContactStatus = 'cold' | 'warm' | 'advocate';
 
@@ -142,6 +143,7 @@ export default function BlackBookPage() {
 }
 
 function ContactDialog({ onClose, onDone, existing }: { onClose: () => void; onDone: () => void; existing?: Contact }) {
+  const portal = usePortal();
   const toast = useToast();
   const [name, setName] = useState(existing?.name || '');
   const [company, setCompany] = useState(existing?.company || '');
@@ -193,7 +195,7 @@ function ContactDialog({ onClose, onDone, existing }: { onClose: () => void; onD
       <Input label="Name" placeholder="Jane Doe" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       
       <div className={styles.checkGrid}>
-        <Input label="Company" placeholder="Bain & Company" value={company} onChange={(e) => setCompany(e.target.value)} />
+        <Input label={portal.words.employer} placeholder={portal.examples.employer} value={company} onChange={(e) => setCompany(e.target.value)} />
         <Input label="Role" placeholder="Partner" value={role} onChange={(e) => setRole(e.target.value)} />
       </div>
 

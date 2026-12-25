@@ -80,7 +80,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   const reason = await assertCanMessage(actor.id, actor.role, query.peerId);
 
   const [peer, thread] = await Promise.all([
-    User.findById(query.peerId).select('name image campus batch year role memberships').lean(),
+    User.findById(query.peerId).select('name image campus batch portal course department years year senior role memberships').lean(),
     Message.find({
       $or: [
         { sender: actor.id, receiver: query.peerId },

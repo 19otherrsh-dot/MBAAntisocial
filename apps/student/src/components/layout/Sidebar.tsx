@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { PanelLeftClose, PanelLeftOpen, Flame, Sparkles } from 'lucide-react';
-import { NAV_GROUPS, canSee, isActive } from './navigation';
+import { menuFor, canSee, isActive } from './navigation';
 import { Avatar } from '@campus/ui/Display';
 import { LogoMark } from '@/components/brand/Logo';
 import College from '@campus/ui/College';
@@ -12,6 +12,9 @@ import { useMe } from '@/lib/client/me';
 import { cn, formatCount } from '@campus/core/utils';
 import { MODERATOR_ROLES, ROLE_META, STAFF_ROLES } from '@campus/core/constants';
 import styles from './shell.module.css';
+import { studiesLine } from '@campus/core/portals/studies';
+import { usePortal } from '@/lib/client/portal';
+import { APPS } from '@campus/core/apps';
 
 interface SidebarProps {
   brand: ShellBrand;
@@ -20,6 +23,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
+  const portal = usePortal();
   const pathname = usePathname();
   const { me, unreadMessages } = useMe();
 
@@ -34,14 +38,14 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
   return (
     <aside className={cn(styles.sidebar, collapsed && styles.collapsed)} aria-label="Menu">
       <div className={styles.brandRow}>
-        <Link href="/home" className={styles.brand} aria-label="MBAAntisocial home">
+        <Link href="/home" className={styles.brand} aria-label={`${APPS.student.name} home`}>
           <LogoMark size={26} />
           {!collapsed && (
             <span
               className={styles.brandName}
               style={{ marginLeft: 8, fontWeight: 680, letterSpacing: '-0.035em', fontSize: 16 }}
             >
-              MBA<span style={{ color: 'var(--accent)' }}>Antisocial</span>
+              Anti<span style={{ color: 'var(--accent)' }}>social</span>
             </span>
           )}
         </Link>
@@ -57,7 +61,7 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
       {!collapsed && <College brand={brand} colleges={me?.colleges ?? []} className={styles.college} />}
 
       <nav className={styles.nav} aria-label="Main">
-        {NAV_GROUPS.map((group) => {
+        {menuFor(portal).map((group) => {
           const items = group.items.filter((item) => canSee(item, viewer));
           if (items.length === 0) return null;
 
@@ -123,7 +127,7 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
               <span className={cn(styles.userSub, 'truncate')}>
                 {me.role === 'admin' || me.role === 'placement_office'
                   ? ROLE_META[me.role].label
-                  : `${me.year === 2 ? 'Second year' : 'First year'} · ${me.batch}`}
+                  : studiesLine(me)}
               </span>
             </span>
           </Link>

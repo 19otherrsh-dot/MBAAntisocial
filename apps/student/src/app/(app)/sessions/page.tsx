@@ -14,7 +14,6 @@ import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import SessionList, { type Slot } from '@campus/ui/sessions/SessionList';
 import {
-  PUBLISHED_SESSION_TYPES,
   SESSION_TYPES,
   SESSION_TYPE_META,
   CANCELLATION_NOTICE_HOURS,
@@ -23,6 +22,7 @@ import {
 } from '@campus/core/constants';
 import { toDateTimeLocalValue, formatDateTime } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 type View = 'open' | 'bookings' | 'hosting';
 
@@ -45,6 +45,7 @@ function SessionsView() {
   const searchParams = useSearchParams();
   const toast = useToast();
   const { me } = useMe();
+  const portal = usePortal();
 
   const viewParam = searchParams.get('view');
   const view: View =
@@ -95,7 +96,7 @@ function SessionsView() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Mock prep</h2>
+          <h2 className={styles.pageTitle}>{portal.words.mocks}</h2>
           <p className={styles.pageSubtitle}>
             {view === 'open'
               ? `Open slots at ${me?.campus ?? 'your campus'}. Book up to ${MAX_ACTIVE_BOOKINGS_PER_MENTEE} at a time.`
@@ -122,10 +123,7 @@ function SessionsView() {
             onChange={(event) => setTypeFilter(event.target.value as SessionType | '')}
             options={[
               { value: '', label: 'All types' },
-              ...SESSION_TYPES.map((type) => ({
-                value: type,
-                label: SESSION_TYPE_META[type].label,
-              })),
+              ...offered([...portal.sessions, 'career_chat', 'check_in'], SESSION_TYPE_META, typeFilter || undefined),
             ]}
           />
         </div>
@@ -168,7 +166,7 @@ function SessionsView() {
           }
           body={
             view === 'open'
-              ? 'Seniors publish availability in bursts, usually around placement season. Check back, or ask in the feed.'
+              ? 'Seniors publish availability in bursts. Check back, or ask in the feed.'
               : view === 'bookings'
                 ? 'Open slots are on the first tab. Book one — a bad mock now is cheaper than a bad interview later.'
                 : 'Publish a window or two. You set the cap, and requests stop there.'
@@ -260,7 +258,8 @@ function PublishDialog({
   });
 
   const offers = me?.mentorProfile.offers ?? [];
-  const allowedTypes = offers.length > 0 ? offers : [...PUBLISHED_SESSION_TYPES];
+  const portal = usePortal();
+  const allowedTypes = offers.length > 0 ? offers : [...portal.sessions];
 
   if (!open) return null;
 
@@ -329,7 +328,7 @@ function PublishDialog({
 
       <Textarea
         label="Anything they should bring"
-        placeholder="Bring a resume you have actually sent somewhere. I will push on the consulting story."
+        placeholder={portal.examples.hostNote}
         value={notes}
         onChange={(event) => setNotes(event.target.value)}
         maxLength={500}
@@ -354,6 +353,7 @@ function BookDialog({
   onConfirm: (slot: Slot, note: string) => Promise<void>;
   busy: boolean;
 }) {
+  const usual = usePortal();
   const [note, setNote] = useState('');
 
   if (!slot) return null;
@@ -392,7 +392,7 @@ function BookDialog({
 
       <Textarea
         label="What do you want out of this?"
-        placeholder="Targeting consulting. Struggle with structuring guesstimates and the 'why MBA' answer."
+        placeholder={usual.examples.ask}
         value={note}
         onChange={(event) => setNote(event.target.value)}
         maxLength={500}

@@ -21,7 +21,7 @@ export async function currentViewer(): Promise<Viewer> {
   try {
     const { id, authAt, sid } = session.user;
     const actor = await resolveActor(id, authAt, sid, (await cookies()).get(ACTIVE_COLLEGE_COOKIE)?.value);
-    const user = await User.findById(id).select('campus batch year role memberships').lean();
+    const user = await User.findById(id).select('campus batch portal course department years year senior role memberships').lean();
     return { status: 'member', actor, colleges: await collegesOf(user!, actor) };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;

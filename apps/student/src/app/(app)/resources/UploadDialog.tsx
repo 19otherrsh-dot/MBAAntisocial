@@ -16,11 +16,11 @@ import { UPLOAD_KINDS } from '@campus/core/uploads/kinds';
 import {
   RESOURCE_KINDS,
   RESOURCE_KIND_META,
-  TERMS,
   type ResourceKind,
 } from '@campus/core/constants';
 import { cn, hostnameOf } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 const { formats, maxBytes } = UPLOAD_KINDS.document;
 const maxMb = Math.round(maxBytes / 1_048_576);
@@ -34,12 +34,13 @@ interface UploadDialogProps {
 export default function UploadDialog({ open, onClose, onDone }: UploadDialogProps) {
   const toast = useToast();
   const { me, patch } = useMe();
+  const portal = usePortal();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [course, setCourse] = useState('');
   const [professor, setProfessor] = useState('');
-  const [term, setTerm] = useState<string>(TERMS[0]);
+  const [term, setTerm] = useState<string>(portal.terms[0]);
   const [kind, setKind] = useState<ResourceKind>('class_notes');
   // A file sent to the file store, or a link to one hosted elsewhere.
   const [source, setSource] = useState<'file' | 'link'>('file');
@@ -198,7 +199,7 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
           label="Term"
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          options={TERMS.map((value) => ({ value, label: value }))}
+          options={portal.terms.map((value) => ({ value, label: value }))}
         />
         <Select
           label="Kind"

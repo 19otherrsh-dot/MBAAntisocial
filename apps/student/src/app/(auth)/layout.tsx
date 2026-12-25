@@ -4,6 +4,7 @@ import { CalendarClock, Library, ShieldCheck } from 'lucide-react';
 import AuthFrame from '@campus/ui/auth/AuthFrame';
 import { brandForHost } from '@campus/core/branding/resolve';
 import { Wordmark } from '@/components/brand/Logo';
+import { APPS } from '@campus/core/apps';
 
 const ASIDE = {
   title: 'The tools your batch is already using, minus eight of them',
@@ -29,7 +30,7 @@ const ASIDE = {
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const brand = await brandForHost((await headers()).get('host'));
   const logo = (
-    <Link href="/" aria-label="MBAAntisocial home">
+    <Link href="/" aria-label={`${APPS.student.name} home`}>
       <Wordmark size={26} />
     </Link>
   );

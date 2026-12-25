@@ -33,7 +33,7 @@ export const brandForHost = (host: string | null) => quietly(async () => (host ?
 /** For signed-in pages: the college the person is looking at. */
 export const brandForMember = (userId: string, wantedMembership?: string) =>
   quietly(async () => {
-    const user = await User.findById(userId).select('campus batch year role memberships suspendedAt').lean();
+    const user = await User.findById(userId).select('campus batch portal course department years year senior role memberships suspendedAt').lean();
     const membership = user && activeMembership(user, wantedMembership);
     return membership ? institutes.byKey(membership.campus) : null;
   });

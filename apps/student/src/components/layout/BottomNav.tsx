@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { leave } from '@/lib/client/leave';
 import { LogOut, UserRound, X } from 'lucide-react';
-import { NAV_GROUPS, TABS, canSee, isActive, sectionForPath } from './navigation';
+import { menuFor, TABS, canSee, isActive, sectionForPath } from './navigation';
 import ThemeToggle from './ThemeToggle';
 import College from '@campus/ui/College';
 import type { ShellBrand } from './AppShell';
@@ -13,6 +13,7 @@ import { useMe } from '@/lib/client/me';
 import { MODERATOR_ROLES, STAFF_ROLES } from '@campus/core/constants';
 import { cn } from '@campus/core/utils';
 import styles from './shell.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 /**
  * The phone navigation: four destinations and a "More" sheet holding the rest.
@@ -22,6 +23,7 @@ import styles from './shell.module.css';
  * being reimplemented here.
  */
 export default function BottomNav({ brand }: { brand: ShellBrand }) {
+  const portal = usePortal();
   const pathname = usePathname();
   const { me, unreadMessages } = useMe();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -104,7 +106,7 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
 
         <div className={styles.sheetBody}>
           <College brand={brand} colleges={me?.colleges ?? []} />
-          {NAV_GROUPS.map((group) => {
+          {menuFor(portal).map((group) => {
             const items = group.items.filter((item) => canSee(item, viewer));
             if (items.length === 0) return null;
             return (

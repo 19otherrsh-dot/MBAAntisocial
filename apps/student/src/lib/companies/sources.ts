@@ -100,7 +100,7 @@ const mentors = source(async ({ actor, key, now }) => {
     'mentorProfile.acceptingBookings': true,
     'mentorProfile.companies.0': { $exists: true },
   })
-    .select('name image campus batch year role memberships mentorProfile.companies mentorProfile.headline mentorRating')
+    .select('name image campus batch portal course department years year senior role memberships mentorProfile.companies mentorProfile.headline mentorRating')
     .limit(1000)
     .lean();
   const matching = hosts.filter((host) => host.mentorProfile.companies.some((name) => companyKeyOf(name) === key)).slice(0, 8);
@@ -189,7 +189,7 @@ const visits = source(async ({ actor, key, now }) => {
     campus: actor.campus,
     companyKey: key,
     startsAt: { $gte: startOfDay(now) },
-    ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.year) } }),
+    ...(actor.canReadReport ? {} : { audience: { $in: audienceFor(actor.senior) } }),
   })
     .sort({ startsAt: 1 })
     .limit(10)

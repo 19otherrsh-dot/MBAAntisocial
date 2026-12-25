@@ -21,7 +21,6 @@ import {
   APPLICATION_STAGE_META,
   APPLICATION_SOURCES,
   APPLICATION_SOURCE_META,
-  ROLE_TRACKS,
   ROLE_TRACK_META,
   ROUND_TYPE_META,
   type ApplicationStage,
@@ -31,6 +30,7 @@ import {
 import { companyHref } from '@campus/core/company';
 import { cn, describeDeadline, formatDayLabel, pluralise } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 type Filter = 'open' | 'all' | 'offer' | 'rejected';
 
@@ -51,6 +51,7 @@ export default function PipelinePage() {
 }
 
 function Pipeline() {
+  const portal = usePortal();
   // `?add=Bain` arrives from a company page or a visit.
   const adding = useSearchParams().get('add')?.slice(0, 120) ?? '';
   const toast = useToast();
@@ -104,14 +105,14 @@ function Pipeline() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Placement pipeline</h2>
+          <h2 className={styles.pageTitle}>Your applications</h2>
           <p className={styles.pageSubtitle}>
             Every process you are in, round by round — and what your campus already knows about
-            each company.
+            each place.
           </p>
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setAddOpen(true)}>
-          Track a company
+          Track {portal.words.anEmployer}
         </Button>
       </div>
 
@@ -144,11 +145,11 @@ function Pipeline() {
           title={filter === 'open' ? 'Nothing tracked yet' : 'Nothing here'}
           body={
             filter === 'open'
-              ? 'Add the first company you are chasing. Every round you log pulls up what your own campus was asked there — and adds to it when yours is done.'
+              ? 'Add the first place you are applying to. Every round you log pulls up what your own campus was asked there — and adds to it when yours is done.'
               : 'Processes show up here once they close out.'
           }
           action={
-            filter === 'open' && <Button onClick={() => setAddOpen(true)}>Track a company</Button>
+            filter === 'open' && <Button onClick={() => setAddOpen(true)}>Track {portal.words.anEmployer}</Button>
           }
         />
       ) : (
@@ -368,11 +369,12 @@ function AddApplicationDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const portal = usePortal();
   const toast = useToast();
 
   const [company, setCompany] = useState(initialCompany);
   const [role, setRole] = useState('');
-  const [track, setTrack] = useState<RoleTrack>('consulting');
+  const [track, setTrack] = useState<RoleTrack>(portal.tracks[0]);
   const [source, setSource] = useState<ApplicationSource>('campus');
   const [stage, setStage] = useState<ApplicationStage>('applied');
   const [notes, setNotes] = useState('');
@@ -420,7 +422,7 @@ function AddApplicationDialog({
 
       <Input
         label="Company"
-        placeholder="Bain & Company"
+        placeholder={portal.examples.employer}
         value={company}
         onChange={(event) => setCompany(event.target.value)}
         maxLength={120}
@@ -430,7 +432,7 @@ function AddApplicationDialog({
 
       <Input
         label="Role"
-        placeholder="Associate Consultant — Summer Internship"
+        placeholder={portal.examples.role}
         value={role}
         onChange={(event) => setRole(event.target.value)}
         maxLength={120}
@@ -441,7 +443,7 @@ function AddApplicationDialog({
           label="Track"
           value={track}
           onChange={(event) => setTrack(event.target.value as RoleTrack)}
-          options={ROLE_TRACKS.map((value) => ({ value, label: ROLE_TRACK_META[value].label }))}
+          options={offered(portal.tracks, ROLE_TRACK_META, track)}
         />
         <Select
           label="Route"

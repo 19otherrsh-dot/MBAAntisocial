@@ -56,8 +56,8 @@ export async function checkConnection(
    * stranger at another institute could reach a student.
    */
   const [actor, peer] = await Promise.all([
-    User.findById(actorId).select('campus batch year role memberships suspendedAt').lean(),
-    User.findById(peerId).select('campus batch year role memberships suspendedAt').lean(),
+    User.findById(actorId).select('campus batch portal course department years year senior role memberships suspendedAt').lean(),
+    User.findById(peerId).select('campus batch portal course department years year senior role memberships suspendedAt').lean(),
   ]);
 
   if (!actor || !peer) return { allowed: false };

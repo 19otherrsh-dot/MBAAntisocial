@@ -87,7 +87,7 @@ it('one college cannot reset the two-step verification of another college’s st
 it('people are shown as members of the college being looked at', async () => {
   const user = await person('Seen A', { batch: '2025-27' });
   await lib.service.joinCollege(String(user._id), { campus: 'Seen B', role: 'alumni', batch: '2019-21', year: 2 });
-  const lean = await lib.User.findById(user._id).select('name batch year role campus memberships').lean();
+  const lean = await lib.User.findById(user._id).select('name batch year role campus portal course department years senior memberships').lean();
   const post = { _id: new Types.ObjectId(), author: lean, comments: [{ author: lean }] };
   const there = lib.access.seenFrom('Seen B', post);
   assert.deepEqual([there.author!.batch, there.author!.role, there.comments[0].author!.batch], ['2019-21', 'alumni', '2019-21']);

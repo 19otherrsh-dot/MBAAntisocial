@@ -7,6 +7,8 @@ import {
   type SessionType,
   type UserRole,
 } from '../constants';
+import { PORTAL_IDS, type PortalId } from '../portals';
+import { LONGEST_COURSE } from '../portals/studies';
 
 /** Running average, stored denormalised so profiles never aggregate at read time. */
 export interface RatingSummary {
@@ -37,7 +39,15 @@ export interface Membership {
   campus: string;
   role: UserRole;
   batch: string;
-  year: 1 | 2;
+  /** What they study here. See `portals`. */
+  portal: PortalId;
+  course: string;
+  department: string;
+  /** How long the course takes. */
+  years: number;
+  year: number;
+  /** Far enough along to help the people below. Follows from the four above; kept so that it can be searched for. */
+  senior: boolean;
   joinedAt: Date;
   alumniConfirmedAt?: Date;
   alumniConfirmedBy?: Types.ObjectId;
@@ -60,7 +70,15 @@ export interface IUser {
    */
   campus: string;
   batch: string;
-  year: 1 | 2;
+  /** What they study here. See `portals`. */
+  portal: PortalId;
+  course: string;
+  department: string;
+  /** How long the course takes. */
+  years: number;
+  year: number;
+  /** Far enough along to help the people below. Follows from the four above; kept so that it can be searched for. */
+  senior: boolean;
   role: UserRole;
   /** Runs the platform itself, across colleges. Granted only from the server; see `platform/operators`. */
   platformRole?: 'operator';
@@ -184,7 +202,12 @@ const membershipSchema = new Schema<Membership>({
   campus: { type: String, required: true, trim: true, maxlength: 120 },
   role: { type: String, enum: USER_ROLES, default: 'student' },
   batch: { type: String, required: true, trim: true, maxlength: 20 },
-  year: { type: Number, enum: [1, 2], required: true },
+  portal: { type: String, enum: PORTAL_IDS, default: 'general' },
+  course: { type: String, trim: true, default: '', maxlength: 60 },
+  department: { type: String, trim: true, default: '', maxlength: 80 },
+  years: { type: Number, min: 1, max: LONGEST_COURSE, default: 2 },
+  year: { type: Number, min: 1, max: LONGEST_COURSE, required: true },
+  senior: { type: Boolean, default: false },
   joinedAt: { type: Date, default: Date.now },
   alumniConfirmedAt: { type: Date },
   alumniConfirmedBy: { type: Schema.Types.ObjectId, ref: 'User' },
@@ -210,7 +233,12 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
 
     campus: { type: String, required: true, trim: true },
     batch: { type: String, required: true, trim: true },
-    year: { type: Number, enum: [1, 2], required: true },
+    portal: { type: String, enum: PORTAL_IDS, default: 'general' },
+    course: { type: String, trim: true, default: '', maxlength: 60 },
+    department: { type: String, trim: true, default: '', maxlength: 80 },
+    years: { type: Number, min: 1, max: LONGEST_COURSE, default: 2 },
+    year: { type: Number, min: 1, max: LONGEST_COURSE, required: true },
+    senior: { type: Boolean, default: false },
     role: { type: String, enum: USER_ROLES, default: 'student' },
     platformRole: { type: String, enum: ['operator'] },
     memberships: [membershipSchema],

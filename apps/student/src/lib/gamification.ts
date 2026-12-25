@@ -271,7 +271,7 @@ export interface LeaderboardRow {
   _id: string;
   name: string;
   image: string;
-  year: 1 | 2;
+  year: number;
   points: number;
   karma: number;
   streak: number;

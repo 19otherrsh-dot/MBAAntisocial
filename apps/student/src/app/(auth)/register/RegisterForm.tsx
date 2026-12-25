@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
@@ -10,7 +10,8 @@ import { Input, Select } from '@campus/ui/Field';
 import { Banner } from '@campus/ui/Display';
 import { api, ApiClientError } from '@campus/ui/client/api';
 import SsoButtons from '@campus/ui/auth/SsoButtons';
-import { getBatchOptions } from '@campus/core/constants';
+import type { PortalId } from '@campus/core/portals';
+import StudiesFields, { beginIn } from '@campus/ui/portals/StudiesFields';
 import { cn } from '@campus/core/utils';
 import styles from '@campus/ui/auth/auth.module.css';
 
@@ -30,19 +31,17 @@ interface CollegeOption {
   name: string;
 }
 
-export default function RegisterForm({ colleges, preset }: { colleges: CollegeOption[]; preset: string }) {
+export default function RegisterForm({ colleges, preset, portal }: { colleges: CollegeOption[]; preset: string; /** The portal whose page they came from. */ portal: PortalId }) {
   const router = useRouter();
-  const batches = useMemo(() => getBatchOptions(), []);
-
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
     campus: preset,
-    batch: batches[1],
-    year: '1',
     isAlumni: false,
+    gradYear: '',
   });
+  const [studies, setStudies] = useState(() => beginIn(portal));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -71,7 +70,8 @@ export default function RegisterForm({ colleges, preset }: { colleges: CollegeOp
     try {
       const created = await api.post<{ verificationRequired: boolean }>('/api/auth/register', {
         ...form,
-        year: Number(form.year),
+        studies,
+        gradYear: form.isAlumni ? form.gradYear : undefined,
       });
 
       // With confirmation on, there is no session to start yet — the account
@@ -138,7 +138,7 @@ export default function RegisterForm({ colleges, preset }: { colleges: CollegeOp
 
       <h1 className={styles.title}>Set up your account</h1>
       <p className={styles.subtitle}>
-        Your campus and batch decide whose slots you see and whose notes you get. Pick carefully.
+        Your campus decides whose slots and notes you see. What you study decides your tools. Pick carefully.
       </p>
 
       <SsoButtons callbackUrl="/onboarding" />
@@ -228,30 +228,9 @@ export default function RegisterForm({ colleges, preset }: { colleges: CollegeOp
           required
         />
 
-        <div className={styles.row}>
-          <Select
-            label="Batch"
-            name="batch"
-            value={form.batch}
-            onChange={(event) => set('batch', event.target.value)}
-            error={fieldErrors.batch}
-            options={batches.map((batch) => ({ value: batch, label: batch }))}
-          />
-          <Select
-            label="Year"
-            name="year"
-            value={form.year}
-            onChange={(event) => set('year', event.target.value)}
-            error={fieldErrors.year}
-            options={[
-              { value: '1', label: 'First year' },
-              { value: '2', label: 'Second year' },
-            ]}
-            hint="Second years can host sessions."
-          />
-        </div>
+        <StudiesFields value={studies} onChange={setStudies} errors={fieldErrors} finished={form.isAlumni} />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '-8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '-4px' }}>
           <input
             type="checkbox"
             id="isAlumni"
@@ -259,8 +238,14 @@ export default function RegisterForm({ colleges, preset }: { colleges: CollegeOp
             onChange={(e) => set('isAlumni', e.target.checked)}
             style={{ width: 16, height: 16 }}
           />
-          <label htmlFor="isAlumni" style={{ fontSize: '0.875rem' }}>I am an Alumni (graduated)</label>
+          <label htmlFor="isAlumni" style={{ fontSize: '0.875rem' }}>I have graduated</label>
         </div>
+        {form.isAlumni && (
+          <Input
+            label="Year you graduated" name="gradYear" inputMode="numeric" maxLength={4} placeholder="2019" required
+            value={form.gradYear} onChange={(event) => set('gradYear', event.target.value)} error={fieldErrors.gradYear}
+          />
+        )}
 
         <Button type="submit" size="lg" fullWidth loading={pending}>
           Create account

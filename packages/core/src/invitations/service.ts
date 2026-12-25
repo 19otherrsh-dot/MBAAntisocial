@@ -13,6 +13,7 @@ import { membershipAt } from '../membership/access';
 import { joinCollege } from '../membership/service';
 import { assertRoomForMember } from '../plans/usage';
 import { hashToken, issueToken, VERIFY_EMAIL_TTL_MS } from '../tokens';
+import { place, type Studies } from '../portals/studies';
 
 const INVITATION_TTL_MS = 14 * 24 * 3_600_000;
 
@@ -40,7 +41,7 @@ function inviteOrigin(institute: Institute, role: UserRole): string {
 export async function invite(by: Inviter, input: { campus: string; email: string; role: UserRole }) {
   const email = input.email.toLowerCase();
   const institute = await instituteFor(input.campus);
-  const existing = await User.findOne({ email }).select('name campus batch year role memberships').lean();
+  const existing = await User.findOne({ email }).select('name campus batch portal course department years year senior role memberships').lean();
   if (existing && membershipAt(existing, input.campus)) {
     throw ApiError.conflict(`${existing.name} is already a member. Change their role under People instead.`);
   }
@@ -120,18 +121,17 @@ async function redeem<T>(invitation: IInvitation, join: () => Promise<T>): Promi
   }
 }
 
+/** Students say what they study. Alumni give their batch, which may be long ago. Staff are asked for neither. */
 export interface Standing {
   batch?: string;
-  year?: 1 | 2;
+  studies?: Studies;
 }
 
 /** Staff have no batch of their own; everyone else gives theirs, or keeps what is on their account. */
-function standingOf(invitation: IInvitation, given: Standing, account?: { batch: string; year: 1 | 2 }) {
+function standingOf(invitation: IInvitation, given: Standing, account?: { batch: string }) {
+  const placed = place(given.studies ?? { portal: 'general', course: '', department: '', years: 3, year: invitation.role === 'student' ? 1 : 3 });
   const staff = STAFF_ROLES.includes(invitation.role) || OFFICE_ROLES.includes(invitation.role);
-  return {
-    batch: given.batch ?? (staff ? 'Staff' : (account?.batch ?? getBatchOptions()[1])),
-    year: given.year ?? (invitation.role === 'student' ? (account?.year ?? 1) : 2),
-  };
+  return { ...placed, batch: staff ? 'Staff' : given.studies ? placed.batch : (given.batch ?? account?.batch ?? placed.batch) };
 }
 
 /** An alum an admin invited is one the college vouches for. */
@@ -162,7 +162,7 @@ export async function acceptAsMember(raw: string, userId: string, standing: Stan
     })
   );
   await joined(user, invitation);
-  const fresh = await User.findById(userId).select('campus batch year role memberships').lean();
+  const fresh = await User.findById(userId).select('campus batch portal course department years year senior role memberships').lean();
   return { membershipId: String(membershipAt(fresh!, invitation.campus)!._id) };
 }
 

@@ -18,7 +18,7 @@ import { useConfirm } from '@campus/ui/useConfirm';
 import page from '../../app.module.css';
 import JobMatch from '../JobMatch';
 import Review from '../Review';
-import { TRACK_OPTIONS } from '../VersionDialog';
+import { useTrackOptions } from '../VersionDialog';
 import styles from '../cv.module.css';
 import { useCv, type CvData, type CvVersion } from '../useCv';
 
@@ -40,6 +40,7 @@ function Version({ data, version, onSaved }: { data: CvData; version: CvVersion;
   const { confirm, dialog } = useConfirm();
   const stored: CvVersionInput = { name: version.name, track: version.track, headline: version.headline, leftOut: version.leftOut };
   const [form, setForm] = useState(stored);
+  const trackOptions = useTrackOptions(form.track);
   const changed = JSON.stringify(form) !== JSON.stringify(stored);
   const save = useAction(async () => {
     const saved = await api.patch<Saved>(`/api/cv/versions/${version._id}`, form);
@@ -74,9 +75,9 @@ function Version({ data, version, onSaved }: { data: CvData; version: CvVersion;
           <section className={styles.section} aria-label="About this version">
             <div className={styles.fields}>
               <Input label="Name" maxLength={40} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} error={save.fieldErrors.name} />
-              <Select label="For which roles" value={form.track ?? ''} onChange={(event) => setForm({ ...form, track: (event.target.value || null) as RoleTrack | null })} options={TRACK_OPTIONS} />
+              <Select label="For which roles" value={form.track ?? ''} onChange={(event) => setForm({ ...form, track: (event.target.value || null) as RoleTrack | null })} options={trackOptions} />
             </div>
-            <Input label="One line under your name" optional maxLength={160} placeholder="Operations analyst moving into consulting" value={form.headline} onChange={(event) => setForm({ ...form, headline: event.target.value })} error={save.fieldErrors.headline} />
+            <Input label="One line under your name" optional maxLength={160} placeholder="What you are, and where you are going" value={form.headline} onChange={(event) => setForm({ ...form, headline: event.target.value })} error={save.fieldErrors.headline} />
           </section>
           <section className={styles.section} aria-labelledby="on-it">
             <div>

@@ -58,7 +58,7 @@ export async function claimAsMember(token: string, userId: string, input: { corr
   const { record, institute } = await openClaim(token);
   await acceptAlum({ campus: institute.key, userId, via: 'link', record: { id: String(record._id) }, corrections: input.corrections });
   await recordJoining(userId, institute.key, input.choices, input.language);
-  const fresh = await User.findById(userId).select('campus batch year role memberships').lean();
+  const fresh = await User.findById(userId).select('campus batch portal course department years year senior role memberships').lean();
   return { membershipId: String(membershipAt(fresh!, institute.key)!._id) };
 }
 

@@ -10,7 +10,6 @@ import { Input, Select, Textarea } from '@campus/ui/Field';
 import { Banner, Chip } from '@campus/ui/Display';
 import { api } from '@campus/ui/client/api';
 import {
-  ROUND_TYPES,
   ROUND_TYPE_META,
   ROUND_OUTCOMES,
   ROUND_OUTCOME_META,
@@ -19,6 +18,7 @@ import {
 import { toDateTimeLocalValue } from '@campus/core/utils';
 import type { Application, Round } from './types';
 import styles from '../app.module.css';
+import { offered, usePortal } from '@/lib/client/portal';
 
 interface RoundDialogProps {
   application: Application;
@@ -30,6 +30,7 @@ interface RoundDialogProps {
 }
 
 export default function RoundDialog({ application, round, onClose, onDone }: RoundDialogProps) {
+  const portal = usePortal();
   const isNew = round === null;
 
   const [type, setType] = useState(round?.type ?? 'case');
@@ -126,7 +127,7 @@ export default function RoundDialog({ application, round, onClose, onDone }: Rou
           label="Which round"
           value={type}
           onChange={(event) => setType(event.target.value as typeof type)}
-          options={ROUND_TYPES.map((value) => ({ value, label: ROUND_TYPE_META[value].label }))}
+          options={offered(portal.rounds, ROUND_TYPE_META, type)}
         />
       )}
 

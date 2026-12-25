@@ -47,8 +47,8 @@ export const OFFICE_ROLES: readonly UserRole[] = ['alumni_office', 'admin'];
 export const PRIVILEGED_ROLES: readonly UserRole[] = [...new Set([...MODERATOR_ROLES, ...ADMIN_ROLES, ...OFFICE_ROLES])];
 
 export const ROLE_META: Record<UserRole, { label: string; blurb: string }> = {
-  student: { label: 'Student', blurb: 'First-year: books mocks, tracks a pipeline.' },
-  mentor: { label: 'Senior', blurb: 'Can host mock sessions.' },
+  student: { label: 'Student', blurb: 'Books sessions, and keeps track of applications.' },
+  mentor: { label: 'Senior', blurb: 'Far enough along to host sessions for juniors.' },
   alumni: { label: 'Alumni', blurb: 'Graduated; can host and post referrals.' },
   moderator: { label: 'Moderator', blurb: 'Hosts, and acts on reports.' },
   placement_office: { label: 'Placement office', blurb: 'Reads the campus report. Moderates nothing.' },
@@ -68,10 +68,10 @@ export const MIN_REPORTABLE_COHORT = 5;
 
 // ───────────────────────── Mock sessions (§6.1) ─────────────────────────
 
-export const SESSION_TYPES = ['mock_interview', 'mock_gd', 'resume_review', 'general_qa', 'career_chat', 'check_in'] as const;
+export const SESSION_TYPES = ['mock_interview', 'mock_gd', 'technical_interview', 'viva', 'moot', 'exam_guidance', 'resume_review', 'general_qa', 'career_chat', 'check_in'] as const;
 export type SessionType = (typeof SESSION_TYPES)[number];
 /** The ones a senior publishes one slot at a time. The rest are booked out of someone's office hours. */
-export const PUBLISHED_SESSION_TYPES = ['mock_interview', 'mock_gd', 'resume_review', 'general_qa'] as const satisfies readonly SessionType[];
+export const PUBLISHED_SESSION_TYPES = ['mock_interview', 'mock_gd', 'technical_interview', 'viva', 'moot', 'exam_guidance', 'resume_review', 'general_qa'] as const satisfies readonly SessionType[];
 
 export const SESSION_TYPE_META: Record<
   SessionType,
@@ -91,6 +91,34 @@ export const SESSION_TYPE_META: Record<
     tone: 'blue',
     defaultMinutes: 30,
   },
+  technical_interview: {
+    label: 'Technical Interview',
+    short: 'Tech',
+    blurb: 'A problem to solve out loud, with a senior asking why at every step.',
+    tone: 'blue',
+    defaultMinutes: 45,
+  },
+  viva: {
+    label: 'Mock Viva',
+    short: 'Viva',
+    blurb: 'A senior plays the examiner, with an invented case and the questions that follow.',
+    tone: 'teal',
+    defaultMinutes: 30,
+  },
+  moot: {
+    label: 'Moot Round',
+    short: 'Moot',
+    blurb: 'Argue your side while a senior sits as the bench and interrupts.',
+    tone: 'amber',
+    defaultMinutes: 45,
+  },
+  exam_guidance: {
+    label: 'Exam Guidance',
+    short: 'Exam',
+    blurb: 'Someone who has sat it tells you what to study, and what to leave.',
+    tone: 'violet',
+    defaultMinutes: 30,
+  },
   resume_review: {
     label: 'Resume Review',
     short: 'CV',
@@ -101,7 +129,7 @@ export const SESSION_TYPE_META: Record<
   general_qa: {
     label: 'General Q&A',
     short: 'QA',
-    blurb: 'Open conversation — electives, roles, summers, whatever you need.',
+    blurb: 'Open conversation: courses, careers, internships, whatever you need.',
     tone: 'amber',
     defaultMinutes: 20,
   },
@@ -156,7 +184,7 @@ export interface RubricCriterion {
 
 /** Filled in by the mentor about the mentee. */
 export const MENTOR_RUBRIC: readonly RubricCriterion[] = [
-  { key: 'preparedness', label: 'Preparedness', help: 'Knew their resume, the role, and the basics cold.' },
+  { key: 'preparedness', label: 'Preparedness', help: 'Knew their CV, the subject, and the basics cold.' },
   { key: 'structure', label: 'Structure', help: 'Answers had a spine — not a stream of consciousness.' },
   { key: 'communication', label: 'Communication', help: 'Clear, paced, and audible without filler.' },
   { key: 'depth', label: 'Depth', help: 'Held up when pushed a layer past the first answer.' },
@@ -179,10 +207,13 @@ const CHAT_GUEST_RUBRIC: readonly RubricCriterion[] = [
   { key: 'candour', label: 'Candour', help: 'Told you how it really is.' },
 ];
 
+/** Talks rather than performances. */
+const TALKS: readonly SessionType[] = ['career_chat', 'check_in', 'exam_guidance'];
+
 export type SessionSide = 'mentor' | 'mentee';
 /** What each side is asked about the other, by kind of session. */
 export function rubricFor(type: SessionType, author: SessionSide): readonly RubricCriterion[] {
-  const chat = type === 'career_chat' || type === 'check_in';
+  const chat = TALKS.includes(type);
   if (author === 'mentor') return chat ? CHAT_HOST_RUBRIC : MENTOR_RUBRIC;
   return chat ? CHAT_GUEST_RUBRIC : MENTEE_RUBRIC;
 }
@@ -197,7 +228,7 @@ export type TaskType = (typeof TASK_TYPES)[number];
 
 export const TASK_TYPE_META: Record<TaskType, { label: string; tone: Tone }> = {
   assignment: { label: 'Assignment', tone: 'blue' },
-  case_comp: { label: 'Case Comp', tone: 'violet' },
+  case_comp: { label: 'Competition', tone: 'violet' },
   daily: { label: 'Daily', tone: 'teal' },
   exam: { label: 'Exam', tone: 'rose' },
   personal: { label: 'Personal', tone: 'amber' },
@@ -231,9 +262,24 @@ export const COMP_CATEGORIES = [
   'operations',
   'product',
   'sustainability',
+  'hackathon',
+  'coding',
+  'robotics',
+  'moot',
+  'debate',
+  'quiz',
+  'cultural',
+  'research',
   'general',
 ] as const;
 export type CompCategory = (typeof COMP_CATEGORIES)[number];
+export const COMP_CATEGORY_META: Record<CompCategory, { label: string; tone: Tone }> = {
+  consulting: { label: 'Consulting', tone: 'violet' }, marketing: { label: 'Marketing', tone: 'rose' }, finance: { label: 'Finance', tone: 'teal' },
+  operations: { label: 'Operations', tone: 'blue' }, product: { label: 'Product', tone: 'amber' }, sustainability: { label: 'Sustainability', tone: 'teal' },
+  hackathon: { label: 'Hackathon', tone: 'blue' }, coding: { label: 'Coding', tone: 'violet' }, robotics: { label: 'Robotics', tone: 'amber' },
+  moot: { label: 'Moot court', tone: 'amber' }, debate: { label: 'Debate', tone: 'rose' }, quiz: { label: 'Quiz', tone: 'violet' },
+  cultural: { label: 'Cultural', tone: 'rose' }, research: { label: 'Papers and conferences', tone: 'teal' }, general: { label: 'General', tone: 'slate' },
+};
 
 // ───────────────────────── Placement pipeline ─────────────────────────
 
@@ -251,6 +297,33 @@ export const ROLE_TRACKS = [
   'analytics',
   'general_management',
   'hr',
+  'software',
+  'data_ai',
+  'core_engineering',
+  'electronics',
+  'design',
+  'clinical',
+  'surgery',
+  'diagnostics',
+  'community_health',
+  'nursing',
+  'pharmacy',
+  'allied_health',
+  'hospital_admin',
+  'litigation',
+  'corporate_law',
+  'in_house',
+  'judiciary',
+  'policy',
+  'ip_law',
+  'accounting',
+  'banking',
+  'teaching',
+  'media',
+  'own_business',
+  'government',
+  'research',
+  'higher_studies',
 ] as const;
 export type RoleTrack = (typeof ROLE_TRACKS)[number];
 
@@ -263,6 +336,33 @@ export const ROLE_TRACK_META: Record<RoleTrack, { label: string; tone: Tone }> =
   analytics: { label: 'Analytics', tone: 'blue' },
   general_management: { label: 'General Management', tone: 'slate' },
   hr: { label: 'HR', tone: 'rose' },
+  software: { label: 'Software', tone: 'blue' },
+  data_ai: { label: 'Data and AI', tone: 'violet' },
+  core_engineering: { label: 'Core engineering', tone: 'amber' },
+  electronics: { label: 'Electronics and hardware', tone: 'teal' },
+  design: { label: 'Design', tone: 'rose' },
+  clinical: { label: 'Clinical practice', tone: 'teal' },
+  surgery: { label: 'Surgery', tone: 'rose' },
+  diagnostics: { label: 'Diagnostics and labs', tone: 'blue' },
+  community_health: { label: 'Community health', tone: 'amber' },
+  nursing: { label: 'Nursing', tone: 'violet' },
+  pharmacy: { label: 'Pharmacy', tone: 'teal' },
+  allied_health: { label: 'Allied health', tone: 'blue' },
+  hospital_admin: { label: 'Hospital administration', tone: 'slate' },
+  litigation: { label: 'Litigation', tone: 'amber' },
+  corporate_law: { label: 'Corporate law', tone: 'blue' },
+  in_house: { label: 'In-house counsel', tone: 'teal' },
+  judiciary: { label: 'Judiciary', tone: 'violet' },
+  policy: { label: 'Policy and NGOs', tone: 'rose' },
+  ip_law: { label: 'Intellectual property', tone: 'violet' },
+  accounting: { label: 'Accounting and audit', tone: 'teal' },
+  banking: { label: 'Banking', tone: 'blue' },
+  teaching: { label: 'Teaching', tone: 'amber' },
+  media: { label: 'Media and writing', tone: 'rose' },
+  own_business: { label: 'Own business', tone: 'violet' },
+  government: { label: 'Government and public sector', tone: 'slate' },
+  research: { label: 'Research', tone: 'violet' },
+  higher_studies: { label: 'Further study', tone: 'blue' },
 };
 
 /** How the opportunity was reached — campus process, or the student's own effort. */
@@ -301,10 +401,16 @@ export const APPLICATION_STAGE_META: Record<
   withdrawn: { label: 'Withdrawn', tone: 'slate', closed: true },
 };
 
-/** The rounds an Indian B-school placement process actually runs. */
+/** The rounds a selection goes through. Each field uses some of them: see `portals`. */
 export const ROUND_TYPES = [
   'shortlist',
   'aptitude',
+  'written_exam',
+  'coding_test',
+  'drafting_test',
+  'viva',
+  'practical',
+  'counselling',
   'group_discussion',
   'case',
   'technical',
@@ -322,8 +428,14 @@ export const ROUND_TYPE_META: Record<
     practiceWith: SessionType | null;
   }
 > = {
-  shortlist: { label: 'Resume shortlist', tone: 'slate', practiceWith: 'resume_review' },
+  shortlist: { label: 'Shortlist', tone: 'slate', practiceWith: 'resume_review' },
   aptitude: { label: 'Aptitude test', tone: 'blue', practiceWith: null },
+  written_exam: { label: 'Written exam', tone: 'blue', practiceWith: 'exam_guidance' },
+  coding_test: { label: 'Coding test', tone: 'blue', practiceWith: 'technical_interview' },
+  drafting_test: { label: 'Drafting or research test', tone: 'violet', practiceWith: 'resume_review' },
+  viva: { label: 'Viva', tone: 'teal', practiceWith: 'viva' },
+  practical: { label: 'Practical', tone: 'teal', practiceWith: 'viva' },
+  counselling: { label: 'Counselling', tone: 'slate', practiceWith: 'exam_guidance' },
   group_discussion: { label: 'Group discussion', tone: 'amber', practiceWith: 'mock_gd' },
   case: { label: 'Case interview', tone: 'violet', practiceWith: 'mock_interview' },
   technical: { label: 'Technical round', tone: 'teal', practiceWith: 'mock_interview' },
@@ -639,14 +751,14 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 // ───────────────────────── Placement season ─────────────────────────
 
-/** Who a season or a company visit is for. */
+/** Who a season or a visit is for. The ids date from when every course took two years. */
 export const SEASON_AUDIENCES = ['all', 'first_years', 'second_years'] as const;
 export type SeasonAudience = (typeof SEASON_AUDIENCES)[number];
 
 export const SEASON_AUDIENCE_LABEL: Record<SeasonAudience, string> = {
   all: 'Everyone',
-  first_years: 'First-years',
-  second_years: 'Second-years',
+  first_years: 'Juniors',
+  second_years: 'Seniors',
 };
 
 export const VISIT_KINDS = ['talk', 'test', 'interviews', 'other'] as const;
@@ -694,5 +806,3 @@ export function getBatchOptions(now: Date = new Date()): string[] {
   const shortYear = (y: number) => String(y).slice(-2);
   return [year - 1, year, year + 1].map((start) => `${start}-${shortYear(start + 2)}`);
 }
-
-export const TERMS = ['Term I', 'Term II', 'Term III', 'Term IV', 'Term V', 'Term VI'] as const;

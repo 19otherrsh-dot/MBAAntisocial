@@ -9,26 +9,18 @@ import { Banner, Chip } from '@campus/ui/Display';
 import { useAction } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
-import { PUBLISHED_SESSION_TYPES, SESSION_TYPE_META, getBatchOptions, type SessionType } from '@campus/core/constants';
+import { ROLE_TRACK_META, SESSION_TYPE_META, type SessionType } from '@campus/core/constants';
 import { cn } from '@campus/core/utils';
 import styles from '../app.module.css';
-
-const INTEREST_TAGS = [
-  'Consulting',
-  'Product',
-  'Marketing',
-  'Finance',
-  'Operations',
-  'Analytics',
-  'Sustainability',
-  'General Management',
-];
+import { portalOf } from '@campus/core/portals';
+import { isSenior, type Studies } from '@campus/core/portals/studies';
+import StudiesFields, { beginIn } from '@campus/ui/portals/StudiesFields';
 
 /**
  * A single short step after sign-up.
  *
  * Deliberately skippable and deliberately short. The only thing genuinely worth
- * asking a second-year up front is whether they want to host, because that is
+ * asking a senior up front is whether they want to host, because that is
  * the side of the marketplace that has to exist first.
  */
 export default function OnboardingPage() {
@@ -38,13 +30,14 @@ export default function OnboardingPage() {
   const [bio, setBio] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [wantsToHost, setWantsToHost] = useState(false);
-  const [offers, setOffers] = useState<SessionType[]>([...PUBLISHED_SESSION_TYPES]);
+  const [pickedOffers, setOffers] = useState<SessionType[] | null>(null);
   const [optIn, setOptIn] = useState(false);
-  // Pre-filled from the account; confirmed here because single sign-on cannot
-  // know them, and they decide whether someone can host mocks.
-  const [year, setYear] = useState<string>(me ? String(me.year) : '1');
-  const [batch, setBatch] = useState<string>(me?.batch ?? '');
-  const batches = getBatchOptions();
+  // Pre-filled from the account; confirmed here because single sign-on cannot know it.
+  const [chosen, setStudies] = useState<Studies | null>(null);
+  const studies = chosen ?? (me?.course ? { portal: me.portal, course: me.course, department: me.department, years: me.years, year: me.year } : beginIn(me?.portal ?? 'engineering'));
+  const portal = portalOf(studies.portal);
+  const offers = pickedOffers ?? [...portal.sessions];
+  const mayHost = Boolean(me?.canMentor) || isSenior(studies);
 
   /*
    * The app shell sends an account here until `onboardedAt` is set. Patching it
@@ -57,13 +50,12 @@ export default function OnboardingPage() {
 
   const finish = useAction(async () => {
     await api.patch('/api/me', {
-      year: Number(year),
-      batch: batch || me?.batch,
+      studies,
       bio: bio.trim(),
       specializations: interests,
       leaderboardOptIn: optIn,
-      // Hosting is offered to second-years, including those who just said so.
-      ...(me?.canMentor || year === '2'
+      // Hosting is offered to seniors, including those who just said so.
+      ...(mayHost
         ? { mentorProfile: { acceptingBookings: wantsToHost, offers } }
         : {}),
     });
@@ -93,28 +85,12 @@ export default function OnboardingPage() {
 
       <section className={styles.settingsGroup}>
         <div>
-          <h3 className={styles.settingsTitle}>Your year</h3>
+          <h3 className={styles.settingsTitle}>What you study</h3>
           <p className={styles.settingsHint}>
-            Second-years can host mock interviews for juniors. This is fixed once you finish setup.
+            This decides which tools and words you get, and whether you can host sessions for juniors. It is fixed once you finish setup.
           </p>
         </div>
-        <div className={styles.checkGrid}>
-          <Select
-            label="Year"
-            value={year}
-            onChange={(event) => setYear(event.target.value)}
-            options={[
-              { value: '1', label: 'First year' },
-              { value: '2', label: 'Second year' },
-            ]}
-          />
-          <Select
-            label="Batch"
-            value={batch || me?.batch || batches[1]}
-            onChange={(event) => setBatch(event.target.value)}
-            options={[...new Set([...(me?.batch ? [me.batch] : []), ...batches])].map((value) => ({ value, label: value }))}
-          />
-        </div>
+        <StudiesFields value={studies} onChange={setStudies} errors={finish.fieldErrors} finished={me.role === 'alumni'} />
       </section>
 
       <section className={styles.settingsGroup}>
@@ -126,7 +102,7 @@ export default function OnboardingPage() {
         </div>
 
         <div className={styles.checkGrid}>
-          {INTEREST_TAGS.map((tag) => {
+          {portal.tracks.map((track) => ROLE_TRACK_META[track].label).map((tag) => {
             const selected = interests.includes(tag);
             return (
               <button
@@ -149,9 +125,7 @@ export default function OnboardingPage() {
         <Textarea
           label="A line about you"
           placeholder={
-            me.year === 2
-              ? 'Second year, finance major. Summers at a bank. Will be honest about your resume.'
-              : 'First year, engineering background, trying to work out whether consulting is for me.'
+            mayHost ? portal.examples.seniorBio : portal.examples.bio
           }
           value={bio}
           onChange={(event) => setBio(event.target.value)}
@@ -162,7 +136,7 @@ export default function OnboardingPage() {
         />
       </section>
 
-      {(me.canMentor || year === '2') && (
+      {mayHost && (
         <section className={styles.settingsGroup}>
           <div>
             <h3 className={styles.settingsTitle}>
@@ -188,7 +162,7 @@ export default function OnboardingPage() {
                 What you are up for
               </span>
               <div className={styles.checkGrid} style={{ marginTop: 'var(--s-2)' }}>
-                {PUBLISHED_SESSION_TYPES.map((type) => {
+                {portal.sessions.map((type) => {
                   const selected = offers.includes(type);
                   return (
                     <button
@@ -197,9 +171,7 @@ export default function OnboardingPage() {
                       aria-pressed={selected}
                       className={cn(styles.checkTile, selected && styles.checkTileActive)}
                       onClick={() =>
-                        setOffers((current) =>
-                          selected ? current.filter((value) => value !== type) : [...current, type]
-                        )
+                        setOffers(selected ? offers.filter((value) => value !== type) : [...offers, type])
                       }
                     >
                       {SESSION_TYPE_META[type].label}

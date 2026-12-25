@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { signIn, signOut } from 'next-auth/react';
 import { KeyRound, UserRound } from 'lucide-react';
-import { getBatchOptions, ROLE_META, type UserRole } from '@campus/core/constants';
+import { ROLE_META, type UserRole } from '@campus/core/constants';
 import Button from '../Button';
 import { Banner } from '../Display';
 import { Input, Select } from '../Field';
@@ -12,6 +12,7 @@ import { api, ApiClientError, errorMessage } from '../client/api';
 import { useAction } from '../client/hooks';
 import styles from './auth.module.css';
 import { rich, useSay } from '../Words';
+import StudiesFields, { beginIn } from '../portals/StudiesFields';
 
 interface Preview {
   college: string;
@@ -75,31 +76,21 @@ const goTo = (path: string) => window.location.assign(path);
 
 const STUDYING: readonly UserRole[] = ['student', 'mentor'];
 
-/** Staff have no batch, so they are not asked for one. */
+/** Students say what they study, alumni when they were here, and staff neither. */
 function useStanding(role: UserRole) {
   const say = useSay();
-  const [batch, setBatch] = useState(() => (STUDYING.includes(role) ? getBatchOptions()[1] : ''));
-  const [year, setYear] = useState(role === 'mentor' ? '2' : '1');
+  const studying = STUDYING.includes(role);
+  const [studies, setStudies] = useState(() => beginIn('engineering'));
+  const [batch, setBatch] = useState('');
 
-  const fields = STUDYING.includes(role) ? (
-    <div className={styles.row}>
-      <Select label={say('Batch')} value={batch} onChange={(event) => setBatch(event.target.value)} options={getBatchOptions().map((value) => ({ value, label: value }))} />
-      <Select
-        label={say('Year')}
-        value={year}
-        onChange={(event) => setYear(event.target.value)}
-        options={[{ value: '1', label: say('First year') }, { value: '2', label: say('Second year') }]}
-      />
-    </div>
+  const fields = studying ? (
+    <StudiesFields value={studies} onChange={setStudies} />
   ) : role === 'alumni' ? (
     <Input label={say('Batch')} placeholder="2019-21" value={batch} onChange={(event) => setBatch(event.target.value)} maxLength={20} required />
   ) : null;
 
-  const value = {
-    ...(batch.trim() ? { batch: batch.trim() } : {}),
-    ...(STUDYING.includes(role) ? { year: Number(year) } : {}),
-  };
-  return { fields, value, complete: role !== 'alumni' || batch.trim().length >= 4 };
+  const value = studying ? { studies } : batch.trim() ? { batch: batch.trim() } : {};
+  return { fields, value, complete: studying ? studies.course.trim().length > 0 : role !== 'alumni' || batch.trim().length >= 4 };
 }
 
 function JoinWithAccount({ token, invitation }: { token: string; invitation: Preview }) {

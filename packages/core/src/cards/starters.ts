@@ -1,4 +1,5 @@
 import type { RoleTrack } from '../constants';
+import { FIELD_DECKS } from './starters-fields';
 
 /** Decks to begin with, written for this app. Adding one makes a copy, which is then the student's to change. */
 export interface StarterDeck {
@@ -9,7 +10,7 @@ export interface StarterDeck {
   cards: ReadonlyArray<readonly [front: string, back: string]>;
 }
 
-export const STARTER_DECKS: readonly StarterDeck[] = [
+const MANAGEMENT_DECKS: readonly StarterDeck[] = [
   {
     id: 'finance-basics', title: 'Finance: what every panel asks', about: 'Statements, ratios and valuation', track: 'finance',
     cards: [
@@ -79,4 +80,5 @@ export const STARTER_DECKS: readonly StarterDeck[] = [
     ],
   },
 ];
+export const STARTER_DECKS: readonly StarterDeck[] = [...MANAGEMENT_DECKS, ...FIELD_DECKS];
 export const STARTER_BY_ID = new Map(STARTER_DECKS.map((deck) => [deck.id, deck]));

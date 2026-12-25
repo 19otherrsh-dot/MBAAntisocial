@@ -1,7 +1,7 @@
 import type { RubricCriterion } from '../constants';
 
 /** What can be practised with classmates. Pure. A new kind is a new entry here, with its topics in `topics`. */
-export const PRACTICE_KINDS = ['gd', 'case'] as const;
+export const PRACTICE_KINDS = ['gd', 'case', 'whiteboard', 'case_presentation', 'moot', 'debate'] as const;
 export type PracticeKind = (typeof PRACTICE_KINDS)[number];
 
 export interface Phase {
@@ -51,6 +51,62 @@ export const KIND_META: Record<PracticeKind, KindMeta> = {
       { key: 'numbers', label: 'Numbers', help: 'Set them up right, worked aloud, and checked them.' },
       { key: 'insight', label: 'So what', help: 'Said what each finding meant for the client.' },
       { key: 'clarity', label: 'Clear answer', help: 'Ended with a recommendation someone could act on.' },
+    ],
+  },
+  whiteboard: {
+    label: 'Whiteboard problem', blurb: 'One of you has the solution. The rest think aloud until they get there.', seats: { min: 2, max: 5, usual: 3 }, quorum: 2, lengths: [20, 30], led: true,
+    phases: (minutes) => [
+      { id: 'prepare', label: 'Ask', hint: 'What goes in, what comes out, how big, and what may go wrong. No code yet.', minutes: 3 },
+      { id: 'work', label: 'Solve', hint: 'Say the simplest thing that works first. Then make it better, out loud.', minutes },
+      { id: 'close', label: 'Test it', hint: 'Walk one example through it, then the awkward ones. Say what it costs.', minutes: 3 },
+    ],
+    rubric: [
+      { key: 'questions', label: 'Asked first', help: 'Found out what the problem really was before solving it.' },
+      { key: 'approach', label: 'Approach', help: 'Started simple, then improved it for a reason.' },
+      { key: 'aloud', label: 'Thought aloud', help: 'You could follow every step, including the wrong turns.' },
+      { key: 'checking', label: 'Checked it', help: 'Tried edge cases and knew what it costs in time and space.' },
+    ],
+  },
+  case_presentation: {
+    label: 'Case presentation', blurb: 'One of you has an invented case and plays the patient, then the examiner.', seats: { min: 2, max: 6, usual: 3 }, quorum: 2, lengths: [15, 20, 30], led: true,
+    phases: (minutes) => [
+      { id: 'prepare', label: 'Take the history', hint: 'Ask the one with the case. They answer only what you ask.', minutes: 5 },
+      { id: 'work', label: 'Present', hint: 'Summary, findings, what it could be and why, and how you would tell them apart.', minutes },
+      { id: 'close', label: 'Be asked', hint: 'The examiner asks. "I do not know, I would look it up" is an answer.', minutes: 5 },
+    ],
+    rubric: [
+      { key: 'history', label: 'History', help: 'Asked in order, missed nothing that mattered, and listened.' },
+      { key: 'summary', label: 'Summary', help: 'Two sentences an examiner could repeat.' },
+      { key: 'reasoning', label: 'Reasoning', help: 'Gave more than one possibility, and said what is for and against each.' },
+      { key: 'manner', label: 'Manner', help: 'Calm, kind to the patient, and honest about what they did not know.' },
+    ],
+  },
+  moot: {
+    label: 'Moot', blurb: 'An invented dispute, two sides, and a bench that interrupts.', seats: { min: 3, max: 6, usual: 4 }, quorum: 3, lengths: [20, 30, 40], led: true,
+    phases: (minutes) => [
+      { id: 'prepare', label: 'Prepare', hint: 'Two issues at most. Your strongest one first.', minutes: 10 },
+      { id: 'work', label: 'Argue', hint: 'Half the time each side. Answer the bench at once, then go back to your point.', minutes },
+      { id: 'close', label: 'Rebut and close', hint: 'One minute each. What must the court accept for you to win?', minutes: 4 },
+    ],
+    rubric: [
+      { key: 'structure', label: 'Structure', help: 'Said where they were going, and went there.' },
+      { key: 'law', label: 'Law', help: 'Used principle and precedent, and was honest about what is against them.' },
+      { key: 'bench', label: 'Answering the bench', help: 'Took the question head on, and found the way back.' },
+      { key: 'manner', label: 'Court manner', help: 'Courteous, clear, and on time.' },
+    ],
+  },
+  debate: {
+    label: 'Debate', blurb: 'Two sides, a clock, and no choosing which side you are on.', seats: { min: 4, max: 8, usual: 6 }, quorum: 4, lengths: [15, 20, 30], led: false,
+    phases: (minutes) => [
+      { id: 'prepare', label: 'Take sides', hint: 'Odd and even birthdays make the sides. Agree who says what.', minutes: 5 },
+      { id: 'work', label: 'Debate', hint: 'Sides take turns. Answer the last speaker before you make your own point.', minutes },
+      { id: 'close', label: 'Reply', hint: 'One speaker from each side: why we won, on the points that were really argued.', minutes: 3 },
+    ],
+    rubric: [
+      { key: 'argument', label: 'Argument', help: 'A reason and an example, not a slogan.' },
+      { key: 'reply', label: 'Replied', help: 'Answered what was said, at its strongest.' },
+      { key: 'delivery', label: 'Delivery', help: 'Clear, paced, and looked up from their notes.' },
+      { key: 'team', label: 'Teamwork', help: 'Built on their side instead of repeating it.' },
     ],
   },
 };

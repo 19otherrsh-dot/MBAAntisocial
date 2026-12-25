@@ -39,7 +39,7 @@ interface Resource {
   hasUpvoted: boolean;
   isOwn: boolean;
   createdAt: string;
-  author: { _id: string; name: string; image?: string; year?: 1 | 2 };
+  author: { _id: string; name: string; image?: string; year?: number };
 }
 
 interface ResourceResponse {

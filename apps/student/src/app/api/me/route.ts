@@ -13,6 +13,7 @@ import Message from '@campus/core/models/Message';
 import { analyticsEnabled, track } from '@campus/core/analytics/track';
 import { collegesOf } from '@campus/core/membership/colleges';
 import { changeMembership, type MembershipChange } from '@campus/core/membership/service';
+import { place } from '@campus/core/portals/studies';
 
 /**
  * The live view of the signed-in user.
@@ -30,7 +31,7 @@ export const GET = route({}, async ({ actor }) => {
   const [user, unread, unreadMessages, institute, help] = await Promise.all([
     User.findById(actor.id)
       .select(
-        'name email image campus batch year role memberships bio specializations mentorProfile ' +
+        'name email image campus batch portal course department years year senior role memberships bio specializations mentorProfile ' +
           'points karma streak longestStreak badges mentorRating menteeRating ' +
           'sessionsHosted sessionsAttended leaderboardOptIn notificationPrefs ' +
           'honorCodeAcceptedAt aiAllowedAt onboardedAt createdAt analyticsOptOut'
@@ -52,7 +53,12 @@ export const GET = route({}, async ({ actor }) => {
       image: user.image ?? '',
       campus: actor.campusName ?? actor.campus,
       batch: actor.batch,
+      portal: actor.portal,
+      course: actor.course,
+      department: actor.department,
+      years: actor.years,
       year: actor.year,
+      senior: actor.senior,
       role: actor.role,
       colleges: await collegesOf(user, actor),
       isOperator: Boolean(actor.isOperator),
@@ -118,27 +124,26 @@ export const PATCH = route(
     }
 
     /*
-     * Year and batch come from the registration form, or — for single sign-on,
+     * What someone studies comes from the registration form, or — for single sign-on,
      * where the provider cannot know them — from onboarding. They are fixed
      * once onboarding is done: year decides whether someone can host mocks, so
      * it must not be a setting anyone can flip later. The only role change
      * allowed here is between student and the basic mentor role.
      */
-    if (body.year !== undefined || body.batch !== undefined) {
+    if (body.studies) {
       const current = await User.findById(actor.id).select('onboardedAt').lean();
       if (current?.onboardedAt) {
-        throw ApiError.forbidden('Year and batch are set at sign-up. Ask a campus admin to correct them.');
+        throw ApiError.forbidden('Your course and year are set at sign-up. Ask a campus admin to correct them.');
       }
-      if (body.batch !== undefined) standing.batch = body.batch;
-      if (body.year !== undefined) {
-        standing.year = body.year;
-        if (actor.role === 'student' && body.year === 2) standing.role = 'mentor';
-        if (actor.role === 'mentor' && body.year === 1) standing.role = 'student';
-      }
+      const placed = place(body.studies);
+      // Alumni finished when they finished, whatever year their course has got to now.
+      Object.assign(standing, actor.role === 'alumni' ? { ...placed, year: placed.years, senior: true, batch: actor.batch } : placed);
+      if (actor.role === 'student' && placed.senior) standing.role = 'mentor';
+      if (actor.role === 'mentor' && !placed.senior) standing.role = 'student';
     }
 
     if (body.mentorProfile) {
-      // Includes a second-year confirming their year in this same request.
+      // Includes a senior confirming their year in this same request.
       if (!actor.canMentor && standing.role !== 'mentor') {
         throw ApiError.forbidden('Only seniors and alumni can offer sessions.');
       }

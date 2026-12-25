@@ -97,7 +97,7 @@ export default function Editor({ data, onSaved, onVersions }: Props) {
 }
 
 const CONTACT: ReadonlyArray<{ id: keyof CvContact; label: string; type?: string; autoComplete?: string; placeholder?: string }> = [
-  { id: 'name', label: 'Name', autoComplete: 'name' }, { id: 'programme', label: 'Programme and batch', placeholder: 'MBA, 2025-27' },
+  { id: 'name', label: 'Name', autoComplete: 'name' }, { id: 'programme', label: 'Programme and batch', placeholder: 'B.Tech, 2025-29' },
   { id: 'phone', label: 'Phone', type: 'tel', autoComplete: 'tel' }, { id: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
   { id: 'place', label: 'City', autoComplete: 'address-level2' }, { id: 'link', label: 'Link', type: 'url', placeholder: 'https://' },
 ];
