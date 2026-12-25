@@ -176,6 +176,8 @@ for `admin@iima.ac.in` and `alumni@iimb.ac.in` as well.
 - Every change that reaches `main` on GitHub updates both websites by itself.
 - When a release adds database changes, repeat `db:migrate` and `db:indexes` from step 2, before it goes live.
 - `npm run seed` with the settings from step 2 puts the invented people back as they were.
+  Run `npm run platform:grant -- devansh@iima.ac.in` after it, and set up two-step verification again for the staff
+  accounts, because it makes everyone afresh.
 - **Never put real people's details here** except for a planned rehearsal with a restored backup, and
   delete them afterwards.
 
