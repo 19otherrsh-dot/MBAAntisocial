@@ -12,5 +12,5 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   await connectDB();
   const colleges = joinable(await institutes.list(), 'student').map(({ key, name }) => ({ key, name }));
   const own = await institutes.byHost(host);
-  return <RegisterForm colleges={colleges} preset={colleges.some(({ key }) => key === own?.key) ? own!.key : ''} portal={isPortal(field) ? field : 'engineering'} />;
+  return <RegisterForm colleges={colleges} preset={colleges.some(({ key }) => key === own?.key) ? own!.key : ''} portal={isPortal(field) ? field : null} />;
 }

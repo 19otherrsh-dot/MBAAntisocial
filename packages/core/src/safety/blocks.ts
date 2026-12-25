@@ -3,6 +3,7 @@ import { ApiError } from '../api/errors';
 import { sharedCampuses } from '../membership/access';
 import Block from '../models/Block';
 import User from '../models/User';
+import Post from '../models/Post';
 
 /**
  * Blocking. Only the person who did it is told about it, and it works both
@@ -28,11 +29,15 @@ export const areApart = async (one: string, other: string): Promise<boolean> =>
 export async function blockPerson(by: string, who: string): Promise<void> {
   if (by === who) throw ApiError.badRequest('That is you.');
   const [me, them] = await Promise.all([by, who].map((id) => User.findById(id).select('campus batch portal course department years year senior role memberships').lean()));
-  // The same answer for someone at another college as for nobody at all.
-  if (!me || !them || sharedCampuses(me, them).length === 0) throw ApiError.notFound('That person could not be found.');
+  // The same answer for someone out of sight at another college as for nobody at all.
+  if (!me || !them || (sharedCampuses(me, them).length === 0 && !(await wroteForEveryone(who)))) throw ApiError.notFound('That person could not be found.');
   if ((await Block.countDocuments({ by })) >= MOST) throw ApiError.conflict(`You can block ${MOST} people at most.`);
   await Block.updateOne({ by, who }, { $setOnInsert: { by, who } }, { upsert: true });
 }
+
+/** Someone at another college whose words people here may have read. */
+const wroteForEveryone = async (who: string): Promise<boolean> =>
+  Boolean(await Post.exists({ audience: 'everyone', $or: [{ author: who }, { 'comments.author': who }] }));
 
 export async function unblockPerson(by: string, who: string): Promise<void> {
   await Block.deleteOne({ by, who });

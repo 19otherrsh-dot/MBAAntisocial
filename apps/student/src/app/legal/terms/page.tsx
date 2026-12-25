@@ -25,7 +25,8 @@ export default function TermsPage() {
       <ul>
         <li>
           You own what you write and upload. You give us permission to store it and show it to the
-          people it is meant for — your campus, or the people in a session — so the product works.
+          people it is meant for — whoever you chose for a post, your campus, or the people in a session
+          — so the product works.
         </li>
         <li>
           Interview questions you contribute are given to your campus: they stay in the shared bank
@@ -33,7 +34,7 @@ export default function TermsPage() {
         </li>
         <li>
           Do not post other people&apos;s gradable work, private information about someone, harassment,
-          or anything unlawful. The <Link href="/legal/honor-code">sharing policy</Link> has the
+          or anything unlawful. Never write about a patient, a client, or a case that is not public. The <Link href="/legal/honor-code">sharing policy</Link> has the
           details.
         </li>
       </ul>
@@ -48,7 +49,8 @@ export default function TermsPage() {
       <h2>AI features</h2>
       <p>
         The AI interviewer and resume roast send what you type or upload to an AI provider to
-        generate a reply. Replies can be wrong; treat them as practice, not advice. Resumes are read
+        generate a reply. Replies can be wrong; treat them as practice, not advice. They are never medical or legal
+        advice, whatever you study. Resumes are read
         once and not stored by us.
       </p>
 

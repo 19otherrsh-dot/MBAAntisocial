@@ -27,6 +27,7 @@ import {
   MAX_SLOT_LEAD_DAYS,
 } from '@campus/core/constants';
 import { studiesSchema } from '@campus/core/portals/schema';
+import { POST_AUDIENCES } from '@campus/core/models/Post';
 
 /** Request-body schemas. Every mutating route parses through one of these. */
 
@@ -231,6 +232,8 @@ export const resourceQuerySchema = z.object({
   search: trimmed(120).optional(),
   course: trimmed(100).optional(),
   kind: z.enum(RESOURCE_KINDS).optional(),
+  /** Only what people in the reader's own field shared. */
+  mine: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
   sort: z.enum(['newest', 'upvotes', 'downloads']).default('newest'),
   page: z.coerce.number().int().min(1).max(200).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(18),
@@ -242,7 +245,7 @@ export const createPostSchema = z.object({
   content: requiredText(1, MAX_POST_LENGTH, 'Post'),
   category: z.enum(POST_CATEGORIES).default('general'),
   links: z.array(httpsUrl).max(3, 'Three links maximum.').default([]),
-  audience: z.enum(['campus', 'everyone']).default('campus'),
+  audience: z.enum(POST_AUDIENCES).default('campus'),
 });
 
 export const postActionSchema = z.discriminatedUnion('action', [
@@ -259,7 +262,7 @@ export const postActionSchema = z.discriminatedUnion('action', [
 
 export const feedQuerySchema = z.object({
   category: z.union([z.enum(POST_CATEGORIES), z.literal('all')]).default('all'),
-  scope: z.enum(['campus', 'global']).default('campus'),
+  scope: z.enum(['all', 'college', 'portal']).default('all'),
   page: z.coerce.number().int().min(1).max(200).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });

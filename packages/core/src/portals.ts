@@ -12,6 +12,6 @@ export const PORTALS: Record<PortalId, Portal> = { engineering: ENGINEERING, med
 /** In the order they are offered. */
 export const EVERY_PORTAL: readonly Portal[] = PORTAL_IDS.map((id) => PORTALS[id]);
 
-export const isPortal = (id: unknown): id is PortalId => typeof id === 'string' && id in PORTALS;
+export const isPortal = (id: unknown): id is PortalId => typeof id === 'string' && Object.hasOwn(PORTALS, id);
 /** The portal for an id that may be missing or from a newer version. */
 export const portalOf = (id: string | null | undefined): Portal => (isPortal(id) ? PORTALS[id] : GENERAL);

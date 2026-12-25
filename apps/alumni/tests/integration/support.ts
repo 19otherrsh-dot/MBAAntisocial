@@ -80,7 +80,7 @@ export function helpers(lib: () => Lib) {
     return name;
   };
   const actor = (user: { _id: Types.ObjectId; name: string; email: string }, campus: string, role: Actor['role'] = 'alumni'): Actor => ({
-    id: String(user._id), name: user.name, email: user.email, campus, campusName: campus, batch: '', year: 2, role, canMentor: false, canModerate: false, canReadReport: false,
+    id: String(user._id), name: user.name, email: user.email, campus, campusName: campus, batch: '', portal: 'management', course: '', department: '', years: 2, year: 2, senior: true, role, canMentor: false, canModerate: false, canReadReport: false,
     isAdmin: false, isAlumniOffice: role === 'alumni_office', isVerified: true, canPostReferrals: false, twoFactorEnabled: true, sid: 's',
   });
   const office = async (campus: string) => {

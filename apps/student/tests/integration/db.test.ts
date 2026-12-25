@@ -95,7 +95,7 @@ it('a streak milestone pays once, even when the streak passes it again', async (
 });
 
 it('a mentor’s weekly capacity is enforced', async () => {
-  const mentor = await makeUser({ role: 'mentor', year: 2, mentorProfile: { weeklyCapacity: 1 } });
+  const mentor = await makeUser({ role: 'mentor', year: 2, senior: true, mentorProfile: { weeklyCapacity: 1 } });
   const mentee = await makeUser();
   const start = new Date(Date.now() + 3 * 86_400_000);
   await lib.InterviewSlot.create({
@@ -167,7 +167,7 @@ it('messaging never crosses campuses, even after a completed session', async () 
 });
 
 it('messaging opens after a completed session on the same campus', async () => {
-  const mentor = await makeUser({ role: 'mentor', year: 2 });
+  const mentor = await makeUser({ role: 'mentor', year: 2, senior: true });
   const mentee = await makeUser();
   await lib.InterviewSlot.create({
     mentor: mentor._id,
@@ -221,7 +221,7 @@ it('reminders go out once per key, however often the job runs, and skip daily ha
   const Task = (await import('@campus/core/models/Task')).default;
   const Notification = (await import('@campus/core/models/Notification')).default;
 
-  const mentor = await makeUser({ role: 'mentor', year: 2 });
+  const mentor = await makeUser({ role: 'mentor', year: 2, senior: true });
   const mentee = await makeUser();
   const now = new Date();
   await lib.InterviewSlot.create({
@@ -256,7 +256,7 @@ it('admin rules: no self-changes, the last admin stays, campus-scoped, and every
   const student = await makeUser({ campus: 'IIM Lucknow', email: `stu${seq}@iiml.ac.in` });
   const elsewhere = await makeUser({ campus: 'IIM Kozhikode', email: `k${seq}@iimk.ac.in` });
   const actor = {
-    id: String(admin._id), name: 'Admin', email: '', campus: 'IIM Lucknow', batch: '', year: 2 as const,
+    id: String(admin._id), name: 'Admin', email: '', campus: 'IIM Lucknow', batch: '', portal: 'management' as const, course: '', department: '', years: 2, year: 2, senior: true,
     role: 'admin' as const, canMentor: true, canModerate: true, canReadReport: true, isAdmin: true, canPostReferrals: true, twoFactorEnabled: true, sid: 'test',
   };
 

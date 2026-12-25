@@ -171,6 +171,31 @@ const INVITED: Phrases = {
   'Create account and join': 'अकाउंट बनाएँ और जुड़ें',
 };
 
+const STUDYING: Phrases = {
+  'What do you study?': 'आप क्या पढ़ते हैं?',
+  'Choose your field': 'अपना विषय-क्षेत्र चुनें',
+  'Engineering and computing': 'इंजीनियरिंग और कंप्यूटर',
+  'Medicine and health': 'मेडिकल और स्वास्थ्य',
+  Law: 'कानून',
+  Management: 'मैनेजमेंट',
+  'Commerce, arts and science': 'कॉमर्स, आर्ट्स और साइंस',
+  'Another field': 'कोई और क्षेत्र',
+  Course: 'कोर्स',
+  'Another course': 'कोई और कोर्स',
+  'Its name': 'उसका नाम',
+  'How long it takes': 'कितने साल का है',
+  'One year': 'एक साल',
+  '{count} years': '{count} साल',
+  Department: 'विभाग',
+  'Not listed, or not yet': 'सूची में नहीं, या अभी तय नहीं',
+  'You can host sessions for juniors.': 'आप जूनियर छात्रों के लिए सेशन रख सकते हैं।',
+  'Third year': 'तीसरा साल',
+  'Fourth year': 'चौथा साल',
+  'Fifth year': 'पाँचवाँ साल',
+  'Sixth year': 'छठा साल',
+  'Seventh year': 'सातवाँ साल',
+};
+
 const STOPPING_EMAILS: Phrases = {
   'Stop emails': 'ईमेल बंद करें',
   'Stop these emails?': 'ये ईमेल बंद करें?',
@@ -197,4 +222,4 @@ const ANSWERS: Phrases = {
   'Something went wrong.': 'कुछ गड़बड़ हो गई।',
 };
 
-export const HINDI: Phrases = { ...FRAME, ...SIGNING_IN, ...PASSWORDS, ...JOINING, ...AGREEING, ...ASKING_TO_JOIN, ...INVITED, ...STOPPING_EMAILS, ...ANSWERS };
+export const HINDI: Phrases = { ...FRAME, ...SIGNING_IN, ...PASSWORDS, ...JOINING, ...AGREEING, ...ASKING_TO_JOIN, ...INVITED, ...STUDYING, ...STOPPING_EMAILS, ...ANSWERS };

@@ -14,6 +14,7 @@ import type { PortalId } from '@campus/core/portals';
 import StudiesFields, { beginIn } from '@campus/ui/portals/StudiesFields';
 import { cn } from '@campus/core/utils';
 import styles from '@campus/ui/auth/auth.module.css';
+import type { Studies } from '@campus/core/portals/studies';
 
 const MIN_PASSWORD = 10;
 
@@ -31,7 +32,7 @@ interface CollegeOption {
   name: string;
 }
 
-export default function RegisterForm({ colleges, preset, portal }: { colleges: CollegeOption[]; preset: string; /** The portal whose page they came from. */ portal: PortalId }) {
+export default function RegisterForm({ colleges, preset, portal }: { colleges: CollegeOption[]; preset: string; /** The portal whose page they came from. */ portal: PortalId | null }) {
   const router = useRouter();
   const [form, setForm] = useState({
     name: '',
@@ -41,7 +42,7 @@ export default function RegisterForm({ colleges, preset, portal }: { colleges: C
     isAlumni: false,
     gradYear: '',
   });
-  const [studies, setStudies] = useState(() => beginIn(portal));
+  const [studies, setStudies] = useState<Studies | null>(() => portal && beginIn(portal));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

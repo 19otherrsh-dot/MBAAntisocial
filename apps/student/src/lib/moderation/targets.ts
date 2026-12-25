@@ -8,6 +8,8 @@ import Resource from '@campus/core/models/Resource';
 import User from '@campus/core/models/User';
 import Whisper from '@campus/core/models/Whisper';
 import { studiesLine } from '@campus/core/portals/studies';
+import type { Actor } from '@campus/core/api/handler';
+import { readablePost } from '@/lib/feed/access';
 
 /**
  * What can be reported: how a moderator sees it, and how it is taken down.
@@ -22,6 +24,8 @@ export interface Preview {
   text: string;
   /** False when the target has since been deleted or already hidden. */
   available: boolean;
+  /** Put aside already, because several people reported it. */
+  held?: boolean;
 }
 interface Reported {
   target: Types.ObjectId;
@@ -39,6 +43,10 @@ interface Target {
   preview(report: Reported): Promise<Preview | null>;
   /** Left out for people, who are suspended instead, and for what only one student ever saw. */
   hide?(report: Reported, by: Hidden): Promise<unknown>;
+  /** The college whose moderators deal with it, when that need not be the reporter's own. Null when the reporter cannot see it. */
+  homeOf?(reporter: Actor, target: string, parent?: string): Promise<string | null>;
+  /** Puts it out of sight until a moderator has looked, and back again. */
+  hold?(report: Reported, held: boolean): Promise<unknown>;
 }
 
 const nameOf = (value: unknown): string => (value as { name?: string } | null)?.name ?? 'Unknown';
@@ -47,18 +55,23 @@ const at = ({ target, campus }: Reported) => ({ _id: target, campus });
 export const REPORT_TARGETS: Record<ReportTarget, Target> = {
   post: {
     async preview(report) {
-      const post = await Post.findOne(at(report)).select('content author hiddenAt').populate('author', 'name').lean();
-      return post && { subject: nameOf(post.author), text: post.content, available: !post.hiddenAt };
+      const post = await Post.findOne(at(report)).select('content author heldAt hiddenAt').populate('author', 'name').lean();
+      return post && { subject: nameOf(post.author), text: post.content, available: !post.hiddenAt, held: Boolean(post.heldAt) };
     },
     hide: (report, by) => Post.updateOne(at(report), { $set: by }),
+    homeOf: async (reporter, target) => (await readablePost(reporter, target))?.campus ?? null,
+    hold: (report, held) => Post.updateOne(at(report), held ? { $set: { heldAt: new Date() } } : { $unset: { heldAt: 1 } }),
   },
   comment: {
     async preview({ parent, target, campus }) {
       const post = parent && (await Post.findOne({ _id: parent, campus }).select('comments').populate('comments.author', 'name').lean());
       const comment = post?.comments.find((entry) => String(entry._id) === String(target));
-      return comment ? { subject: nameOf(comment.author), text: comment.content, available: !comment.hiddenAt } : null;
+      return comment ? { subject: nameOf(comment.author), text: comment.content, available: !comment.hiddenAt, held: Boolean(comment.heldAt) } : null;
     },
     hide: async ({ parent, target, campus }, { hiddenAt }) => parent && Post.updateOne({ _id: parent, campus, 'comments._id': target }, { $set: { 'comments.$.hiddenAt': hiddenAt } }),
+    homeOf: async (reporter, _target, parent) => (parent && (await readablePost(reporter, parent))?.campus) || null,
+    hold: async ({ parent, target, campus }, held) =>
+      parent && Post.updateOne({ _id: parent, campus, 'comments._id': target }, held ? { $set: { 'comments.$.heldAt': new Date() } } : { $unset: { 'comments.$.heldAt': 1 } }),
   },
   resource: {
     async preview(report) {

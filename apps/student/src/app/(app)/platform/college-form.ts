@@ -2,6 +2,9 @@ import { METRICS, type Metric, type PlanId } from '@campus/core/plans/registry';
 import type { Branding } from '@/components/college/BrandingFields';
 import type { UsageLine } from '@/components/college/UsageBars';
 
+/** Kept apart from the model, which the browser must not load. */
+export type FeedReach = 'platform' | 'open' | 'college';
+
 /** A college as the platform page receives it. */
 export interface CollegeRow {
   id: string | null;
@@ -15,6 +18,7 @@ export interface CollegeRow {
   programmes: Array<{ name: string; durationYears: number }>;
   departments: string[];
   apps: { student: boolean; alumni: boolean };
+  feed: FeedReach;
   plan: string;
   limits: Partial<Record<string, number>>;
   status: 'active' | 'paused';
@@ -28,6 +32,7 @@ export interface CollegeForm {
   openSignup: boolean;
   hosts: string;
   apps: { student: boolean; alumni: boolean };
+  feed: FeedReach;
   programmes: string;
   departments: string;
   plan: PlanId;
@@ -45,6 +50,7 @@ export function toForm(college: CollegeRow | null): CollegeForm {
     openSignup: college?.openSignup ?? false,
     hosts: college?.hosts.join('\n') ?? '',
     apps: college?.apps ?? { student: true, alumni: false },
+    feed: college?.feed ?? 'platform',
     programmes: college?.programmes.map((programme) => `${programme.name}, ${programme.durationYears}`).join('\n') ?? '',
     departments: college?.departments.join('\n') ?? '',
     plan: (college?.plan as PlanId) ?? 'pilot',

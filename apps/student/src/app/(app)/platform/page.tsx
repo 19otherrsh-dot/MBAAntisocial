@@ -8,7 +8,7 @@ import { pluralise, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState, Stat } from '@campus/ui/Display';
-import { Input, Textarea } from '@campus/ui/Field';
+import { Input, Switch, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
@@ -23,6 +23,7 @@ import PilotDialog from './PilotDialog';
 import type { CollegeRow } from './college-form';
 
 interface PlatformData {
+  feedOpen: boolean;
   colleges: CollegeRow[];
   jobs: {
     counts: Partial<Record<'queued' | 'running' | 'done' | 'failed', number>>;
@@ -108,6 +109,12 @@ function Colleges({ onBilling }: { onBilling: () => void }) {
       ) : (
         <>
           <BackgroundWork jobs={data.jobs} onRetry={(id) => change({ action: 'retry_job', id }, 'Back in the queue')} />
+          <Switch
+            label="One feed for every college"
+            hint="On, students at every college read each other’s posts to everyone. Off, each college has its own feed. A college can be set differently in its own settings. Nothing already written is ever shown more widely than its author chose."
+            checked={data.feedOpen}
+            onChange={(open) => change({ action: 'feed', open }, open ? 'Every college now shares one feed' : 'Each college now has its own feed')}
+          />
           <Input aria-label="Search colleges" placeholder={`Search ${pluralise(data.colleges.length, 'college')}`} icon={<Search size={15} />} value={search} onChange={(event) => setSearch(event.target.value)} />
           <div className={styles.cardList}>
             {shown.length === 0 && <EmptyState art={<Globe size={40} strokeWidth={1.4} />} title="No college matches" body="Try part of its name or its email domain." />}

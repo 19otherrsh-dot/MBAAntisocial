@@ -5,7 +5,7 @@ import type { Portal } from './types';
 /** For every field without a portal of its own yet. Nobody is turned away for what they study. */
 export const GENERAL: Portal = {
   ...ARTS,
-  id: 'general', name: 'Another field', short: 'All fields', colour: '#475064',
+  id: 'general', name: 'Another field', short: 'Other fields', colour: '#475064',
   promise: 'Whatever you study, your campus is here.',
   forWhom: 'For agriculture, education, design, hotel management, aviation, sport, fine arts and everything else.',
   highlights: [

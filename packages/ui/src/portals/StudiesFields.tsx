@@ -15,7 +15,8 @@ export function beginIn(portal: PortalId): Studies {
 }
 
 interface StudiesFieldsProps {
-  value: Studies;
+  /** Null until a field is picked, since a guess would be left standing. */
+  value: Studies | null;
   onChange: (value: Studies) => void;
   errors?: Record<string, string>;
   /** For someone who has finished, who is in no year. */
@@ -25,6 +26,14 @@ interface StudiesFieldsProps {
 /** What someone studies. The field decides which portal they get, so it is asked first and explained. */
 export default function StudiesFields({ value, onChange, errors = {}, finished }: StudiesFieldsProps) {
   const say = useSay();
+  const pickField = (
+    <Select
+      label={say('What do you study?')} name="portal" required value={value?.portal ?? ''} hint={value ? portalOf(value.portal).forWhom : undefined} error={errors['studies.portal'] ?? errors.studies}
+      placeholder={say('Choose your field')} onChange={(event) => onChange(beginIn(event.target.value as PortalId))}
+      options={EVERY_PORTAL.map(({ id, name }) => ({ value: id, label: say(name) }))}
+    />
+  );
+  if (!value) return pickField;
   const portal = portalOf(value.portal);
   const known = portal.courses.some((course) => course.name === value.course);
   const set = (change: Partial<Studies>) => onChange({ ...value, ...change });
@@ -34,11 +43,7 @@ export default function StudiesFields({ value, onChange, errors = {}, finished }
   };
   return (
     <>
-      <Select
-        label={say('What do you study?')} name="portal" value={value.portal} hint={portal.forWhom} error={errors['studies.portal']}
-        onChange={(event) => onChange({ ...beginIn(event.target.value as PortalId), year: 1 })}
-        options={EVERY_PORTAL.map(({ id, name }) => ({ value: id, label: name }))}
-      />
+      {pickField}
       <div className={styles.pair}>
         <Select
           label={say('Course')} name="course" value={known ? value.course : OTHER} onChange={(event) => pickCourse(event.target.value)}

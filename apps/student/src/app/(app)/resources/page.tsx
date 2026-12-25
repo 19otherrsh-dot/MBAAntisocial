@@ -5,7 +5,7 @@ import { Search, Upload, Library, ArrowBigUp, Download, History, FileText } from
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Input, Select } from '@campus/ui/Field';
-import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
+import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useApiQuery, useDebounced } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
@@ -19,6 +19,7 @@ import {
 } from '@campus/core/constants';
 import { cn, formatFileSize, hostnameOf, timeAgo, pluralise } from '@campus/core/utils';
 import styles from '../app.module.css';
+import { usePortal } from '@/lib/client/portal';
 
 interface Resource {
   _id: string;
@@ -67,13 +68,15 @@ export default function ResourcesPage() {
   const [course, setCourse] = useState('');
   const [kind, setKind] = useState<ResourceKind | ''>('');
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'downloads'>('newest');
+  const [mine, setMine] = useState(true);
+  const portal = usePortal();
   const [uploadOpen, setUploadOpen] = useState(false);
 
   const debouncedSearch = useDebounced(search, 300);
 
   const query = useMemo(
-    () => ({ search: debouncedSearch, course, kind, sort }),
-    [debouncedSearch, course, kind, sort]
+    () => ({ search: debouncedSearch, course, kind, sort, mine: String(mine) }),
+    [debouncedSearch, course, kind, sort, mine]
   );
 
   const { data, loading, error, refetch, mutate } = useApiQuery<ResourceResponse>(
@@ -166,6 +169,11 @@ export default function ResourcesPage() {
           marked. One read, one click, and you are done.
         </Banner>
       )}
+
+      <Segmented
+        ariaLabel="Whose notes" value={mine ? 'mine' : 'all'} onChange={(value) => { setMine(value === 'mine'); setCourse(''); }}
+        options={[{ value: 'mine', label: portal.short }, { value: 'all', label: 'Every field' }]}
+      />
 
       <div className={styles.toolbar}>
         <div className={styles.searchBox}>

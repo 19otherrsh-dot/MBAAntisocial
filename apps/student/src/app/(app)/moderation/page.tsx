@@ -51,7 +51,7 @@ interface Report {
   _id: string;
   targetType: ReportTarget;
   target: string;
-  preview: { subject: string; text: string; available: boolean };
+  preview: { subject: string; text: string; available: boolean; held?: boolean };
   parent?: string;
   reason: ReportReason;
   detail: string;
@@ -154,6 +154,7 @@ function Moderation() {
                   <Chip tone="rose">{REPORT_REASON_META[report.reason].label}</Chip>
                   <Chip outline>{TARGET_LABEL[report.targetType]}</Chip>
                   <Chip outline>{timeAgo(report.createdAt)}</Chip>
+                  {report.preview.held && <Chip tone="amber">Out of sight until you decide</Chip>}
                 </div>
 
                 <div className={styles.slotPerson}>
@@ -244,7 +245,7 @@ function Moderation() {
               <div className={styles.statStrip}>
                 <Stat
                   value={statsData.preparation.readinessShare === null ? 'Under 5' : `${statsData.preparation.readinessShare}%`}
-                  label="First-years mock-ready"
+                  label="Juniors mock-ready"
                   meta={statsData.preparation.studentsWithSession === null ? 'people have sat one' : `${statsData.preparation.studentsWithSession} have sat at least one`}
                   tone={(statsData.preparation.readinessShare ?? 0) >= 50 ? 'teal' : 'amber'}
                 />

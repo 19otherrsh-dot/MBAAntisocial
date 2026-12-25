@@ -3,11 +3,12 @@ import { created, ok, publicRoute, route } from '../api/handler';
 import { USER_ROLES } from '../constants';
 import { newPassword } from '../routes/schemas';
 import { acceptAsMember, acceptAsNewcomer, cancelInvitation, invite, pendingInvitations, previewInvitation } from './service';
+import { studiesSchema } from '../portals/schema';
 
 const token = z.string().min(20).max(100);
 const standing = {
   batch: z.string().trim().min(4).max(20).optional(),
-  year: z.union([z.literal(1), z.literal(2)]).optional(),
+  studies: studiesSchema.optional(),
 };
 
 export const inviteFields = z.object({

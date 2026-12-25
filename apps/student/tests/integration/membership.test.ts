@@ -23,7 +23,7 @@ let seq = 0;
 const person = (campus: string, extra: Record<string, unknown> = {}) =>
   lib.User.create({ name: `Person ${(seq += 1)}`, email: `m${seq}@example.edu`, password: 'password123', campus, batch: '2025-27', year: 1, ...extra });
 const actorFor = (user: { _id: Types.ObjectId; name: string }, campus: string) => ({
-  id: String(user._id), name: user.name, email: '', campus, batch: '', year: 2 as const, role: 'admin' as const,
+  id: String(user._id), name: user.name, email: '', campus, batch: '', portal: 'management' as const, course: '', department: '', years: 2, year: 2, senior: true, role: 'admin' as const,
   canMentor: true, canModerate: true, canReadReport: true, isAdmin: true, canPostReferrals: true, twoFactorEnabled: true, sid: 's',
 });
 const reload = async (id: unknown) => (await lib.User.findById(id).lean())!;

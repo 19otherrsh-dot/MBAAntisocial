@@ -6,6 +6,10 @@ import mongoose, { Schema, type Model, type Types } from 'mongoose';
 export const APP_IDS = ['student', 'alumni'] as const;
 export type AppId = (typeof APP_IDS)[number];
 
+/** Whose feed a college's students read: whatever the platform is set to, one shared with other colleges, or their own. */
+export const FEED_REACHES = ['platform', 'open', 'college'] as const;
+export type FeedReach = (typeof FEED_REACHES)[number];
+
 export interface Programme {
   name: string;
   durationYears: number;
@@ -41,6 +45,7 @@ export interface IInstitute {
   programmes: Programme[];
   departments: string[];
   apps: Record<AppId, boolean>;
+  feed: FeedReach;
   /** How the alumni office wants to work. */
   alumniOffice: { replyTo: string; joinOpen: boolean };
   plan: string;
@@ -80,6 +85,7 @@ const InstituteSchema = new Schema<IInstitute>(
     ],
     departments: [{ type: String, trim: true, maxlength: 80 }],
     apps: { student: { type: Boolean, default: true }, alumni: { type: Boolean, default: false } },
+    feed: { type: String, enum: FEED_REACHES, default: 'platform' },
     alumniOffice: {
       replyTo: { type: String, default: '', lowercase: true, trim: true, maxlength: 200 },
       joinOpen: { type: Boolean, default: true },

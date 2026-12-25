@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import Button from '@campus/ui/Button';
-import { Select, Switch, Textarea } from '@campus/ui/Field';
+import { Switch, Textarea } from '@campus/ui/Field';
 import { Banner, Chip } from '@campus/ui/Display';
 import { useAction } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
@@ -14,7 +14,7 @@ import { cn } from '@campus/core/utils';
 import styles from '../app.module.css';
 import { portalOf } from '@campus/core/portals';
 import { isSenior, type Studies } from '@campus/core/portals/studies';
-import StudiesFields, { beginIn } from '@campus/ui/portals/StudiesFields';
+import StudiesFields from '@campus/ui/portals/StudiesFields';
 
 /**
  * A single short step after sign-up.
@@ -34,10 +34,10 @@ export default function OnboardingPage() {
   const [optIn, setOptIn] = useState(false);
   // Pre-filled from the account; confirmed here because single sign-on cannot know it.
   const [chosen, setStudies] = useState<Studies | null>(null);
-  const studies = chosen ?? (me?.course ? { portal: me.portal, course: me.course, department: me.department, years: me.years, year: me.year } : beginIn(me?.portal ?? 'engineering'));
-  const portal = portalOf(studies.portal);
+  const studies = chosen ?? (me?.course ? { portal: me.portal, course: me.course, department: me.department, years: me.years, year: me.year } : null);
+  const portal = portalOf(studies?.portal ?? me?.portal);
   const offers = pickedOffers ?? [...portal.sessions];
-  const mayHost = Boolean(me?.canMentor) || isSenior(studies);
+  const mayHost = Boolean(me?.canMentor) || (studies !== null && isSenior(studies));
 
   /*
    * The app shell sends an account here until `onboardedAt` is set. Patching it
@@ -50,7 +50,7 @@ export default function OnboardingPage() {
 
   const finish = useAction(async () => {
     await api.patch('/api/me', {
-      studies,
+      ...(studies ? { studies } : {}),
       bio: bio.trim(),
       specializations: interests,
       leaderboardOptIn: optIn,

@@ -3,6 +3,7 @@ import { activeMembership } from '../membership/access';
 import User from '../models/User';
 import connectDB from '../mongodb';
 import { brandCss } from './palette';
+import { portalOf } from '../portals';
 
 /** How a college looks, ready for a page to use. */
 export interface Brand {
@@ -11,16 +12,16 @@ export interface Brand {
   css: string;
 }
 
-function brandOf(institute: Institute | null): Brand | null {
+function brandOf(institute: Institute | null, fallback = ''): Brand | null {
   if (!institute) return null;
-  return { name: institute.name, logoUrl: institute.branding.logoUrl, css: brandCss(institute.branding.colour) };
+  return { name: institute.name, logoUrl: institute.branding.logoUrl, css: brandCss(institute.branding.colour || fallback) };
 }
 
 /** Looks are never worth failing a page for. */
-async function quietly(find: () => Promise<Institute | null>): Promise<Brand | null> {
+async function quietly(find: () => Promise<Brand | null>): Promise<Brand | null> {
   try {
     await connectDB();
-    return brandOf(await find());
+    return await find();
   } catch (error) {
     console.warn('[branding] using the default look:', (error as Error).message);
     return null;
@@ -28,12 +29,12 @@ async function quietly(find: () => Promise<Institute | null>): Promise<Brand | n
 }
 
 /** For signed-out pages: the college whose web address this is. */
-export const brandForHost = (host: string | null) => quietly(async () => (host ? institutes.byHost(host) : null));
+export const brandForHost = (host: string | null) => quietly(async () => (host ? brandOf(await institutes.byHost(host)) : null));
 
-/** For signed-in pages: the college the person is looking at. */
-export const brandForMember = (userId: string, wantedMembership?: string) =>
+/** For signed-in pages: the college the person is looking at. A college with no colour of its own gets the one of their field, where the app has fields. */
+export const brandForMember = (userId: string, wantedMembership?: string, fieldColours = false) =>
   quietly(async () => {
     const user = await User.findById(userId).select('campus batch portal course department years year senior role memberships suspendedAt').lean();
     const membership = user && activeMembership(user, wantedMembership);
-    return membership ? institutes.byKey(membership.campus) : null;
+    return membership ? brandOf(await institutes.byKey(membership.campus), fieldColours ? portalOf(membership.portal).colour : '') : null;
   });

@@ -20,7 +20,7 @@ export default function PrivacyPage() {
 
       <h2>What we store</h2>
       <ul>
-        <li>Your name, institute email, campus, batch, and year.</li>
+        <li>Your name, institute email, campus, and what you study: field, course, department, batch, and year.</li>
         <li>What you post, upload, and book, plus the feedback you write and receive.</li>
         <li>Your points, karma, streak, and badges.</li>
         <li>How many times you used the AI features each month. Never what you typed there.</li>
@@ -33,8 +33,20 @@ export default function PrivacyPage() {
       <h2>Who can see what</h2>
       <ul>
         <li>
-          <strong>Your campus.</strong> Feed posts, resource uploads, and published slots are visible
-          to signed-in students at your institute. Nothing crosses to another campus.
+          <strong>Your campus.</strong> Resource uploads and published slots are visible to signed-in
+          students at your institute, whatever they study, and to nobody else.
+        </li>
+        <li>
+          <strong>Whoever you chose for each post.</strong> Your field at your campus, your whole campus,
+          or everyone. Everyone means signed-in students at every college that shares the feed. They see
+          your name, picture, course, year, and college with the post, and with any reply you write under
+          a post like that. They cannot message you or open anything else of yours. The page always says
+          who will read a post before you send it, and changing the feed later never shows an old post
+          to more people than you chose.
+        </li>
+        <li>
+          <strong>Reports.</strong> A report goes to the moderators at the college the post came from,
+          with your name. The person who wrote it is not told who reported them.
         </li>
         <li>
           <strong>Only you.</strong> Your pipeline, shortlists, and Black Book. A company’s page mixes
@@ -99,8 +111,8 @@ export default function PrivacyPage() {
         <li><strong>Pusher</strong> — delivers messages and notifications in real time.</li>
         <li>
           <strong>Google Gemini</strong>, only once you have said yes — writes the AI interviewer’s
-          replies, resume feedback and CV advice from what you type or upload on those screens. We add no
-          name or contact details, but a resume you upload has your own on it. We do not keep it. You can
+          replies, resume feedback and CV advice from what you type or upload on those screens. We tell it
+          your field, course, year, and college, and no name or contact details. A resume you upload has your own on it. We do not keep it. You can
           say no again under Profile, The AI. If you report an answer, your moderators see that answer.
         </li>
         <li>

@@ -83,6 +83,12 @@ export default function CollegeDialog({ college, onClose, onDone }: CollegeDialo
         <Switch label="Student app" checked={form.apps.student} onChange={(student) => set('apps', { ...form.apps, student })} />
         <Switch label="Alumni app" checked={form.apps.alumni} onChange={(alumni) => set('apps', { ...form.apps, alumni })} />
         {problem('apps') && <Banner variant="danger">{problem('apps')}</Banner>}
+        <Select
+          label="Student feed"
+          value={form.feed}
+          onChange={(event) => set('feed', event.target.value as CollegeForm['feed'])}
+          options={[{ value: 'platform', label: 'As set for the whole platform' }, { value: 'open', label: 'Shared with other colleges' }, { value: 'college', label: 'This college only' }]}
+        />
       </fieldset>
 
       <BrandingFields
@@ -104,7 +110,7 @@ export default function CollegeDialog({ college, onClose, onDone }: CollegeDialo
       <div className={styles.checkGrid}>
         <Textarea
           label="Programmes"
-          hint="One per line, with its length in years: MBA, 2"
+          hint="One per line, with its length in years: B.Tech, 4"
           value={form.programmes}
           onChange={(event) => set('programmes', event.target.value)}
           error={problem('programmes')}

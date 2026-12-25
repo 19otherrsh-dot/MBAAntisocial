@@ -1,11 +1,12 @@
-import { membersOf, membershipAt } from '@campus/core/membership/access';
+import { BYLINE, membersOf, membershipAt } from '@campus/core/membership/access';
 import { z } from 'zod';
 import type { QueryFilter } from 'mongoose';
 import { route, ok, paginate, pageMeta } from '@campus/core/api/handler';
 import { objectId } from '@/lib/validation';
 import { USER_ROLES } from '@campus/core/constants';
-import { changeRole, confirmAlumni, suspend, restore, revokeSessions, resetTwoFactor } from '@campus/core/admin/people';
+import { changeRole, confirmAlumni, setStudies, suspend, restore, revokeSessions, resetTwoFactor } from '@campus/core/admin/people';
 import User, { type IUser } from '@campus/core/models/User';
+import { studiesSchema } from '@campus/core/portals/schema';
 
 const querySchema = z.object({
   search: z.string().trim().max(80).optional(),
@@ -39,7 +40,7 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .select('name email image campus role year batch memberships createdAt lastCheckInAt linkedAccounts.provider twoFactor.enabledAt')
+      .select(`name email image ${BYLINE} createdAt lastCheckInAt linkedAccounts.provider twoFactor.enabledAt`)
       .lean(),
     User.countDocuments(filter),
     User.aggregate<{ _id: string; count: number }>([
@@ -59,6 +60,10 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
       email: user.email,
       image: user.image ?? '',
       role: membership.role,
+      portal: membership.portal ?? 'general',
+      course: membership.course ?? '',
+      department: membership.department ?? '',
+      years: membership.years ?? 2,
       year: membership.year,
       batch: membership.batch,
       suspended: Boolean(membership.suspendedAt),
@@ -78,6 +83,7 @@ export const GET = route({ query: querySchema, requireAdmin: true }, async ({ ac
 
 const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('set_role'), userId: objectId, role: z.enum(USER_ROLES), reason: z.string().trim().max(500).default('') }),
+  z.object({ action: z.literal('set_studies'), userId: objectId, studies: studiesSchema }),
   z.object({ action: z.literal('suspend'), userId: objectId, reason: z.string().trim().max(500) }),
   z.object({ action: z.literal('confirm_alumni'), userId: objectId, reason: z.string().trim().max(500).default('') }),
   z.object({ action: z.literal('restore'), userId: objectId, reason: z.string().trim().max(500).default('') }),
@@ -87,6 +93,7 @@ const actionSchema = z.discriminatedUnion('action', [
 
 export const PATCH = route({ body: actionSchema, requireAdmin: true, rateLimit: 'write' }, async ({ actor, body }) => {
   if (body.action === 'set_role') await changeRole(actor, body.userId, body.role, body.reason);
+  else if (body.action === 'set_studies') await setStudies(actor, body.userId, body.studies);
   else if (body.action === 'suspend') await suspend(actor, body.userId, body.reason);
   else if (body.action === 'confirm_alumni') await confirmAlumni(actor, body.userId, body.reason);
   else if (body.action === 'restore') await restore(actor, body.userId, body.reason);

@@ -42,7 +42,7 @@ const refuses = (code: number, about?: RegExp) => (error: { status?: number; mes
 let seq = 0;
 async function person(campus: string, role: Actor['role'] = 'student', year: 1 | 2 = 1): Promise<Actor> {
   seq += 1;
-  const standing = { campus, batch: '2025-27', year, role, ...(role === 'alumni' ? { alumniConfirmedAt: new Date() } : {}) };
+  const standing = { campus, batch: '2025-27', portal: 'management' as const, course: '', department: '', years: 2, year, senior: year === 2, role, ...(role === 'alumni' ? { alumniConfirmedAt: new Date() } : {}) };
   const user = await lib.User.create({ name: `Person ${seq}`, email: `prep${seq}@x.edu`, ...standing, memberships: [{ ...standing, joinedAt: new Date() }] });
   return { ...standing, id: String(user._id), name: user.name, email: user.email, canMentor: false, canModerate: false, canReadReport: role === 'placement_office', isAdmin: false, canPostReferrals: true, twoFactorEnabled: false, sid: 's' };
 }

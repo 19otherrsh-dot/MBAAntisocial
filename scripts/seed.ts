@@ -44,9 +44,12 @@ import { CLASSMATE_EMAILS, clearPrep, seedPrep } from './seed-prep';
 import { demoPassword } from './demo-password';
 import { ALUMNI_EMAILS, clearAlumni, seedAlumni } from './seed-alumni';
 import { zonedParts, zonedTime, dayKey, startOfWeek } from '@campus/core/time';
+import { place } from '@campus/core/portals/studies';
+import { FIELD_EMAILS, seedFields } from './seed-fields';
 
 const CAMPUS = 'IIM Ahmedabad';
-const BATCH = '2025-27';
+const mba = (year: number) => place({ portal: 'management', course: 'MBA', department: '', years: 2, year });
+const BATCH = mba(1).batch;
 const PASSWORD = demoPassword('SEED_PASSWORD', 'seedpassword123');
 const STAFF_EMAIL = 'placements@iima.ac.in';
 const ADMIN_EMAIL = 'admin@iima.ac.in';
@@ -122,7 +125,7 @@ async function seed() {
   await connectDB();
   console.log(`Connected to ${mongoose.connection.name}`);
 
-  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL, ALUM_EMAIL, ...CLASSMATE_EMAILS, ...ALUMNI_EMAILS);
+  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL, ALUM_EMAIL, ...CLASSMATE_EMAILS, ...ALUMNI_EMAILS, ...FIELD_EMAILS);
 
   // Scoped to the seeded campus so a shared database is not destroyed.
   const existing = await User.find({ email: { $in: emails } }).select('_id').lean();
@@ -174,8 +177,7 @@ async function seed() {
         email: person.email,
         password: PASSWORD,
         campus: CAMPUS,
-        batch: '2024-26',
-        year: 2,
+        ...mba(2),
         role: index === 0 ? 'moderator' : 'mentor',
         bio: person.bio,
         specializations: person.specializations,
@@ -210,8 +212,7 @@ async function seed() {
         email: person.email,
         password: PASSWORD,
         campus: CAMPUS,
-        batch: BATCH,
-        year: 1,
+        ...mba(1),
         role: 'student',
         specializations: person.specializations,
         points: 90 + index * 25,
@@ -238,8 +239,8 @@ async function seed() {
     email: STAFF_EMAIL,
     password: PASSWORD,
     campus: CAMPUS,
+    ...mba(2),
     batch: 'Staff',
-    year: 2,
     role: 'placement_office',
     bio: 'Institute placement cell.',
     leaderboardOptIn: false,
@@ -256,8 +257,8 @@ async function seed() {
     email: ADMIN_EMAIL,
     password: PASSWORD,
     campus: CAMPUS,
+    ...mba(2),
     batch: 'Staff',
-    year: 2,
     role: 'admin',
     bio: 'Institute administrator.',
     leaderboardOptIn: false,
@@ -269,8 +270,8 @@ async function seed() {
     email: ALUM_EMAIL,
     password: PASSWORD,
     campus: CAMPUS,
+    ...mba(2),
     batch: '2019-21',
-    year: 2,
     role: 'alumni',
     bio: 'Batch of 2021. Happy to refer people I have spoken to.',
     leaderboardOptIn: false,
@@ -282,13 +283,15 @@ async function seed() {
     email: OUTSIDER_EMAIL,
     password: PASSWORD,
     campus: 'IIM Bangalore',
-    batch: BATCH,
-    year: 1,
+    ...mba(1),
     role: 'student',
     leaderboardOptIn: true,
     honorCodeAcceptedAt: new Date(),
     onboardedAt: new Date(),
   });
+
+  // A second college, with someone in every field of study.
+  await seedFields(PASSWORD);
 
   // The alumni app, so there is something to see at `npm run dev:alumni`.
   await seedAlumni(PASSWORD);
@@ -440,6 +443,7 @@ async function seed() {
   await Resource.insertMany(
     resources.map((resource) => ({
       ...resource,
+      portal: 'management' as const,
       campus: CAMPUS,
       fileUrl: 'https://drive.google.com/file/d/seed-demo-resource/view',
       fileName: `${resource.title}.${resource.fileType}`,
@@ -450,6 +454,14 @@ async function seed() {
 
   // ── Competitions ─────────────────────────────────────────────────────────
   await CaseComp.insertMany([
+    ...([
+      ['Demo Open Hackathon', 'Demo University', 'hackathon', 'Thirty-six hours, any language, any department. Mentors on the floor all night.', '2 to 4 members', 'Any student', 9],
+      ['Demo National Moot', 'Demo University', 'moot', 'A constitutional problem, two rounds and a bench that has read your memorial.', '3 members', 'Law students', 14],
+      ['Demo Medical Quiz', 'Demo University', 'quiz', 'Preclinical and clinical rounds. Buzzers, no mercy.', '2 members', 'Medical and health students', 7],
+      ['Demo Student Research Meet', 'Demo University', 'research', 'Ten minutes to present your work to people from other subjects.', 'Individual', 'Any student', 21],
+    ] as const).map(([title, host, category, description, teamSize, eligibility, days]) => ({
+      title, host, category, description, teamSize, eligibility, registrationDeadline: at(days, 23, 59), eventDate: at(days + 14, 9), prizePool: '', url: 'https://example.com/demo', source: 'curated', campuses: [],
+    })),
     {
       title: 'Nestlé Ideas Cup 2026',
       host: 'Nestlé India',
@@ -613,7 +625,7 @@ async function seed() {
   ];
 
   await Post.insertMany(
-    posts.map((post) => ({ ...post, campus: CAMPUS, batch: BATCH, links: [] }))
+    posts.map((post) => ({ ...post, campus: CAMPUS, portal: 'management' as const, batch: BATCH, links: [] }))
   );
   console.log(`Created ${posts.length} posts.`);
 

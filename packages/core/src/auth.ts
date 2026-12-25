@@ -10,7 +10,6 @@ import { institutes } from './institutes/directory';
 import { assertRoomForMember } from './plans/usage';
 import { isLockedOut } from './membership/access';
 import { ssoProviders, decideSsoSignIn, providerVerifiedEmail } from './sso';
-import { getBatchOptions } from './constants';
 import { recordAudit } from './audit';
 import { track } from './analytics/track';
 import { place } from './portals/studies';

@@ -9,6 +9,7 @@ import { ADMIN_ROLES, MODERATOR_ROLES, PRIVILEGED_ROLES, STAFF_ROLES, type UserR
 import type { Actor } from '../api/handler';
 import { revokeAllSessions } from '../security/sessions';
 import { clear as clearTwoFactor } from '../security/two-factor';
+import { place, studiesLine, type Studies } from '../portals/studies';
 
 /**
  * People management for institute admins. Every rule that protects the campus
@@ -73,6 +74,21 @@ export async function changeRole(actor: Actor, userId: string, role: UserRole, r
     },
   });
 }
+
+/** Corrects what someone studies. Being far enough along comes with it, and so does being allowed to host. */
+export async function setStudies(actor: Actor, userId: string, studies: Studies): Promise<void> {
+  const user = await loadTarget(actor, userId);
+  if (!STUDYING.includes(user.role)) throw ApiError.badRequest('Only students are in a year. Change their role first.');
+  const placed = place(studies);
+  await changeMembership(userId, actor.campus, { ...placed, role: placed.senior ? 'mentor' : 'student' });
+  await recordAudit({
+    actor: auditActor(actor),
+    action: 'studies.changed',
+    target: { type: 'user', id: userId, label: user.name },
+    detail: { from: studiesLine(user), to: studiesLine(placed) },
+  });
+}
+const STUDYING: readonly UserRole[] = ['student', 'mentor'];
 
 export async function suspend(actor: Actor, userId: string, reason: string): Promise<void> {
   if (userId === actor.id) throw ApiError.badRequest('You cannot suspend yourself.');

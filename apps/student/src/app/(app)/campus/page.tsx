@@ -145,7 +145,7 @@ export default function CampusReportPage() {
           <div className={styles.statStrip}>
             <Stat
               value={report.readiness.readinessShare === null ? `Under ${report.minCohort}` : `${report.readiness.readinessShare}%`}
-              label="First-years mock-ready"
+              label="Juniors mock-ready"
               meta={report.readiness.studentsWithSession === null ? 'people so far' : `${report.readiness.studentsWithSession} of ${report.cohort.firstYears}`}
               tone={(report.readiness.readinessShare ?? 0) >= 50 ? 'teal' : 'amber'}
             />

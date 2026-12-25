@@ -3,7 +3,7 @@ import Invitation, { type IInvitation } from '../models/Invitation';
 import User from '../models/User';
 import { ApiError } from '../api/errors';
 import { recordAudit } from '../audit';
-import { getBatchOptions, OFFICE_ROLES, ROLE_META, STAFF_ROLES, type UserRole } from '../constants';
+import { OFFICE_ROLES, ROLE_META, STAFF_ROLES, type UserRole } from '../constants';
 import { sendEmail, sendVerificationEmail } from '../email';
 import { CURRENT_APP, mayUse } from '../apps';
 import { env } from '../env';

@@ -11,5 +11,6 @@ import '../../../scripts/load-env';
 import { runWorker } from '@campus/core/jobs/worker';
 import { UNUSED_UPLOADS } from '@campus/core/uploads/service';
 import { drainJobs } from '@/lib/jobs/handlers';
+import { NEW_YEAR } from '@campus/core/membership/new-year';
 
-void runWorker(drainJobs, [UNUSED_UPLOADS]);
+void runWorker(drainJobs, [UNUSED_UPLOADS, NEW_YEAR]);

@@ -10,13 +10,14 @@ import { METRIC_META, PLANS } from '../plans/registry';
 import { brandCollege, collegeById, collegeKey, createCollege, listColleges, setCollegeStatus, setPilot, updateCollege } from './colleges';
 import { pilotFields, pilotProgress } from '../reporting/pilot';
 import { brandingFields, collegeFields } from './schemas';
+import { feedIsOpen, setFeedOpen } from '../feed/reach';
 
 const id = z.string().regex(/^[0-9a-f]{24}$/i, 'That does not look like a valid id.');
 const reason = z.string().trim().max(500).default('');
 
 /** Every college with what it uses, and the health of background work. */
 export const getPlatform = route({ requireOperator: true }, async () =>
-  ok({ colleges: await listColleges(), jobs: await jobOverview(), plans: PLANS, metrics: METRIC_META })
+  ok({ feedOpen: await feedIsOpen(), colleges: await listColleges(), jobs: await jobOverview(), plans: PLANS, metrics: METRIC_META })
 );
 
 export const postCollege = route({ requireOperator: true, body: collegeFields, rateLimit: 'write' }, async ({ actor, body }) =>
@@ -36,6 +37,7 @@ const change = z.discriminatedUnion('action', [
   z.object({ action: z.literal('invite'), id, ...inviteFields.shape }),
   z.object({ action: z.literal('pilot'), id, pilot: pilotFields.nullable() }),
   z.object({ action: z.literal('retry_job'), id }),
+  z.object({ action: z.literal('feed'), open: z.boolean() }),
 ]);
 
 export const patchPlatform = route({ requireOperator: true, body: change, rateLimit: 'write' }, async ({ actor, body }) => {
@@ -51,6 +53,9 @@ export const patchPlatform = route({ requireOperator: true, body: change, rateLi
       return ok(await invite({ id: actor.id, name: actor.name, role: 'operator' }, { ...body, campus: await collegeKey(body.id) }));
     case 'pilot':
       await setPilot(actor, body.id, body.pilot);
+      return ok({ done: true });
+    case 'feed':
+      await setFeedOpen(actor, body.open);
       return ok({ done: true });
     case 'retry_job':
       await retryJob(body.id);

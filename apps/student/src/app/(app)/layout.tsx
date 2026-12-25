@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await auth();
   if (!session?.user) redirect('/login');
 
-  const brand = await brandForMember(session.user.id, (await cookies()).get(ACTIVE_COLLEGE_COOKIE)?.value);
+  const brand = await brandForMember(session.user.id, (await cookies()).get(ACTIVE_COLLEGE_COOKIE)?.value, true);
   return (
     <>
       <BrandStyle css={brand?.css} />

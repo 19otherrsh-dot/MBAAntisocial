@@ -7,7 +7,7 @@ import { Wordmark } from '@/components/brand/Logo';
 import { APPS } from '@campus/core/apps';
 
 const ASIDE = {
-  title: 'The tools your batch is already using, minus eight of them',
+  title: 'One app for college, whatever you study',
   points: [
     {
       icon: <CalendarClock size={16} />,
@@ -17,12 +17,12 @@ const ASIDE = {
     {
       icon: <Library size={16} />,
       title: 'Notes from people you know',
-      body: 'Search your own batch’s material by course, professor, and term — with version history.',
+      body: 'Search what your own college has shared, by subject, teacher or semester.',
     },
     {
       icon: <ShieldCheck size={16} />,
-      title: 'Scoped to your campus',
-      body: 'Your feed, your seniors, your deadlines. Nothing leaks across schools.',
+      title: 'You choose who reads it',
+      body: 'Your notes, seniors and messages stay at your college. A post goes further only when you say so.',
     },
   ],
 };

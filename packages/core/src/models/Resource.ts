@@ -1,5 +1,6 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 import { RESOURCE_KINDS, type ResourceKind } from '../constants';
+import { PORTAL_IDS, type PortalId } from '../portals';
 
 /**
  * A shared study resource — class notes, a summary, a past paper.
@@ -13,6 +14,8 @@ export interface IResource {
   _id: Types.ObjectId;
   author: Types.ObjectId;
   campus: string;
+  /** The field it was shared from. */
+  portal: PortalId;
 
   title: string;
   description: string;
@@ -60,6 +63,7 @@ const ResourceSchema = new Schema<IResource, ResourceModel>(
   {
     author: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     campus: { type: String, required: true },
+    portal: { type: String, enum: PORTAL_IDS, default: 'general' },
 
     title: { type: String, required: true, trim: true, maxlength: 200 },
     description: { type: String, default: '', maxlength: 1000 },
@@ -104,6 +108,7 @@ const ResourceSchema = new Schema<IResource, ResourceModel>(
 );
 
 ResourceSchema.index({ campus: 1, course: 1, createdAt: -1 });
+ResourceSchema.index({ campus: 1, portal: 1, createdAt: -1 });
 ResourceSchema.index({ campus: 1, upvoteCount: -1 });
 ResourceSchema.index({ author: 1, createdAt: -1 });
 ResourceSchema.index(

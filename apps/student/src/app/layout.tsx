@@ -1,20 +1,21 @@
 import type { Metadata } from 'next';
 import AppDocument, { appViewport } from '@campus/ui/AppDocument';
 import Providers from '@/components/Providers';
+import { APPS } from '@campus/core/apps';
 
 export const metadata: Metadata = {
   title: {
-    default: 'MBAAntisocial — the operating layer for B-school',
-    template: '%s · MBAAntisocial',
+    default: `${APPS.student.name}: one app for college`,
+    template: `%s · ${APPS.student.name}`,
   },
   description:
-    'Book mock interviews with actual seniors, track every deadline, and find your batch’s notes. One app instead of nine group chats.',
-  applicationName: 'MBAAntisocial',
+    'Seniors to ask, notes to find, every deadline in one list, and tools made for what you study.',
+  applicationName: APPS.student.name,
   robots: { index: true, follow: true },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Antisocial',
+    title: APPS.student.name,
   },
 };
 

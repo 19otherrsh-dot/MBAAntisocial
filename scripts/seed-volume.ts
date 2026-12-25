@@ -75,7 +75,7 @@ async function main() {
   await Institute.create({ key: campus, name: campus, slug: 'load-test-college', emailDomains: [], apps: { student: true, alumni: true }, plan: 'large' });
   const password = await bcrypt.hash(demoPassword('LOAD_PASSWORD', LOAD_PASSWORD), 12);
   const person = (email: string, name: string, role: 'student' | 'alumni' | 'alumni_office', gradYear: number, createdAt: Date) => {
-    const place = { campus, role, batch: batchOf(gradYear, 2), year: 2 as const };
+    const place = { campus, role, batch: batchOf(gradYear, 2), portal: 'management' as const, course: 'MBA', department: '', years: 2, year: 2, senior: true };
     return { _id: new Types.ObjectId(), name, email: `${email}@${LOAD_DOMAIN}`, password, ...place, memberships: [{ ...place, joinedAt: createdAt, ...(role === 'alumni' ? { alumniConfirmedAt: createdAt } : {}) }], emailVerifiedAt: createdAt, onboardedAt: createdAt, honorCodeAcceptedAt: createdAt, createdAt };
   };
 
@@ -101,7 +101,7 @@ async function main() {
 
   const some = () => pick(alumni)._id;
   await insert(AlumniPost, Array.from({ length: 2_000 }, () => ({ campus, author: some(), text: 'Moving to a new city next month. Who is there, and where should I not live?', audience: random() < 0.7 ? 'college' : `batch:${1990 + Math.floor(random() * 35)}`, likes: Array.from({ length: 5 }, some), replies: Array.from({ length: 3 }, () => ({ author: some(), text: 'Happy to talk, send me a message.' })), createdAt: ago(300) })));
-  await insert(Post, Array.from({ length: 2_000 }, () => ({ campus, author: pick(students)._id, batch: students[0].batch, content: 'Has anyone done the pricing case for this week?', category: 'ask', createdAt: ago(300) })));
+  await insert(Post, Array.from({ length: 2_000 }, () => ({ campus, portal: 'management', audience: 'everyone', author: pick(students)._id, batch: students[0].batch, content: 'Has anyone done the pricing case for this week?', category: 'ask', createdAt: ago(300) })));
 
   const events = Array.from({ length: 80 }, (_, i) => {
     const startsAt = new Date(Date.now() + (i - 60) * 4 * DAY);

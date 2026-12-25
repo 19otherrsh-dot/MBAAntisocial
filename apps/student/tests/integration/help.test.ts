@@ -52,7 +52,7 @@ let seq = 0;
 
 async function person(campus: string, role: Actor['role'], over: Record<string, unknown> = {}): Promise<Actor> {
   seq += 1;
-  const standing = { campus, batch: role === 'alumni' ? '2013-15' : '2025-27', year: 2 as const, role, ...(role === 'alumni' ? { alumniConfirmedAt: new Date() } : {}) };
+  const standing = { campus, batch: role === 'alumni' ? '2013-15' : '2025-27', portal: 'management' as const, course: '', department: '', years: 2, year: 2, senior: true, role, ...(role === 'alumni' ? { alumniConfirmedAt: new Date() } : {}) };
   const user = await lib.User.create({
     name: `${role} ${seq}`, email: `help${seq}@x.edu`, password: 'password1234', ...standing, memberships: [{ ...standing, joinedAt: new Date() }], ...over,
   });

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import type { CvFormat } from '../cv/format';
-import InstituteModel, { type AppId, type IInstitute, type Pilot, type Programme } from '../models/Institute';
+import InstituteModel, { type AppId, type FeedReach, type IInstitute, type Pilot, type Programme } from '../models/Institute';
 import { CAMPUSES } from '../constants';
 import { env } from '../env';
 import connectDB from '../mongodb';
@@ -18,6 +18,7 @@ export interface Institute {
   programmes: Programme[];
   departments: string[];
   apps: Record<AppId, boolean>;
+  feed: FeedReach;
   /** Where replies to college email go, and whether its join page takes requests. */
   alumniOffice: { replyTo: string; joinOpen: boolean };
   plan: string;
@@ -49,7 +50,7 @@ export function defaultInstitute(key: string): Institute {
   return {
     id: null, key, name: key, slug: slugify(key), emailDomains: [], openSignup: true, hosts: [],
     branding: { logoUrl: '', colour: '' }, programmes: [], departments: [],
-    apps: { student: true, alumni: false }, alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, limited: false, status: 'active',
+    apps: { student: true, alumni: false }, feed: 'platform', alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, limited: false, status: 'active',
   };
 }
 
@@ -87,6 +88,7 @@ function toInstitute(doc: IInstitute): Institute {
     programmes: (doc.programmes ?? []).map(({ name, durationYears }) => ({ name, durationYears })),
     departments: doc.departments ?? [],
     apps: { student: doc.apps?.student ?? true, alumni: doc.apps?.alumni ?? false },
+    feed: doc.feed ?? 'platform',
     alumniOffice: { replyTo: doc.alumniOffice?.replyTo ?? '', joinOpen: doc.alumniOffice?.joinOpen ?? true },
     plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, pilot: doc.pilot ?? null, cvFormat: doc.cvFormat ?? null, limited: doc.limited ?? false, status: doc.status,
   };

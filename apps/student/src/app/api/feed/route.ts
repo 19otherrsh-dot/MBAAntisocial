@@ -1,5 +1,5 @@
 import { instituteNames } from '@campus/core/institutes/directory';
-import { seenFrom } from '@campus/core/membership/access';
+import { BYLINE, seenFrom } from '@campus/core/membership/access';
 import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createPostSchema, postActionSchema, feedQuerySchema } from '@/lib/validation';
@@ -8,36 +8,26 @@ import { notify } from '@campus/core/notifications';
 import Post from '@campus/core/models/Post';
 import { apartFrom } from '@campus/core/safety/blocks';
 import { REACTION_KINDS, type ReactionKind } from '@campus/core/constants';
-import type { QueryFilter } from 'mongoose';
 import type { IPost } from '@campus/core/models/Post';
+import { sharedFeedOf } from '@campus/core/feed/reach';
+import { feedFor, readablePost } from '@/lib/feed/access';
 
-const AUTHOR_FIELDS = 'name image year batch role campus memberships';
+const AUTHOR_FIELDS = `name image ${BYLINE}`;
 
 /**
- * The campus feed.
+ * One feed for every field, and for every college that shares it. Who may read
+ * what is in `lib/feed/access.ts`.
  *
- * Scoped to the caller's campus and ordered strictly by recency. There is no
+ * Ordered strictly by recency. There is no
  * engagement ranking on purpose: §16 rules out the comparison-driven feed
- * mechanics that make a highlight reel, and a small campus feed does not need
+ * mechanics that make a highlight reel, and a small feed does not need
  * an algorithm to be worth reading.
  */
 export const GET = route({ query: feedQuerySchema }, async ({ actor, query }) => {
   const { skip, limit } = paginate(query);
 
-  const apart = await apartFrom(actor.id);
-  const filter: QueryFilter<IPost> = {
-    hiddenAt: { $exists: false },
-    author: { $nin: apart },
-  };
-  /*
-   * The all-campus view shows only posts whose author chose that audience. It
-   * used to drop the campus filter entirely, which published every campus's
-   * feed — written for classmates — to every other campus.
-   */
-  if (query.scope === 'global') filter.audience = 'everyone';
-  else filter.campus = actor.campus;
-
-  if (query.category !== 'all') filter.category = query.category;
+  const { filter: readable, open, apart } = await feedFor(actor, query.scope);
+  const filter = query.category === 'all' ? readable : { ...readable, category: query.category };
 
   const [posts, total] = await Promise.all([
     Post.find(filter)
@@ -53,6 +43,7 @@ export const GET = route({ query: feedQuerySchema }, async ({ actor, query }) =>
 
   return ok({
     posts: posts.map((post) => serialisePost(named(seenFrom(post.campus, withoutThem(post, apart))), actor.id)),
+    open,
     pagination: pageMeta(query, total),
   });
 });
@@ -62,10 +53,12 @@ export const POST = route({ body: createPostSchema, rateLimit: 'post' }, async (
     author: actor.id,
     campus: actor.campus,
     batch: actor.batch,
+    portal: actor.portal,
     content: body.content,
     category: body.category,
     links: body.links,
-    audience: body.audience,
+    // A page opened before the feed was closed may still offer everyone. It stays at the college then, for good.
+    audience: body.audience === 'everyone' && !(await sharedFeedOf(actor.campus)) ? 'campus' : body.audience,
   });
 
   await award(actor.id, 'post_created', { entityType: 'post', entity: post._id });
@@ -77,14 +70,8 @@ export const POST = route({ body: createPostSchema, rateLimit: 'post' }, async (
 });
 
 export const PATCH = route({ body: postActionSchema, rateLimit: 'write' }, async ({ actor, body }) => {
-  const apart = await apartFrom(actor.id);
-  // Readable means actionable: the caller's own campus, or a post opened to everyone.
-  const post = await Post.findOne({
-    _id: body.postId,
-    $or: [{ campus: actor.campus }, { audience: 'everyone' }],
-    author: { $nin: apart },
-    hiddenAt: { $exists: false },
-  });
+  // Whoever can read it can answer it.
+  const [post, apart] = await Promise.all([readablePost(actor, body.postId), apartFrom(actor.id)]);
   if (!post) throw ApiError.notFound('That post is not available.');
 
   switch (body.action) {
@@ -109,7 +96,7 @@ export const PATCH = route({ body: postActionSchema, rateLimit: 'write' }, async
 
     case 'comment': {
       post.comments.push({ author: actor.id, content: body.content, markedUseful: false } as never);
-      post.commentCount = post.comments.filter((c) => !c.hiddenAt).length;
+      post.commentCount = post.comments.filter((c) => !c.hiddenAt && !c.heldAt).length;
       await post.save();
 
       if (post.author.toString() !== actor.id) {
@@ -200,13 +187,15 @@ type LeanPost = Omit<IPost, 'author' | 'reactions' | 'comments'> & {
   comments?: unknown;
 };
 
-/** Posts can be shared across colleges, so the author's college is shown by name. */
+/** Posts can be shared across colleges, so everyone's college is shown by name. */
 async function withCollegeNames() {
   const nameOf = await instituteNames();
-  return <T extends { author: unknown }>(post: T): T => {
-    const author = post.author as { campus?: string } | null;
-    return author?.campus ? { ...post, author: { ...author, campus: nameOf(author.campus) } } : post;
+  const named = <T extends { author?: unknown }>(item: T): T => {
+    const author = item.author as { campus?: string } | null;
+    return author?.campus ? { ...item, author: { ...author, campus: nameOf(author.campus) } } : item;
   };
+  return <T extends { author: unknown; comments?: unknown }>(post: T): T =>
+    ({ ...named(post), comments: ((post.comments as Array<{ author?: unknown }> | undefined) ?? []).map(named) });
 }
 
 function serialisePost(post: LeanPost, viewerId: string) {
@@ -222,7 +211,7 @@ function serialisePost(post: LeanPost, viewerId: string) {
   }
 
   const comments = ((post.comments as Array<Record<string, unknown>>) ?? [])
-    .filter((comment) => !comment.hiddenAt)
+    .filter((comment) => !comment.hiddenAt && !comment.heldAt)
     .map((comment) => ({ ...comment, _id: String(comment._id) }));
 
   return {

@@ -7,6 +7,10 @@ import {
   type PostCategory,
   type ReactionKind,
 } from '../constants';
+import { PORTAL_IDS, type PortalId } from '../portals';
+
+export const POST_AUDIENCES = ['portal', 'campus', 'everyone'] as const;
+export type PostAudience = (typeof POST_AUDIENCES)[number];
 
 export interface IComment {
   _id: Types.ObjectId;
@@ -14,6 +18,7 @@ export interface IComment {
   content: string;
   /** OP can mark a reply as the one that actually answered the question. */
   markedUseful: boolean;
+  heldAt?: Date;
   hiddenAt?: Date;
   createdAt: Date;
 }
@@ -23,15 +28,17 @@ export interface IPost {
   author: Types.ObjectId;
   campus: string;
   batch: string;
+  /** The author's field when they wrote it. */
+  portal: PortalId;
 
   content: string;
   category: PostCategory;
   /**
-   * Who can read it. Defaults to the author's campus; `everyone` is an explicit,
-   * per-post choice. A post written for one campus is never shown to another
-   * just because a reader flipped a filter.
+   * Who can read it, as its author chose: their field at their college, their
+   * college, or everyone. Everyone means every college that shares the feed at
+   * the time of reading. See `feed/reach.ts`.
    */
-  audience: 'campus' | 'everyone';
+  audience: PostAudience;
   /** Attached links, rendered as cards. No image host is wired up yet. */
   links: string[];
 
@@ -46,6 +53,8 @@ export interface IPost {
   /** Set when a post is answered, so "Ask" posts can be filtered to open ones. */
   resolvedAt?: Date;
 
+  /** Reported by enough people to be put aside until a moderator has looked. */
+  heldAt?: Date;
   hiddenAt?: Date;
   hiddenBy?: Types.ObjectId;
   hiddenReason: string;
@@ -61,6 +70,7 @@ const CommentSchema = new Schema<IComment>(
     author: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     content: { type: String, required: true, trim: true, maxlength: MAX_COMMENT_LENGTH },
     markedUseful: { type: Boolean, default: false },
+    heldAt: { type: Date },
     hiddenAt: { type: Date },
     createdAt: { type: Date, default: Date.now },
   },
@@ -72,10 +82,11 @@ const PostSchema = new Schema<IPost, PostModel>(
     author: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     campus: { type: String, required: true },
     batch: { type: String, default: '' },
+    portal: { type: String, enum: PORTAL_IDS, default: 'general' },
 
     content: { type: String, required: true, trim: true, maxlength: MAX_POST_LENGTH },
     category: { type: String, enum: POST_CATEGORIES, default: 'general' },
-    audience: { type: String, enum: ['campus', 'everyone'], default: 'campus' },
+    audience: { type: String, enum: POST_AUDIENCES, default: 'campus' },
     links: [{ type: String, maxlength: 2000 }],
 
     reactions: {
@@ -88,6 +99,7 @@ const PostSchema = new Schema<IPost, PostModel>(
 
     resolvedAt: { type: Date },
 
+    heldAt: { type: Date },
     hiddenAt: { type: Date },
     hiddenBy: { type: Schema.Types.ObjectId, ref: 'User' },
     hiddenReason: { type: String, default: '', maxlength: 500 },
@@ -98,9 +110,10 @@ const PostSchema = new Schema<IPost, PostModel>(
 // The feed read path: one campus, newest first, optionally by category.
 PostSchema.index({ campus: 1, hiddenAt: 1, createdAt: -1 });
 PostSchema.index({ campus: 1, category: 1, createdAt: -1 });
-// The all-campus view: only posts whose author chose that audience.
+// The other colleges in a shared feed.
 PostSchema.index({ audience: 1, createdAt: -1 });
 PostSchema.index({ author: 1, createdAt: -1 });
+PostSchema.index({ 'comments.author': 1 });
 
 const Post =
   (mongoose.models.Post as PostModel) || mongoose.model<IPost, PostModel>('Post', PostSchema);

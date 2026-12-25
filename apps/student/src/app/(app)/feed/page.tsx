@@ -35,13 +35,18 @@ import {
 import { cn, hostnameOf, timeAgo } from '@campus/core/utils';
 import styles from '../app.module.css';
 import { usePortal } from '@/lib/client/portal';
+import type { PostAudience } from '@campus/core/models/Post';
+import { portalOf, type PortalId } from '@campus/core/portals';
+import { studiesLine } from '@campus/core/portals/studies';
+import type { Scope } from '@/lib/feed/access';
 
 interface Author {
   _id: string;
   name: string;
   image?: string;
   year?: number;
-  batch?: string;
+  course?: string;
+  senior?: boolean;
   campus?: string;
 }
 
@@ -58,6 +63,8 @@ interface Post {
   author: Author;
   content: string;
   category: PostCategory;
+  audience: PostAudience;
+  portal: PortalId;
   links: string[];
   reactions: Record<ReactionKind, number>;
   myReactions: Record<ReactionKind, boolean>;
@@ -74,11 +81,13 @@ export default function FeedPage() {
   const { me } = useMe();
 
   const [category, setCategory] = useState<PostCategory | 'all'>('all');
-  const [scope, setScope] = useState<'campus' | 'global'>('campus');
+  const [scope, setScope] = useState<Scope>('all');
   const [reportTarget, setReportTarget] = useState<{ type: 'post' | 'comment'; id: string; parent?: string } | null>(null);
 
   const query = useMemo(() => ({ category, scope }), [category, scope]);
-  const { data, loading, error, refetch, mutate } = useApiQuery<{ posts: Post[] }>('/api/feed', query);
+  const { data, loading, error, refetch, mutate } = useApiQuery<{ posts: Post[]; open: boolean }>('/api/feed', query);
+  const open = data?.open ?? false;
+  const portal = usePortal();
 
   const posts = data?.posts ?? [];
 
@@ -86,6 +95,7 @@ export default function FeedPage() {
     const active = post.myReactions[reaction];
 
     mutate((current) => ({
+      ...current,
       posts: current.posts.map((row) =>
         row._id === post._id
           ? {
@@ -101,6 +111,7 @@ export default function FeedPage() {
       await api.patch('/api/feed', { action: 'react', postId: post._id, reaction });
     } catch {
       mutate((current) => ({
+        ...current,
         posts: current.posts.map((row) => (row._id === post._id ? post : row)),
       }));
     }
@@ -114,6 +125,7 @@ export default function FeedPage() {
         content,
       });
       mutate((current) => ({
+        ...current,
         posts: current.posts.map((row) => (row._id === post._id ? result.post : row)),
       }));
     } catch (caught) {
@@ -141,7 +153,7 @@ export default function FeedPage() {
 
     try {
       await api.patch('/api/feed', { action: 'delete', postId: post._id });
-      mutate((current) => ({ posts: current.posts.filter((row) => row._id !== post._id) }));
+      mutate((current) => ({ ...current, posts: current.posts.filter((row) => row._id !== post._id) }));
       toast.success('Deleted');
     } catch (caught) {
       toast.error('Could not delete', caught instanceof Error ? caught.message : undefined);
@@ -152,22 +164,25 @@ export default function FeedPage() {
     <div className={styles.feedColumn}>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>{me?.campus ?? 'Campus'} feed</h2>
+          <h2 className={styles.pageTitle}>Feed</h2>
           <p className={styles.pageSubtitle}>
-            Newest first, your campus only. No ranking, no infinite scroll.
+            {open ? 'Every field and every college, newest first.' : `Everyone at ${me?.campus ?? 'your college'}, newest first.`} No ranking, no infinite scroll.
           </p>
         </div>
       </div>
 
-      <Composer onPosted={refetch} />
+      {/* Drawn once it is known who would read it. */}
+      {data ? <Composer key={String(open)} open={open} onPosted={refetch} /> : <div className={cn('skeleton', styles.skeletonWide)} />}
 
       <Segmented
-        ariaLabel="Feed Scope"
+        ariaLabel="Whose posts"
         value={scope}
         onChange={setScope}
         options={[
-          { value: 'campus', label: 'My Campus' },
-          { value: 'global', label: 'All campuses' },
+          { value: 'all', label: 'Everyone' },
+          // Without other colleges in it, everyone is the college.
+          ...(open ? [{ value: 'college' as const, label: 'My college' }] : []),
+          { value: 'portal', label: portal.short },
         ]}
       />
 
@@ -219,7 +234,7 @@ export default function FeedPage() {
         onClose={() => setReportTarget(null)}
         onDone={() => {
           setReportTarget(null);
-          toast.success('Reported', 'A campus moderator will take a look.');
+          toast.success('Reported', 'A moderator will take a look.');
         }}
       />
 
@@ -228,16 +243,19 @@ export default function FeedPage() {
   );
 }
 
+/** "B.Tech, third year · NIT Somewhere". */
+const byline = (author: Author | undefined) => author?.year && [studiesLine({ course: author.course, year: author.year }), author.campus].filter(Boolean).join(' · ');
+
 /* ───────────────────────── Composer ───────────────────────── */
 
-function Composer({ onPosted }: { onPosted: () => void }) {
+function Composer({ open, onPosted }: { open: boolean; onPosted: () => void }) {
   const portal = usePortal();
   const toast = useToast();
   const { me } = useMe();
 
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<PostCategory>('general');
-  const [everyone, setEveryone] = useState(false);
+  const [audience, setAudience] = useState<PostAudience>(open ? 'everyone' : 'campus');
   const [pending, setPending] = useState(false);
 
   const submit = async () => {
@@ -250,9 +268,8 @@ function Composer({ onPosted }: { onPosted: () => void }) {
         content: trimmed,
         category,
         links: [],
-        audience: everyone ? 'everyone' : 'campus',
+        audience,
       });
-      setEveryone(false);
       setContent('');
       setCategory('general');
       onPosted();
@@ -271,7 +288,7 @@ function Composer({ onPosted }: { onPosted: () => void }) {
         <Avatar name={me?.name ?? '?'} image={me?.image} seed={me?.id} size={34} />
         <textarea
           className={styles.composerInput}
-          placeholder={portal.careful ?? 'Ask something, share something, or admit you have no idea either.'}
+          placeholder="Ask something, share something, or admit you have no idea either."
           value={content}
           onChange={(event) => setContent(event.target.value)}
           rows={content.length > 90 ? 4 : 2}
@@ -291,15 +308,16 @@ function Composer({ onPosted }: { onPosted: () => void }) {
           }))}
         />
 
-        {/* Off by default: a post reaches other campuses only when its author says so. */}
-        <label className="row gap-2 dim" style={{ fontSize: 'var(--t-sm)', cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={everyone}
-            onChange={(event) => setEveryone(event.target.checked)}
-          />
-          Share with all campuses
-        </label>
+        <Select
+          aria-label="Who can read it"
+          value={audience}
+          onChange={(event) => setAudience(event.target.value as PostAudience)}
+          options={[
+            ...(open ? [{ value: 'everyone', label: 'Everyone' }] : []),
+            { value: 'campus', label: open ? 'My college' : 'Everyone here' },
+            { value: 'portal', label: `${portal.short} here` },
+          ]}
+        />
 
         <div className="row gap-3" style={{ marginLeft: 'auto' }}>
           {content.length > MAX_POST_LENGTH - 200 && (
@@ -321,6 +339,14 @@ function Composer({ onPosted }: { onPosted: () => void }) {
           </Button>
         </div>
       </div>
+      <p className="dim" style={{ fontSize: 'var(--t-xs)' }}>
+        {audience === 'everyone'
+          ? 'Students at every college can read this, with your name, course and college.'
+          : audience === 'campus'
+            ? `Only people at ${me?.campus ?? 'your college'} can read this, whatever they study.`
+            : `Only people in ${portal.name} at ${me?.campus ?? 'your college'} can read this.`}
+        {portal.careful && ` ${portal.careful}`}
+      </p>
     </div>
   );
 }
@@ -364,10 +390,9 @@ function PostCard({
         <div className={styles.postAuthor}>
           <span className={styles.postName}>
             {post.author?.name}
-            {post.author?.year === 2 && <Chip tone="violet">Senior</Chip>}
-            {post.author?.campus && <span style={{ marginLeft: 8, fontSize: '0.8rem', color: 'var(--text-muted)' }}>• {post.author.campus}</span>}
+            {post.author?.senior && <Chip tone="violet">Senior</Chip>}
           </span>
-          <span className={styles.postTime}>{timeAgo(post.createdAt)}</span>
+          <span className={styles.postTime}>{[byline(post.author), timeAgo(post.createdAt), post.audience === 'portal' && `${portalOf(post.portal).short} only`].filter(Boolean).join(' · ')}</span>
         </div>
         <div className="row gap-2">
           <Chip tone={meta.tone}>{meta.label}</Chip>
@@ -454,7 +479,7 @@ function PostCard({
                 size={26}
               />
               <div className={cn(styles.commentBubble, entry.markedUseful && styles.commentUseful)}>
-                <div className={styles.commentName}>{entry.author?.name}</div>
+                <div className={styles.commentName}>{entry.author?.name} <span className="dim" style={{ fontWeight: 400 }}>{byline(entry.author)}</span></div>
                 <p className={styles.commentText}>{entry.content}</p>
                 <div className={styles.commentFoot}>
                   <span className={styles.commentTime}>{timeAgo(entry.createdAt)}</span>
@@ -539,7 +564,7 @@ function ReportDialog({
       open
       onClose={onClose}
       title="Report this"
-      description="A moderator from your campus reviews it. You will hear back either way."
+      description="A moderator at the college it was posted from reviews it. You will hear back either way."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={pending}>

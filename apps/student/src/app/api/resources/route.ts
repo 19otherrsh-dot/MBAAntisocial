@@ -29,6 +29,7 @@ export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }
     hiddenAt: { $exists: false },
   };
 
+  if (query.mine) filter.portal = actor.portal;
   if (query.course) filter.course = query.course;
   if (query.kind) filter.kind = query.kind;
   if (query.search) filter.$text = { $search: query.search };
@@ -80,6 +81,7 @@ export const POST = route({ body: createResourceSchema, rateLimit: 'upload' }, a
     ...(upload ? await uploaded(actor, upload) : {}),
     author: actor.id,
     campus: actor.campus,
+    portal: actor.portal,
     tags: [...new Set(body.tags.map((tag) => tag.toLowerCase()))],
   });
 

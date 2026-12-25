@@ -27,6 +27,12 @@ export const batchFor = (year: number, years: number, now = new Date()): string 
   return `${start}-${String(start + years).slice(-2)}`;
 };
 
+/** Which year people of a batch are in by now, however long their course is. Null for a batch that says no year, such as staff. */
+export const yearNow = (batch: string, now = new Date()): number | null => {
+  const start = /^(\d{4})\D/.exec(batch)?.[1];
+  return start ? Math.max(startedIn(now) - Number(start) + 1, 1) : null;
+};
+
 /** Everything that follows from what someone studies, worked out in one place. */
 export function place(given: Studies, now = new Date()): Placed {
   const known = portalOf(given.portal).courses.find((course) => course.name === given.course);

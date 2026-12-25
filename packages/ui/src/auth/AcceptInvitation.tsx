@@ -7,12 +7,13 @@ import { KeyRound, UserRound } from 'lucide-react';
 import { ROLE_META, type UserRole } from '@campus/core/constants';
 import Button from '../Button';
 import { Banner } from '../Display';
-import { Input, Select } from '../Field';
+import { Input } from '../Field';
 import { api, ApiClientError, errorMessage } from '../client/api';
 import { useAction } from '../client/hooks';
 import styles from './auth.module.css';
 import { rich, useSay } from '../Words';
-import StudiesFields, { beginIn } from '../portals/StudiesFields';
+import StudiesFields from '../portals/StudiesFields';
+import type { Studies } from '@campus/core/portals/studies';
 
 interface Preview {
   college: string;
@@ -80,7 +81,7 @@ const STUDYING: readonly UserRole[] = ['student', 'mentor'];
 function useStanding(role: UserRole) {
   const say = useSay();
   const studying = STUDYING.includes(role);
-  const [studies, setStudies] = useState(() => beginIn('engineering'));
+  const [studies, setStudies] = useState<Studies | null>(null);
   const [batch, setBatch] = useState('');
 
   const fields = studying ? (
@@ -89,8 +90,8 @@ function useStanding(role: UserRole) {
     <Input label={say('Batch')} placeholder="2019-21" value={batch} onChange={(event) => setBatch(event.target.value)} maxLength={20} required />
   ) : null;
 
-  const value = studying ? { studies } : batch.trim() ? { batch: batch.trim() } : {};
-  return { fields, value, complete: studying ? studies.course.trim().length > 0 : role !== 'alumni' || batch.trim().length >= 4 };
+  const value = studying ? (studies ? { studies } : {}) : batch.trim() ? { batch: batch.trim() } : {};
+  return { fields, value, complete: studying ? Boolean(studies?.course.trim()) : role !== 'alumni' || batch.trim().length >= 4 };
 }
 
 function JoinWithAccount({ token, invitation }: { token: string; invitation: Preview }) {

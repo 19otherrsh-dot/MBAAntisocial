@@ -51,13 +51,14 @@ async function person(campus: string, role: UserRole = 'student', overrides: Rec
     email: `p${seq}@example.ac.in`,
     campus,
     batch: '2025-27',
+    portal: 'management',
     year: 1,
     role,
     ...overrides,
   });
   const staff = role === 'admin' || role === 'placement_office';
   return {
-    id: String(user._id), name: user.name, email: user.email, campus, batch: user.batch, year: user.year, role,
+    id: String(user._id), name: user.name, email: user.email, campus, batch: user.batch, portal: user.portal, course: '', department: '', years: 2, year: user.year, senior: user.senior, role,
     canMentor: role !== 'student', canModerate: role === 'admin', canReadReport: staff, isAdmin: role === 'admin',
     canPostReferrals: role === 'admin', twoFactorEnabled: false, sid: 's',
   };
@@ -77,7 +78,9 @@ it('a company page gathers every source, whatever spelling each used', async () 
   const me = await person('Hub A');
   const other = await person('Hub A');
   const host = await person('Hub A', 'mentor', {
+    portal: 'management',
     year: 2,
+    senior: true,
     mentorProfile: { acceptingBookings: true, offers: [], weeklyCapacity: 3, headline: 'Ex-Bain', companies: ['Bain & Co.'] },
   });
   await lib.InterviewSlot.create({
@@ -138,7 +141,7 @@ const visitInput = (company: string, startsAt: Date, audience: 'all' | 'first_ye
 it('season: staff publish it, each year sees its own, and the plan follows the pipeline', async () => {
   const staff = await person('Season A', 'placement_office');
   const first = await person('Season A');
-  const second = await person('Season A', 'mentor', { year: 2 });
+  const second = await person('Season A', 'mentor', { year: 2, senior: true });
   await lib.manage.saveSeason(staff, {
     name: 'Summers', startsAt: new Date(Date.now() + 5 * DAY), endsAt: new Date(Date.now() + 12 * DAY), audience: 'first_years',
   });

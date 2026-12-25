@@ -1,0 +1,29 @@
+import { recordAudit } from '../audit';
+import { PLATFORM } from '../billing/platform';
+import { institutes } from '../institutes/directory';
+import type { FeedReach } from '../models/Institute';
+import PlatformSettings from '../models/PlatformSettings';
+
+/**
+ * Which colleges share a feed.
+ *
+ * At first one feed holds every college, because a feed with nobody in it is
+ * no use. As colleges fill up, each can be given its own, or all of them can at
+ * once. Both are settings: no post changes, so what someone wrote for their
+ * college is never shown wider, whichever way the switch goes.
+ */
+export const feedIsOpen = async (): Promise<boolean> => (await PlatformSettings.findOne({ key: 'platform' }).select('feedOpen').lean())?.feedOpen ?? true;
+
+const shares = ({ feed }: { feed: FeedReach }, open: boolean): boolean => (feed === 'platform' ? open : feed === 'open');
+
+/** The colleges a college shares a feed with, itself included, or null when it keeps to itself. */
+export async function sharedFeedOf(campus: string): Promise<string[] | null> {
+  const [open, all] = await Promise.all([feedIsOpen(), institutes.list()]);
+  const sharing = all.filter((institute) => institute.status === 'active' && shares(institute, open)).map(({ key }) => key);
+  return sharing.includes(campus) ? sharing : null;
+}
+
+export async function setFeedOpen(by: { id: string; name: string }, open: boolean): Promise<void> {
+  await PlatformSettings.updateOne({ key: 'platform' }, { $set: { feedOpen: open } }, { upsert: true });
+  await recordAudit({ actor: { ...by, role: 'operator', campus: PLATFORM }, action: 'platform.feed', target: { type: 'platform', label: 'Feed' }, detail: { open } });
+}

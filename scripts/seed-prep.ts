@@ -10,6 +10,7 @@ import User from '@campus/core/models/User';
 import { KIND_META } from '@campus/core/practice/kinds';
 import { TOPIC_BY_ID } from '@campus/core/practice/topics';
 import { dayKey } from '@campus/core/time';
+import { place } from '@campus/core/portals/studies';
 
 const DAY = 86_400_000;
 type Person = { _id: Types.ObjectId; name: string; email?: string };
@@ -25,7 +26,7 @@ export async function clearPrep(campus: string, users: readonly Types.ObjectId[]
 /** The rest of the class, so that figures about groups have groups to be about. They sign in to nothing. */
 const CLASSMATES = [
   'Aarav Joshi', 'Ishita Bose', 'Kabir Malhotra', 'Neha Pillai', 'Rahul Verghese', 'Zoya Khan', 'Aditya Rao', 'Pooja Hegde', 'Vikram Seth', 'Ananya Ghosh', 'Harsh Vora', 'Lavanya Krishnan',
-].map((name, i) => ({ name, email: `classmate${i + 1}@iima.ac.in`, year: (i < 7 ? 1 : 2) as 1 | 2 }));
+].map((name, i) => ({ name, email: `classmate${i + 1}@iima.ac.in`, year: i < 7 ? 1 : 2 }));
 export const CLASSMATE_EMAILS = CLASSMATES.map(({ email }) => email);
 
 let made = 0;
@@ -37,7 +38,7 @@ const entry = (section: CvSection, title: string, rest: Partial<Omit<CvEntry, 'b
 
 export async function seedPrep(campus: string, [sneha, arjun, meera, devansh, tanvi]: readonly Person[], seniors: readonly Person[], password: string): Promise<void> {
   const classmates: Person[] = [];
-  for (const { year, ...person } of CLASSMATES) classmates.push(await User.create({ ...person, password, campus, batch: year === 1 ? '2025-27' : '2024-26', year, role: year === 1 ? 'student' : 'mentor', onboardedAt: new Date(), honorCodeAcceptedAt: new Date() }));
+  for (const { year, ...person } of CLASSMATES) classmates.push(await User.create({ ...person, password, campus, ...place({ portal: 'management', course: 'MBA', department: '', years: 2, year }), role: year === 1 ? 'student' : 'mentor', onboardedAt: new Date(), honorCodeAcceptedAt: new Date() }));
   const contact = (person: Person, phone: string) => ({ name: person.name, programme: 'MBA, 2025-27', phone, email: person.email ?? '', place: 'Ahmedabad', link: '' });
   const product = entry('projects', 'App for a campus laundry', { org: 'Product Club', when: '2025', points: ['Interviewed 34 students and cut the booking form from 9 fields to 3'] });
   const steel = entry('experience', 'Business Analyst', {

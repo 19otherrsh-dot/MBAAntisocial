@@ -8,6 +8,7 @@ import { notify } from '@campus/core/notifications';
 import { recordAudit } from '@campus/core/audit';
 import Report from '@campus/core/models/Report';
 import User from '@campus/core/models/User';
+import { fileReport } from '@/lib/moderation/file';
 import { REPORT_TARGETS, type Preview } from '@/lib/moderation/targets';
 import { MODERATOR_ROLES, STAFF_ROLES } from '@campus/core/constants';
 
@@ -21,27 +22,8 @@ import { MODERATOR_ROLES, STAFF_ROLES } from '@campus/core/constants';
 
 /** Files a report. Any signed-in user, one report per target. */
 export const POST = route({ body: createReportSchema, rateLimit: 'report' }, async ({ actor, body }) => {
-  try {
-    const report = await Report.create({
-      reporter: actor.id,
-      campus: actor.campus,
-      targetType: body.targetType,
-      target: body.target ?? new Types.ObjectId(),
-      excerpt: body.targetType === 'ai' ? body.excerpt : undefined,
-      parent: body.parent,
-      reason: body.reason,
-      detail: body.detail,
-    });
-
-    return created({ report: { _id: String(report._id), status: report.status } });
-  } catch (error) {
-    // The unique (reporter, target) index makes a repeat filing a no-op rather
-    // than a way to inflate the queue against someone.
-    if (isDuplicateKey(error)) {
-      return ok({ report: null, alreadyReported: true });
-    }
-    throw error;
-  }
+  const report = await fileReport(actor, body);
+  return report ? created({ report }) : ok({ report: null, alreadyReported: true });
 });
 
 /** The moderator queue. */
@@ -81,6 +63,8 @@ export const PATCH = route(
        */
       await REPORT_TARGETS[report.targetType].hide?.(report, { hiddenAt: new Date(), hiddenBy: actor.id, hiddenReason: `${report.reason}: ${body.note}`.slice(0, 500) });
     }
+
+    if (body.resolution === 'dismiss') await REPORT_TARGETS[report.targetType].hold?.(report, false);
 
     if (body.resolution === 'suspend_user') {
       if (report.targetType !== 'user') {
@@ -157,7 +141,7 @@ export const PATCH = route(
         body.resolution === 'suspend_user'
           ? 'A moderator reviewed it and has acted on the account. Thanks for flagging it.'
           : report.status === 'actioned'
-          ? 'The content has been removed from your campus. Thanks for flagging it.'
+          ? 'The content has been taken down. Thanks for flagging it.'
           : 'A moderator reviewed it and left the content up.',
       href: '/feed',
     });
@@ -165,12 +149,3 @@ export const PATCH = route(
     return ok({ report: { _id: String(report._id), status: report.status } });
   }
 );
-
-function isDuplicateKey(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code: unknown }).code === 11000
-  );
-}

@@ -26,7 +26,7 @@ isolatedDatabase('platform', async () => { lib = await load(); });
 
 const operator = { id: String(new Types.ObjectId()), name: 'Operator', role: 'operator' };
 const college = (name: string, extra: Partial<CollegeFields> = {}): CollegeFields => ({
-  name, emailDomains: [], openSignup: false, hosts: [], apps: { student: true, alumni: false }, programmes: [], departments: [],
+  name, emailDomains: [], openSignup: false, hosts: [], apps: { student: true, alumni: false }, feed: 'platform', programmes: [], departments: [],
   plan: 'pilot', limits: {}, branding: { logoUrl: '', colour: '' }, ...extra,
 });
 let seq = 0;

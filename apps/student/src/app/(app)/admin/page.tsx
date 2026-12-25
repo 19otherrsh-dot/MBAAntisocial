@@ -22,6 +22,9 @@ import { OFFICE_ACTION_LABELS } from '@campus/core/alumni/audit-labels';
 import { COMP_CATEGORIES, COMP_CATEGORY_META, ROLE_META, USER_ROLES, type CompCategory, type UserRole } from '@campus/core/constants';
 import { cn, formatDate, formatDateTime, timeAgo, toDateTimeLocalValue } from '@campus/core/utils';
 import styles from '../app.module.css';
+import type { PortalId } from '@campus/core/portals';
+import { studiesLine } from '@campus/core/portals/studies';
+import StudiesDialog from './StudiesDialog';
 
 const TABS = [
   { value: 'people', label: 'People' },
@@ -103,6 +106,10 @@ interface Person {
   email: string;
   image: string;
   role: UserRole;
+  portal: PortalId;
+  course: string;
+  department: string;
+  years: number;
   year: number;
   batch: string;
   suspended: boolean;
@@ -115,7 +122,7 @@ interface Person {
   isYou: boolean;
 }
 
-type PersonAction = { person: Person; kind: 'role' | 'suspend' | 'restore' | 'confirm' | 'security' };
+type PersonAction = { person: Person; kind: 'role' | 'suspend' | 'restore' | 'confirm' | 'security' | 'studies' };
 
 function People() {
   const [search, setSearch] = useState('');
@@ -200,6 +207,7 @@ function People() {
                   </div>
                   <div className={cn(styles.boardSub, 'row', 'gap-2', 'wrap')}>
                     <span className="truncate">{person.email}</span>
+                    {(person.role === 'student' || person.role === 'mentor') && <span>{studiesLine(person)}</span>}
                     <Chip tone={person.role === 'admin' ? 'rose' : person.role === 'moderator' ? 'violet' : 'slate'}>
                       {ROLE_META[person.role].label}
                     </Chip>
@@ -232,6 +240,11 @@ function People() {
                   >
                     Role
                   </Button>
+                  {(person.role === 'student' || person.role === 'mentor') && (
+                    <Button size="sm" variant="secondary" aria-label={`What ${person.name} studies`} onClick={() => setActing({ person, kind: 'studies' })}>
+                      Course
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="ghost"
@@ -281,7 +294,17 @@ function People() {
           }}
         />
       )}
-      {acting && acting.kind !== 'security' && (
+      {acting?.kind === 'studies' && (
+        <StudiesDialog
+          person={acting.person}
+          onClose={() => setActing(null)}
+          onDone={() => {
+            setActing(null);
+            refetch();
+          }}
+        />
+      )}
+      {acting && acting.kind !== 'security' && acting.kind !== 'studies' && (
         <PersonDialog
           action={acting}
           onClose={() => setActing(null)}
@@ -638,6 +661,7 @@ const ACTION_LABEL: Record<string, string> = {
   'account.provisioned_sso': 'Joined via single sign-on',
   'account.password_reset': 'Reset their password',
   'account.deleted': 'Deleted their account',
+  'studies.changed': 'Corrected what someone studies',
   'role.changed': 'Changed a role',
   'user.suspended': 'Suspended an account',
   'user.restored': 'Restored an account',
@@ -663,6 +687,7 @@ const ACTION_LABEL: Record<string, string> = {
   'college.updated': 'Changed the college’s settings',
   'college.branded': 'Changed the college’s look',
   'college.cv_format': 'Changed the CV format',
+  'platform.feed': 'Changed who shares a feed',
   'college.pilot': 'Set the pilot’s goals',
   'college.plan': 'Started a paid plan',
   'college.plan_asked': 'Asked to pay by bank transfer',
@@ -698,6 +723,7 @@ function describeDetail(entry: AuditEntry): string {
     const to = ROLE_META[d.to as UserRole]?.label ?? d.to;
     return `${from} → ${to}${d.reason ? ` · “${d.reason}”` : ''}`;
   }
+  if (entry.action === 'studies.changed') return `${d.from} → ${d.to}`;
   if (typeof d.reason === 'string' && d.reason) return `“${d.reason}”`;
   if (typeof d.resolution === 'string') return d.resolution.replace('_', ' ');
   if (Array.isArray(d.fields) && d.fields.length) return `changed ${d.fields.join(', ')}`;
