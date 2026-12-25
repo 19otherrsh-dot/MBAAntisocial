@@ -196,6 +196,7 @@ What to add next, in this order. Each is described in [HANDOFF.md](HANDOFF.md):
 | `querySrv ENOTFOUND` | The address has a typing mistake, or a space at either end |
 | "Set SEED_PASSWORD to one of your own first" | Do the `SEED_PASSWORD` step, in the same window |
 | Vercel: "Root Directory does not exist" | It is building an old version. `main` needs the finished work, and Root Directory must be `apps/student` or `apps/alumni` |
+| Vercel: "Deployment Blocked", about the commit author | The free plan only builds a **private** repository from changes its owner made, and Claude's changes are not. Keep the repository public until you move to Pro, or move first |
 | Vercel: "Invalid environment configuration" | The build log names the setting. Fix it under Settings → Environment Variables, and redeploy |
 | `/api/health` says `unreachable` | `MONGODB_URI` in Vercel is wrong, or step 1.4 is missing |
 | No **Staging** label | `APP_ENV=staging` was missing when it was built. Add it and redeploy |
