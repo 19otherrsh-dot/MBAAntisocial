@@ -16,7 +16,7 @@
     "@ai-sdk/react": "^4.0.212",
     "@campus/core": "*",
     "@campus/ui": "*",
-    "@sentry/nextjs": "11.28.0",
+    "@sentry/nextjs": "11.29.0",
     "ai": "^7.1.16",
     "cloudinary": "^2.12.0",
     "fontkit": "^3.1.1",

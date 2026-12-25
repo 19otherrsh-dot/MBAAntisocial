@@ -14,7 +14,7 @@
   "dependencies": {
     "@campus/core": "*",
     "@campus/ui": "*",
-    "@sentry/nextjs": "11.28.0",
+    "@sentry/nextjs": "11.29.0",
     "jsqr": "1.4.0",
     "lucide-react": "^1.94.0",
     "mongoose": "^9.13.6",
