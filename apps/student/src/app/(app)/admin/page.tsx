@@ -241,7 +241,7 @@ function People() {
                     Role
                   </Button>
                   {(person.role === 'student' || person.role === 'mentor') && (
-                    <Button size="sm" variant="secondary" aria-label={`What ${person.name} studies`} onClick={() => setActing({ person, kind: 'studies' })}>
+                    <Button size="sm" variant="secondary" aria-label={`Course for ${person.name}`} onClick={() => setActing({ person, kind: 'studies' })}>
                       Course
                     </Button>
                   )}

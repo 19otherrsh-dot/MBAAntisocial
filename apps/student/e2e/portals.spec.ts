@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { authFile } from './global-setup';
-import { dismissCelebrations, open } from './helpers';
+import { dismissCelebrations, open, setUpTwoStep } from './helpers';
 
 /** Each field's own app: what someone sees follows from what they study. */
 
@@ -41,5 +41,22 @@ test('a law senior is offered a lawyer’s sessions, and publishes what they saw
   await dialog.getByRole('button', { name: 'Publish', exact: true }).click();
   expect((await sent).postDataJSON().sessionType).toBe('moot');
   await dismissCelebrations(page);
+  await page.context().close();
+});
+
+test('an admin puts right a wrong course, and the log says so', async ({ browser }) => {
+  const page = await (await browser.newContext({ storageState: authFile('admin') })).newPage();
+  await open(page, '/admin');
+  await setUpTwoStep(page, '/admin');
+  await page.getByLabel('Search people').fill('classmate12@');
+  await page.getByRole('button', { name: 'Course for Lavanya Krishnan' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('What do you study?').selectOption('engineering');
+  await dialog.getByLabel('Course', { exact: true }).selectOption('B.Tech');
+  await dialog.getByLabel('Year', { exact: true }).selectOption('3');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('B.Tech, third year')).toBeVisible();
+  await open(page, '/admin?tab=audit');
+  await expect(page.getByText('MBA, second year → B.Tech, third year').first()).toBeVisible();
   await page.context().close();
 });
