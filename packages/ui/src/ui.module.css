@@ -74,7 +74,7 @@
 
 .danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 .danger:hover:not(:disabled) { background: var(--danger-hover); }
 
@@ -453,6 +453,8 @@
   flex-direction: column;
   gap: var(--s-4);
 }
+/* On a short screen it scrolls. Nothing in it gives way, or a row that can scroll sideways is squeezed flat. */
+.dialogBody > * { flex-shrink: 0; }
 
 .dialogFooter {
   display: flex;

@@ -63,11 +63,13 @@
   text-align: center;
 }
 
-.footerNote a {
+/* Underlined, so that a link within a sentence is not told apart by colour alone. */
+.footerNote a, .subtitle a {
   color: var(--accent-text);
   font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
-.footerNote a:hover { text-decoration: underline; }
 
 /* ───────────────────────── Aside ───────────────────────── */
 

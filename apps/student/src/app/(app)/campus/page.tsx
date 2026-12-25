@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
@@ -93,9 +94,7 @@ export default function CampusReportPage() {
           <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={refetch}>
             Refresh
           </Button>
-          <a href="/api/campus/report?format=csv" download>
-            <Button icon={<Download size={16} />}>Export CSV</Button>
-          </a>
+          <ButtonLink plain href="/api/campus/report?format=csv" download icon={<Download size={16} />}>Export CSV</ButtonLink>
         </div>
       </div>
 

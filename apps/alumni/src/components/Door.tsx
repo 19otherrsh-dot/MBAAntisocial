@@ -89,7 +89,7 @@ export default function Door({ eventId }: { eventId: string }) {
             {shown.slice(0, MOST_SHOWN).map((guest) => (
               <div key={guest.id} className={styles.name}>
                 <span>{guest.name}<br /><span className={appStyles.hint}>{about(guest)}</span></span>
-                {guest.inAt ? <span className="row gap-2"><Chip tone="teal">{formatTime(guest.inAt)}</Chip><Button size="sm" variant="ghost" aria-label={`Undo ${guest.name}`} onClick={() => undo(guest)}>Undo</Button></span> : <Button size="sm" aria-label={`Let ${guest.name} in`} onClick={() => checkIn(guest)}>Let in</Button>}
+                {guest.inAt ? <span className="row gap-2"><Chip tone="teal">{formatTime(guest.inAt)}</Chip><Button size="sm" variant="ghost" aria-label={`Undo ${guest.name}`} onClick={() => undo(guest)}>Undo</Button></span> : <Button size="sm" aria-label={`Let in ${guest.name}`} onClick={() => checkIn(guest)}>Let in</Button>}
               </div>
             ))}
             {shown.length > MOST_SHOWN && <p className={appStyles.hint}>{shown.length - MOST_SHOWN} more. Type a name.</p>}

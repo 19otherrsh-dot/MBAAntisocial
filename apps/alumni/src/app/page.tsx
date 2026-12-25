@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Wordmark } from '@/components/Logo';
 import Points from '@/components/Points';
 import styles from './alumni.module.css';
@@ -9,17 +9,13 @@ export default function Landing() {
     <>
       <header className={styles.header}>
         <Wordmark />
-        <Link href="/login">
-          <Button variant="secondary">Sign in</Button>
-        </Link>
+        <ButtonLink href="/login" variant="secondary">Sign in</ButtonLink>
       </header>
       <main className={styles.main}>
         <section className={styles.hero}>
           <h1>You graduated. You did not leave.</h1>
           <p>Your batch, your college, and the students who came after you, in one place your college runs.</p>
-          <Link href="/login">
-            <Button size="lg">Sign in</Button>
-          </Link>
+          <ButtonLink href="/login" size="lg">Sign in</ButtonLink>
           <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>
             New here? Use the link or QR code your college shared, or the one it emailed you.
           </p>

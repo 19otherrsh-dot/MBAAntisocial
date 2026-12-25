@@ -61,6 +61,7 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
 
   return (
     <div className={cn(styles.shell, collapsed && styles.shellCollapsed)}>
+      <a href="#content" className="skip-link">Skip to content</a>
       <Sidebar brand={brand} collapsed={collapsed} onToggle={toggle} />
 
       <div className={styles.main}>
@@ -92,7 +93,7 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
           </div>
         </header>
 
-        <main className={styles.content}>
+        <main id="content" className={styles.content} tabIndex={-1}>
           {/*
            * Keyed by route, so every navigation hands the old page out and the
            * new one in as a view transition. The shell around it never moves —

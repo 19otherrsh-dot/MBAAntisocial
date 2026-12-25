@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import type { MyMembership, PlanView } from '@campus/core/dues/service';
 import { rupees } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
@@ -53,7 +53,7 @@ function Standing({ member }: { member: NonNullable<MyMembership['member']> }) {
       </div>
       {replace.error && <Banner variant="danger">{replace.error}</Banner>}
       <div className="row gap-2 wrap">
-        <Link href="/membership/card"><Button>Show card</Button></Link>
+        <ButtonLink href="/membership/card">Show card</ButtonLink>
         <Button variant="ghost" loading={replace.pending} onClick={() => replace.run()}>Replace card</Button>
       </div>
       <details>

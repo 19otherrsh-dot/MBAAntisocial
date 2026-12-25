@@ -32,7 +32,7 @@ export default function TimePicker({ from, value, onChange }: { from: string; va
         {days.map((entry) => {
           const date = new Date(entry);
           return (
-            <button key={entry} type="button" className={cn(styles.day, entry === day && styles.picked)} aria-pressed={entry === day} aria-label={date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => setPicked(entry)}>
+            <button key={entry} type="button" className={cn(styles.day, entry === day && styles.picked)} aria-pressed={entry === day} onClick={() => setPicked(entry)}>
               <span>{date.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
               {date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
             </button>

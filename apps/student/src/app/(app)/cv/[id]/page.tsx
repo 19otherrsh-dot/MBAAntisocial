@@ -8,6 +8,7 @@ import { SECTION_META, type CvVersionInput } from '@campus/core/cv/content';
 import { labelOf } from '@campus/core/cv/format';
 import type { RoleTrack } from '@campus/core/constants';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
@@ -29,7 +30,7 @@ export default function VersionPage({ params }: { params: Promise<{ id: string }
   if (error) return <Banner variant="danger">{error}</Banner>;
   if (!data) return <div className="skeleton" style={{ height: 480 }} />;
   const version = data.versions.find((entry) => entry._id === id);
-  if (!version) return <EmptyState title="That version does not exist" action={<Link href="/cv?view=versions"><Button tabIndex={-1}>See your versions</Button></Link>} />;
+  if (!version) return <EmptyState title="That version does not exist" action={<ButtonLink href="/cv?view=versions">See your versions</ButtonLink>} />;
   return <Version data={data} version={version} onSaved={(saved) => mutate((current) => ({ ...current, ...saved }))} />;
 }
 
@@ -63,7 +64,7 @@ function Version({ data, version, onSaved }: { data: CvData; version: CvVersion;
         <div className="row gap-2 wrap">
           {data.versions.length > 1 && <Button variant="ghost" icon={<Trash2 size={15} />} onClick={remove}>Delete</Button>}
           {changed ? <Button variant="secondary" icon={<Download size={15} />} disabled title="Save first">Download PDF</Button>
-            : <a href={`/api/cv/versions/${version._id}/pdf`}><Button variant="secondary" icon={<Download size={15} />} tabIndex={-1}>Download PDF</Button></a>}
+            : <ButtonLink plain href={`/api/cv/versions/${version._id}/pdf`} variant="secondary" icon={<Download size={15} />}>Download PDF</ButtonLink>}
           <Button onClick={() => save.run()} loading={save.pending} disabled={!changed}>Save</Button>
         </div>
       </div>

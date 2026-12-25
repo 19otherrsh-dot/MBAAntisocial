@@ -6,6 +6,7 @@ import type { GuestList } from '@campus/core/events/manage';
 import { inRupees } from '@campus/core/payments/paise';
 import { formatDateTime, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
@@ -37,7 +38,7 @@ export default function Guests({ id, paid, canRemove, onChanged }: { id: string;
       <div className={styles.filters}>
         <Input label="Search" type="search" icon={<Search size={15} />} placeholder="Name" value={q} onChange={(event) => setQ(event.target.value)} />
         <Select label="Show" value={status} onChange={(event) => setStatus(event.target.value)} options={STATES.filter(([value]) => paid || value !== 'held').map(([value, label]) => ({ value, label }))} />
-        <a href={`${path}/file`} download><Button variant="secondary" icon={<Download size={15} />}>Download list</Button></a>
+        <ButtonLink plain href={`${path}/file`} download variant="secondary" icon={<Download size={15} />}>Download list</ButtonLink>
       </div>
       {error && <Banner variant="danger">{error}</Banner>}
       {!data && !error && <div className="skeleton" style={{ height: 160 }} />}

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { HELP_TOPICS, HELP_TOPIC_IDS, type HelpTopic } from '@campus/core/alumni/topics';
 import { CHOICE_IDS, PURPOSES, type Choice } from '@campus/core/alumni/purposes';
 import { GUARDED, GUARDED_FIELDS, LEVELS, LEVEL_IDS } from '@campus/core/alumni/visibility';
 import { formatDate } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner } from '@campus/ui/Display';
 import { Checkbox, Input, Select, Switch, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
@@ -32,7 +32,7 @@ export default function Me() {
           <p>{viewer.isAlum ? 'What other alumni see, and who gets to see it.' : `You are here as staff of ${viewer.college}.`}</p>
         </div>
         <div className="row gap-2">
-          {viewer.isAlum && <Link href={`/people/${viewer.id}`}><Button variant="secondary">See your page</Button></Link>}
+          {viewer.isAlum && <ButtonLink href={`/people/${viewer.id}`} variant="secondary">See your page</ButtonLink>}
           <SignOutButton />
         </div>
       </div>

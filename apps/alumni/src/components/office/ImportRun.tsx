@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Download, Undo2 } from 'lucide-react';
 import { pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Progress, Stat } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { useConfirm } from '@campus/ui/useConfirm';
@@ -120,7 +121,7 @@ function Counts({ data }: { data: ImportProgress }) {
 function Problems({ data, id }: { data: ImportProgress; id: string }) {
   if (data.counts.problem + data.counts.repeat + data.withNotes === 0) return null;
   return (
-    <Banner variant="warning" title="Some rows need a look" action={<a href={`/api/office/imports/${id}/problems`} download><Button size="sm" variant="secondary" icon={<Download size={14} />}>Download them</Button></a>}>
+    <Banner variant="warning" title="Some rows need a look" action={<ButtonLink plain href={`/api/office/imports/${id}/problems`} download size="sm" variant="secondary" icon={<Download size={14} />}>Download them</ButtonLink>}>
       Rows that could not be read, repeats, and rows where something was left out. Fix them in the file you download and import that; nobody is added twice.
     </Banner>
   );

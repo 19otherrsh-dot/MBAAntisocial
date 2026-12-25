@@ -6,7 +6,7 @@ export const metadata = { title: 'Offline' };
 /** Served by the service worker when a page is requested with no connection. */
 export default function OfflinePage() {
   return (
-    <div
+    <main
       style={{
         minHeight: '100dvh',
         display: 'flex',
@@ -25,6 +25,6 @@ export default function OfflinePage() {
         Pages you opened recently still work. Everything else comes back the moment the campus
         Wi-Fi does.
       </p>
-    </div>
+    </main>
   );
 }

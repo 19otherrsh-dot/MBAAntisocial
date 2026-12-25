@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import Button from '../Button';
+import ButtonLink from '../ButtonLink';
 import { Input } from '../Field';
 import { Banner } from '../Display';
 import { useAction, useApiQuery } from '../client/hooks';
@@ -40,9 +40,7 @@ export default function StepUpGate({ children, setupHref = '/profile#security' }
           These tools change other people’s accounts, so they need a second step beyond your password.
           It takes a minute with an authenticator app.
         </p>
-        <Link href={setupHref}>
-          <Button>Set it up</Button>
-        </Link>
+        <ButtonLink href={setupHref}>Set it up</ButtonLink>
       </div>
     );
   }

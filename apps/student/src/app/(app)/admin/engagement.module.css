@@ -81,15 +81,20 @@
   border-radius: var(--r-sm, 8px);
   box-shadow: var(--shadow-sm, 0 2px 8px rgb(0 0 0 / 0.12));
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 120ms;
+  /* Takes no room until it is shown, or the outer ones make a narrow page scroll sideways. */
+  display: none;
   z-index: 2;
 }
 
 .column:hover .tooltip,
-.column:focus-visible .tooltip { opacity: 1; }
+.column:focus-visible .tooltip { display: block; }
+/* The outer ones lean inwards. */
+.column:nth-child(-n + 3) .tooltip { left: 0; transform: none; }
+.column:nth-child(n + 6) .tooltip { left: auto; right: 0; transform: none; }
 
 .axis span { white-space: nowrap; }
+/* On the narrowest screens even every other label is too wide for its column. */
+@media (max-width: 400px) { .axis { overflow: hidden; } }
 
 .axis {
   display: grid;

@@ -22,7 +22,7 @@ import type { SeasonOverview } from '@/components/season/types';
 import Mascot from '@/components/game/Mascot';
 import g from '@/components/game/game.module.css';
 import { Chip, Stat, Banner, Avatar } from '@campus/ui/Display';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import {
   cn,
   describeDeadline,
@@ -317,11 +317,9 @@ export default function HomePage() {
                     No sessions booked. Seniors have published slots — take one before placement
                     season does the deciding for you.
                   </p>
-                  <Link href="/sessions">
-                    <Button size="sm" variant="secondary">
+                  <ButtonLink href="/sessions" size="sm" variant="secondary">
                       Browse open slots
-                    </Button>
-                  </Link>
+                    </ButtonLink>
                 </div>
               ) : (
                 upcoming.map((slot) => (
@@ -389,11 +387,9 @@ export default function HomePage() {
               icon={<Sparkles size={16} />}
               title="Juniors are looking for slots"
               action={
-                <Link href="/profile">
-                  <Button size="sm" variant="soft">
+                <ButtonLink href="/profile" size="sm" variant="soft">
                     Set up hosting
-                  </Button>
-                </Link>
+                  </ButtonLink>
               }
             >
               You can host mocks. Publish a couple of windows a week — you set the cap, and requests

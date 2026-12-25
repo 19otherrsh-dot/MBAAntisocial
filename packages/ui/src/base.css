@@ -68,6 +68,7 @@
   --warning: var(--amber);
   --danger: var(--rose);
   --danger-hover: #b8293e;
+  --on-danger: #ffffff;
 
   /* Elevation — soft and low; nothing floats dramatically */
   --shadow-xs: 0 1px 2px rgb(23 22 28 / 0.05);
@@ -173,6 +174,7 @@
     --slate-text: #b4b0c0;
 
     --danger-hover: #ff8a96;
+    --on-danger: #22060b;
 
     --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
     --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
@@ -233,6 +235,7 @@
   --slate-text: #b4b0c0;
 
   --danger-hover: #ff8a96;
+  --on-danger: #22060b;
 
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
@@ -392,6 +395,10 @@ ul, ol { list-style: none; }
 }
 
 /* Visible to screen readers only. */
+/* The first thing Tab reaches on every page, and only then seen. */
+.skip-link { position: fixed; left: var(--s-4); top: -60px; z-index: 60; padding: var(--s-2) var(--s-4); background: var(--accent); color: var(--on-accent); border-radius: var(--r-md); }
+.skip-link:focus { top: var(--s-3); }
+
 .sr-only {
   position: absolute;
   width: 1px;

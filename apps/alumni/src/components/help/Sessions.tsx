@@ -1,10 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { CalendarClock } from 'lucide-react';
 import type { OfferInput } from '@campus/core/mentoring/offers';
 import { formatDate, pluralise } from '@campus/core/utils';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import SessionList, { type Slot } from '@campus/ui/sessions/SessionList';
@@ -17,7 +16,7 @@ export interface OwnOffer {
   usedThisMonth: number;
 }
 
-const settle = (label: string) => <Link href="/help/settings"><Button size="sm">{label}</Button></Link>;
+const settle = (label: string) => <ButtonLink href="/help/settings" size="sm">{label}</ButtonLink>;
 
 export default function Sessions() {
   const { data: own } = useApiQuery<OwnOffer>('/api/offer');

@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Briefcase, Building, Send, Plus, Trash2 } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Textarea, Select, Switch } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
@@ -184,25 +184,19 @@ export default function JobsPage() {
                     ) : (
                       <>
                         {job.link && (
-                          <Link href={job.link} target="_blank" rel="noreferrer noopener">
-                            <Button size="sm" variant="secondary">
+                          <ButtonLink href={job.link} target="_blank" rel="noreferrer noopener" size="sm" variant="secondary">
                               Details
-                            </Button>
-                          </Link>
+                            </ButtonLink>
                         )}
                         {/* Posting with "happy to be contacted" is the explicit
                             opt-in the messaging gate honours, so this button is
                             never a cold DM. */}
                         {job.invitesContact && (
-                          <Link
-                            href={`/messages?peer=${job.author._id}&draft=${encodeURIComponent(
+                          <ButtonLink href={`/messages?peer=${job.author._id}&draft=${encodeURIComponent(
                               `Hi ${job.author.name.split(' ')[0]} — I saw "${job.title}" on Opportunities and would like to know more.`
-                            )}`}
-                          >
-                            <Button size="sm" icon={<Send size={14} />}>
+                            )}`} size="sm" icon={<Send size={14} />}>
                               Get in touch
-                            </Button>
-                          </Link>
+                            </ButtonLink>
                         )}
                       </>
                     )}

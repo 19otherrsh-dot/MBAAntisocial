@@ -6,6 +6,7 @@ import { CalendarPlus, Plus } from 'lucide-react';
 import type { RunList as Results } from '@campus/core/events/manage';
 import { whenIs } from '@campus/core/events/when';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
@@ -28,7 +29,7 @@ export default function RunList() {
   return (
     <>
       <Head title="Run events" body={viewer.isOffice ? 'Everything your college and its chapters have planned.' : 'Events for the chapters you lead.'}>
-        <Link href="/organise/new"><Button icon={<Plus size={16} />}>New event</Button></Link>
+        <ButtonLink href="/organise/new" icon={<Plus size={16} />}>New event</ButtonLink>
       </Head>
       <div className={appStyles.stack}>
         <Segmented ariaLabel="Which events" value={when} onChange={setWhen} options={[{ value: 'ahead', label: 'Coming up' }, { value: 'past', label: 'Past' }]} />

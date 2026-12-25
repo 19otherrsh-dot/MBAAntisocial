@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@campus/core/utils';
@@ -19,79 +19,78 @@ interface DialogProps {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Long enough for a button that was waiting on the answer to be usable again. */
+const BACK_ON_MS = 60;
+
 /**
  * A modal with the accessibility behaviour a modal actually needs: focus moves
  * in on open and returns to the trigger on close, Tab is trapped inside, Escape
  * dismisses, and the page behind it cannot scroll.
  */
-export default function Dialog({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  footer,
-  wide,
-}: DialogProps) {
+export default function Dialog({ open, ...rest }: DialogProps) {
+  return open && typeof document !== 'undefined' ? createPortal(<Panel {...rest} />, document.body) : null;
+}
+
+/** Exists only while the dialog is open. */
+function Panel({ onClose, title, description, children, footer, wide }: Omit<DialogProps, 'open'>) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const previouslyFocused = useRef<HTMLElement | null>(null);
+  // Where to go back to. Noted before anything inside is on the page, since a
+  // field with `autoFocus` has already taken the focus by the time effects run.
+  const [cameFrom] = useState(() => document.activeElement as HTMLElement | null);
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
+  // Always the newest `onClose`, without the effect below starting again. That
+  // would move focus back to the first control at every letter typed.
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onClose();
+      return;
+    }
 
-      if (event.key !== 'Tab' || !panelRef.current) return;
+    if (event.key !== 'Tab' || !panelRef.current) return;
 
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)
-      ).filter((el) => el.offsetParent !== null);
-      if (focusable.length === 0) return;
+    const focusable = Array.from(
+      panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)
+    ).filter((el) => el.offsetParent !== null);
+    if (focusable.length === 0) return;
 
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
 
-      // Wrap focus at both ends so Tab cannot escape to the page behind.
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    },
-    [onClose]
-  );
+    // Wrap focus at both ends so Tab cannot escape to the page behind.
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
 
   useEffect(() => {
-    if (!open) return;
-
-    previouslyFocused.current = document.activeElement as HTMLElement | null;
-
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', handleKeyDown);
+    const onKeyDown = (event: KeyboardEvent) => handleKeyDown(event);
+    document.addEventListener('keydown', onKeyDown);
 
     // Defer so the panel has mounted before focus moves into it.
     const raf = requestAnimationFrame(() => {
-      const target = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE);
-      (target ?? panelRef.current)?.focus();
+      const panel = panelRef.current;
+      if (!panel || panel.contains(document.activeElement)) return;
+      (panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel).focus();
     });
 
     return () => {
       cancelAnimationFrame(raf);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = overflow;
-      previouslyFocused.current?.focus();
+      cameFrom?.focus();
+      // The button may be switched off until whatever it started has ended.
+      setTimeout(() => { if (document.activeElement === document.body) cameFrom?.focus(); }, BACK_ON_MS);
     };
-  }, [open, handleKeyDown]);
+  }, [cameFrom]);
 
-  if (!open || typeof document === 'undefined') return null;
-
-  return createPortal(
+  return (
     <div
       className={styles.dialogBackdrop}
       onMouseDown={(event) => {
@@ -129,7 +128,6 @@ export default function Dialog({
 
         {footer && <div className={styles.dialogFooter}>{footer}</div>}
       </div>
-    </div>,
-    document.body
+    </div>
   );
 }

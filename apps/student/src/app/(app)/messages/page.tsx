@@ -138,7 +138,7 @@ function Messages() {
 
   return (
     <div className={cn(chat.shell, peerId && chat.shellOpen)}>
-      <aside className={chat.list}>
+      <aside className={chat.list} aria-label="Conversations">
         <div className={chat.listHead}>Messages</div>
         <div className={chat.listBody}>
           {list.loading ? (

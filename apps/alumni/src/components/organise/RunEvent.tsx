@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { RunView } from '@campus/core/events/manage';
 import type { PhotoView } from '@campus/core/events/photos';
 import { whenIs } from '@campus/core/events/when';
 import { inRupees } from '@campus/core/payments/paise';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, Segmented, Stat } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
@@ -50,8 +50,8 @@ export default function RunEvent({ id }: { id: string }) {
       <Head title={event.title} body={[whenIs(event), event.venue].filter(Boolean).join(', ')}>
         <Chip tone={STATE[event.status].tone} size="lg">{STATE[event.status].label}</Chip>
         {event.status === 'draft' && event.canEdit && <Button loading={act.pending} onClick={() => act.run('publish')}>Publish</Button>}
-        {event.status === 'published' && <Link href={`/events/${id}`}><Button variant="secondary">See its page</Button></Link>}
-        {event.status === 'published' && !over && <a href={`/door/${id}`}><Button>Check people in</Button></a>}
+        {event.status === 'published' && <ButtonLink href={`/events/${id}`} variant="secondary">See its page</ButtonLink>}
+        {event.status === 'published' && !over && <ButtonLink plain href={`/door/${id}`}>Check people in</ButtonLink>}
       </Head>
       <div className={appStyles.stack}>
         {act.error && <Banner variant="danger">{act.error}</Banner>}

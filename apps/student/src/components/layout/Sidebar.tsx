@@ -32,7 +32,7 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
   };
 
   return (
-    <aside className={cn(styles.sidebar, collapsed && styles.collapsed)}>
+    <aside className={cn(styles.sidebar, collapsed && styles.collapsed)} aria-label="Menu">
       <div className={styles.brandRow}>
         <Link href="/home" className={styles.brand} aria-label="MBAAntisocial home">
           <LogoMark size={26} />

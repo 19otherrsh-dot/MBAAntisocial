@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Building2, CalendarDays, CircleUserRound, Gift, HandHeart, Newspaper, UsersRound } from 'lucide-react';
+import { APPS } from '@campus/core/apps';
 import College, { type CollegeChoice } from '@campus/ui/College';
 import { cn } from '@campus/core/utils';
 import { useViewer, type ViewerInfo } from '@/lib/client/viewer';
@@ -41,10 +42,10 @@ export default function Shell({ brand, colleges, children }: {
 
   return (
     <>
-      <a href="#content" className={styles.skip}>Skip to content</a>
+      <a href="#content" className="skip-link">Skip to content</a>
       <header className={styles.header}>
         <div className={styles.bar}>
-          <Link href="/home" aria-label="Home" className={styles.wide}><Wordmark /></Link>
+          <Link href="/home" aria-label={`${APPS.alumni.name}, home`} className={styles.wide}><Wordmark /></Link>
           <Link href="/home" aria-label="Home" className={styles.narrow}><LogoMark size={28} /></Link>
           {/* The switcher names the college when there is a logo or a choice. */}
           {!brand?.logoUrl && colleges.length < 2 && <span className={styles.college}>{viewer.college}</span>}

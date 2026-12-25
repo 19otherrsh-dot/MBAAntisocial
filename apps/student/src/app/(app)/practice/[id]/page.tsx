@@ -7,6 +7,7 @@ import { KIND_META, type PracticeStatus } from '@campus/core/practice/kinds';
 import type { PracticePage } from '@campus/core/practice/service';
 import { formatDateTime, hostnameOf, pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import Markdown from '@campus/ui/Markdown';
 import { useToast } from '@campus/ui/Toast';
@@ -27,7 +28,7 @@ export type Practice = Omit<PracticePage, Dated> & { startsAt: string; now: stri
 export default function PracticeRoom({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data, error, setData } = useLive<Practice>(`/api/practice/${id}`, 5000);
-  if (error && !data) return <EmptyState title="That practice does not exist" body="It may have been set up at another college." action={<Link href="/practice"><Button tabIndex={-1}>See what is on</Button></Link>} />;
+  if (error && !data) return <EmptyState title="That practice does not exist" body="It may have been set up at another college." action={<ButtonLink href="/practice">See what is on</ButtonLink>} />;
   if (!data) return <div className="skeleton" style={{ height: 420 }} />;
   return <Room data={data} onChange={setData} />;
 }

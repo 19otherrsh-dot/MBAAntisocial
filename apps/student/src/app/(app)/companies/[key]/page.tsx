@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Bot, Building, Plus } from 'lucide-react';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { pluralise } from '@campus/core/utils';
@@ -24,9 +24,7 @@ export default function CompanyPage() {
         title="Nothing here yet"
         body={error ?? undefined}
         action={
-          <Link href="/companies">
-            <Button variant="secondary">All companies</Button>
-          </Link>
+          <ButtonLink href="/companies" variant="secondary">All companies</ButtonLink>
         }
       />
     );
@@ -51,15 +49,11 @@ export default function CompanyPage() {
           </p>
         </div>
         <div className="row gap-2 wrap">
-          <Link href={`/ai-interview?company=${encodeURIComponent(data.name)}${data.pipeline[0] ? `&track=${data.pipeline[0].track}` : ''}`}>
-            <Button variant="secondary" icon={<Bot size={16} />}>
+          <ButtonLink href={`/ai-interview?company=${encodeURIComponent(data.name)}${data.pipeline[0] ? `&track=${data.pipeline[0].track}` : ''}`} variant="secondary" icon={<Bot size={16} />}>
               Practise
-            </Button>
-          </Link>
+            </ButtonLink>
           {data.pipeline.length === 0 && (
-            <Link href={`/pipeline?add=${encodeURIComponent(data.name)}`}>
-              <Button icon={<Plus size={16} />}>Track</Button>
-            </Link>
+            <ButtonLink href={`/pipeline?add=${encodeURIComponent(data.name)}`} icon={<Plus size={16} />}>Track</ButtonLink>
           )}
         </div>
       </div>

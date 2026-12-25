@@ -280,8 +280,7 @@ export default function PathPage() {
             </Link>
             <button
               type="button"
-              className={g.chunky}
-              style={{ background: 'var(--slate)', boxShadow: '0 4px 0 color-mix(in srgb, var(--slate) 55%, #000)' }}
+              className={cn(g.chunky, g.chunkySlate)}
               onClick={() => {
                 setSoundOn(!soundOn);
                 if (!soundOn) setTimeout(() => playSound('claim'), 30);

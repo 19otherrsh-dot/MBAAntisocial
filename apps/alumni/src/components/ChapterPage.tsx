@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
 import { Banner } from '@campus/ui/Display';
 import { Textarea } from '@campus/ui/Field';
@@ -37,7 +37,7 @@ export default function ChapterPage({ id }: { id: string }) {
     <>
       <Head title={chapter.name} body={pluralise(chapter.members, 'member')}>
         {viewer.isAlum && <Button variant={chapter.joined ? 'secondary' : 'primary'} onClick={toggle}>{chapter.joined ? 'Leave' : 'Join'}</Button>}
-        {chapter.canManage && <Link href="/organise"><Button variant="secondary">Run events</Button></Link>}
+        {chapter.canManage && <ButtonLink href="/organise" variant="secondary">Run events</ButtonLink>}
       </Head>
       <div className={styles.narrow}>
         <section className={styles.card} aria-labelledby="about">
@@ -57,7 +57,7 @@ export default function ChapterPage({ id }: { id: string }) {
         <section className={styles.card} aria-labelledby="members">
           <h2 id="members" className={styles.section}>Members</h2>
           <p className={styles.hint}>{chapter.unlisted > 0 ? `${pluralise(chapter.unlisted, 'member')} chose not to be in the directory.` : 'Everyone here is in the directory.'}</p>
-          <div><Link href={`/directory?chapter=${id}`}><Button variant="secondary">See members</Button></Link></div>
+          <div><ButtonLink href={`/directory?chapter=${id}`} variant="secondary">See members</ButtonLink></div>
         </section>
       </div>
       {editing && <Describe id={id} about={chapter.about} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refetch(); }} />}

@@ -99,7 +99,7 @@ test('prices are set on screen, and a college goes from trial to paid by itself,
   const waiting = admin.getByRole('region', { name: 'Waiting for your transfer' });
   await expect(waiting).toContainText('123456789012');
   await fitsAPhone(admin);
-  await waiting.getByRole('button', { name: 'Proforma invoice' }).click();
+  await waiting.getByRole('link', { name: 'Proforma invoice' }).click();
   await expect(admin.getByRole('heading', { name: 'Proforma invoice' })).toBeVisible();
   await expect(admin.getByText('GST at 18%')).toBeVisible();
   await fitsAPhone(admin);

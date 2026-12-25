@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Gift, Plus } from 'lucide-react';
 import { GIFT_TYPE_META, GIFT_TYPES, type GiftType } from '@campus/core/giving/law';
 import type { GivingDesk } from '@campus/core/giving/office';
 import { toPaise } from '@campus/core/payments/paise';
 import { formatDate, pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
@@ -58,7 +58,7 @@ function Card({ appeal, onEdit, onChanged }: { appeal: Row; onEdit: () => void; 
       {move.error && <Banner variant="danger">{move.error}</Banner>}
       <div className="row gap-2 wrap" style={{ marginTop: 'auto' }}>
         {appeal.state === 'draft' && <Button size="sm" loading={move.pending} aria-label={`Open ${appeal.title}`} onClick={() => move.run(true)}>Open</Button>}
-        <Link href={`/giving/${appeal.id}`}><Button size="sm" variant="secondary" aria-label={`Look at ${appeal.title}`}>Look at it</Button></Link>
+        <ButtonLink href={`/giving/${appeal.id}`} size="sm" variant="secondary" aria-label={`Look at it: ${appeal.title}`}>Look at it</ButtonLink>
         {appeal.state !== 'closed' && <Button size="sm" variant="ghost" aria-label={`Edit ${appeal.title}`} onClick={onEdit}>Edit</Button>}
         {appeal.state !== 'closed' && <Button size="sm" variant="ghost" aria-label={`${appeal.state === 'draft' ? 'Delete' : 'Close'} ${appeal.title}`} onClick={() => move.run(false)}>{appeal.state === 'draft' ? 'Delete' : 'Close'}</Button>}
       </div>

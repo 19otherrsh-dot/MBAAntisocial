@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { CalendarClock, FileText, Flame, RotateCcw, Square } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Segmented } from '@campus/ui/Display';
 import Markdown from '@campus/ui/Markdown';
 import { errorMessage } from '@campus/ui/client/api';
@@ -198,9 +198,7 @@ export default function ResumeRoastPage() {
 
           {!busy && roast && (
             <div className={chat.scoreActions} style={{ marginTop: 'var(--s-6)' }}>
-              <Link href="/sessions?sessionType=resume_review">
-                <Button icon={<CalendarClock size={16} />}>Get a senior to review the rewrite</Button>
-              </Link>
+              <ButtonLink href="/sessions?sessionType=resume_review" icon={<CalendarClock size={16} />}>Get a senior to review the rewrite</ButtonLink>
               <Button variant="secondary" icon={<RotateCcw size={16} />} onClick={reset}>
                 Roast another version
               </Button>

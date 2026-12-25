@@ -32,19 +32,19 @@ test('checking people in carries on with no signal, survives a reload, and is se
 
   await page.context().setOffline(true);
   await page.getByLabel('Find by name').fill('ishaan');
-  await page.getByRole('button', { name: 'Let Ishaan Gupta in' }).click();
+  await page.getByRole('button', { name: 'Let in Ishaan Gupta' }).click();
   await expect(answer(page)).toContainText('Ishaan Gupta is in');
   await expect(page.getByText('No signal. Carry on, 1 will be sent when it is back.')).toBeVisible();
   // The phone is dropped, and the page opened again with no signal at all.
   await page.reload();
   await expect(page.getByText('1 of 3 are in')).toBeVisible();
-  await page.getByRole('button', { name: 'Let Rhea Gupta in' }).click();
+  await page.getByRole('button', { name: 'Let in Rhea Gupta' }).click();
   await expect(page.getByText('2 of 3 are in')).toBeVisible();
 
   // Meanwhile, someone at another door lets in the third.
   const other = await (await browser.newContext(as('lakshmi'))).newPage();
   await other.goto(door);
-  await other.getByRole('button', { name: 'Let Lakshmi Menon in' }).click();
+  await other.getByRole('button', { name: 'Let in Lakshmi Menon' }).click();
   await expect(other.getByText('1 of 3 are in')).toBeVisible();
 
   await page.context().setOffline(false);
@@ -59,7 +59,7 @@ test('a ticket opens with no signal, and is gone from the phone after signing ou
   const { events } = await (await page.request.get('/api/events?when=mine')).json();
   const id = events.find((event: { title: string }) => event.title === COFFEE).id;
   await page.goto(`/events/${id}`);
-  await page.getByRole('button', { name: 'Show tickets' }).click();
+  await page.getByRole('link', { name: 'Show tickets' }).click();
   await expect(page.getByText('Saved on this phone.')).toBeVisible();
   await page.context().setOffline(true);
   await page.goto(`/events/${id}/ticket`);

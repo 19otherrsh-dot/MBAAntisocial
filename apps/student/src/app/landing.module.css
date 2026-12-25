@@ -290,6 +290,11 @@
 .footerLinks { display: flex; gap: var(--s-4); flex-wrap: wrap; }
 .footerLinks a:hover { color: var(--text); }
 
+@media (max-width: 380px) {
+  .nav { gap: var(--s-2); padding: var(--s-3); }
+  .navActions { gap: 0; }
+}
+
 @media (max-width: 600px) {
   .hero { padding-top: var(--s-6); }
   .heroActions { width: 100%; flex-direction: column; }

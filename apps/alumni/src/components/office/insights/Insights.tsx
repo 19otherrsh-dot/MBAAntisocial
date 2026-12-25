@@ -7,7 +7,7 @@ import { inRupees } from '@campus/core/payments/paise';
 import { percentOf, type Share } from '@campus/core/reporting/span';
 import type { OfficeReport, Period } from '@campus/core/reporting/report';
 import { formatDate, pluralise } from '@campus/core/utils';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Stat } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -34,7 +34,7 @@ export default function Insights() {
     <>
       <Head title="Insights" body="How your alumni network is doing. These are counts, without names.">
         <Select aria-label="Period" value={days} onChange={(event) => setDays(event.target.value as `${Period}`)} options={PERIODS} />
-        <a href={`/api/office/insights/csv?days=${days}`} download="alumni-report.csv"><Button variant="secondary" icon={<Download size={16} />}>Download</Button></a>
+        <ButtonLink plain href={`/api/office/insights/csv?days=${days}`} download="alumni-report.csv" variant="secondary" icon={<Download size={16} />}>Download</ButtonLink>
       </Head>
       {error && <Banner variant="danger">{error}</Banner>}
       {data ? <Sections report={data} within={within} /> : !error && <div className="skeleton" style={{ height: 620 }} />}
@@ -45,7 +45,7 @@ export default function Insights() {
 function Sections({ report, within }: { report: Report; within: string }) {
   const { reach, members, help, events, giving, freshness } = report;
   if (reach.listed === 0 && members.all === 0) {
-    return <Banner variant="info" title="Nothing to count yet" action={<Link href="/office/import"><Button size="sm">Import a list</Button></Link>}>Bring in your list of alumni, and this page fills up as they join.</Banner>;
+    return <Banner variant="info" title="Nothing to count yet" action={<ButtonLink href="/office/import" size="sm">Import a list</ButtonLink>}>Bring in your list of alumni, and this page fills up as they join.</Banner>;
   }
   const ofList = (value: number) => (reach.listed ? `${percentOf({ count: value, of: reach.listed })}%` : undefined);
   return (

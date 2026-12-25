@@ -8,6 +8,7 @@ import { GRADES, GRADE_META, type Grade } from '@campus/core/cards/schedule';
 import type { Sitting } from '@campus/core/cards/service';
 import { pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState, Progress } from '@campus/ui/Display';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -76,7 +77,7 @@ function Session({ cards }: { cards: Sitting['cards'] }) {
       <EmptyState
         art={<PartyPopper size={40} strokeWidth={1.4} />} title={done > 0 ? `${pluralise(done, 'card')} done` : 'Nothing is due'}
         body={done > 0 ? 'That is it for now. They come back when you are about to forget them.' : 'Everything you know is resting. Come back tomorrow, or add a deck.'}
-        action={<Link href="/cards"><Button tabIndex={-1}>Back to your decks</Button></Link>}
+        action={<ButtonLink href="/cards">Back to your decks</ButtonLink>}
       />
     );
   }

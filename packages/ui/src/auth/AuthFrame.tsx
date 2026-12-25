@@ -16,7 +16,7 @@ export default function AuthFrame({ logo, brand, aside, children }: AuthFramePro
   return (
     <div className={styles.page}>
       <BrandStyle css={brand?.css} />
-      <div className={styles.formSide}>
+      <main className={styles.formSide}>
         <div className={styles.formHeader}>
           {logo}
           {brand && (
@@ -27,7 +27,7 @@ export default function AuthFrame({ logo, brand, aside, children }: AuthFramePro
           )}
         </div>
         {children}
-      </div>
+      </main>
 
       <aside className={styles.aside}>
         <h2 className={styles.asideTitle}>{aside.title}</h2>

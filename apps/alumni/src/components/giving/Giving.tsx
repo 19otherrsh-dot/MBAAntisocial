@@ -33,7 +33,7 @@ export default function Giving() {
       {data?.appeals.length === 0 && <EmptyState art={<Gift size={28} />} title="Nothing to give to yet" body="When your college opens an appeal, it shows up here." />}
       <div className={styles.appeals}>
         {data?.appeals.map((appeal) => (
-          <Link key={appeal.id} href={`/giving/${appeal.id}`} className={styles.appeal} aria-label={appeal.title}>
+          <Link key={appeal.id} href={`/giving/${appeal.id}`} className={styles.appeal}>
             <div className="row gap-2"><strong className="grow">{appeal.title}</strong>{!appeal.taking && <Chip>Closed</Chip>}</div>
             {appeal.about && <p className={styles.clip}>{appeal.about}</p>}
             <div style={{ marginTop: 'auto' }}><Raised appeal={appeal} /></div>

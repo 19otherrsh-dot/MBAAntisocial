@@ -17,7 +17,7 @@ interface Plan {
 /** Sets up an event on screen and publishes it. Gives back its id. */
 async function organise(page: Page, { title, days = 1, places = 20, price, guest }: Plan): Promise<string> {
   await page.goto('/organise');
-  await page.getByRole('button', { name: 'New event' }).click();
+  await page.getByRole('link', { name: 'New event' }).click();
   await page.getByLabel('Name', { exact: true }).first().fill(title);
   await page.getByLabel('Starts').fill(inDays(days, 20));
   await page.getByLabel('Ends').fill(inDays(days, 23));
@@ -36,7 +36,7 @@ async function organise(page: Page, { title, days = 1, places = 20, price, guest
   await page.getByRole('button', { name: 'Save as a draft' }).click();
   await page.waitForURL(/\/organise\/[0-9a-f]{24}$/);
   await page.getByRole('button', { name: 'Publish' }).click();
-  await expect(page.getByRole('button', { name: 'See its page' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'See its page' })).toBeVisible();
   return page.url().split('/').pop()!;
 }
 
@@ -70,7 +70,7 @@ test('someone buys tickets, is told once however often Razorpay reports it, and 
   await page.waitForURL(`**/events/${id}`);
   await expect(page.getByRole('heading', { name: 'You are going' })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Receipt ALM/ })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Show tickets' }).click();
+  await page.getByRole('link', { name: 'Show tickets' }).click();
   await expect(page.getByRole('img', { name: /QR code for/ })).toHaveCount(2);
 
   await page.goto('/payments');
@@ -234,7 +234,7 @@ test('a membership has a card that anyone can check, until it is replaced', asyn
   await expect(page.getByRole('heading', { name: /^Member until/ })).toBeVisible();
   const card = async () => (await (await page.request.get('/api/membership')).json()).member.cardUrl as string;
   const url = await card();
-  await page.getByRole('button', { name: 'Show card' }).click();
+  await page.getByRole('link', { name: 'Show card' }).click();
   await expect(page.getByRole('img', { name: 'QR code to check this card' })).toBeVisible();
   await fitsTheScreen(page);
 

@@ -8,6 +8,7 @@ import { ROLE_TRACK_META } from '@campus/core/constants';
 import { CV_LIMITS, tailor } from '@campus/core/cv/content';
 import { pluralise, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Chip, EmptyState } from '@campus/ui/Display';
 import styles from '../app.module.css';
 import VersionDialog from './VersionDialog';
@@ -35,8 +36,8 @@ export default function Versions({ data, onChanged, onWrite }: { data: CvData; o
               <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>{version.headline || `${shown} of ${pluralise(data.content.entries.length, 'entry', 'entries')}`}</p>
               <p className="dim" style={{ fontSize: 'var(--t-xs)' }}>Changed {timeAgo(version.updatedAt)}</p>
               <div className="row gap-2 wrap">
-                <Link href={`/cv/${version._id}`}><Button size="sm" tabIndex={-1}>Open</Button></Link>
-                <a href={`/api/cv/versions/${version._id}/pdf`} aria-label={`Download ${version.name}`}><Button size="sm" variant="secondary" icon={<Download size={14} />} tabIndex={-1} aria-hidden>PDF</Button></a>
+                <ButtonLink href={`/cv/${version._id}`} size="sm">Open</ButtonLink>
+                <ButtonLink plain href={`/api/cv/versions/${version._id}/pdf`} aria-label={`PDF of ${version.name}`} size="sm" variant="secondary" icon={<Download size={14} />}>PDF</ButtonLink>
               </div>
             </article>
           );

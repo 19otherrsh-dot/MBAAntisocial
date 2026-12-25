@@ -79,7 +79,7 @@ function Group({ row }: { row: Row }) {
   const status = STATUS[row.status];
   const full = row.taken >= row.seats;
   return (
-    <Link href={`/practice/${row._id}`} className={own.card} aria-label={`${KIND_META[row.kind].label}: ${row.title || 'surprise topic'}, ${formatDateTime(row.startsAt)}`}>
+    <Link href={`/practice/${row._id}`} className={own.card}>
       <div className="row gap-2 wrap">
         <Chip tone={row.kind === 'gd' ? 'violet' : 'blue'}>{KIND_META[row.kind].label}</Chip>
         {row.joined ? <Chip tone={status.tone}>{status.label}</Chip> : full && <Chip tone="slate">Full</Chip>}

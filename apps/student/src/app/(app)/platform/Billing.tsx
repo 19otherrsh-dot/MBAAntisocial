@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import type { BillingDesk } from '@campus/core/billing/office';
 import type { StandingState } from '@campus/core/billing/standing';
@@ -10,6 +9,7 @@ import { inRupees, toPaise } from '@campus/core/payments/paise';
 import { PLAN_IDS, PLANS } from '@campus/core/plans/registry';
 import { formatDate, pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, Segmented } from '@campus/ui/Display';
 import { Checkbox, Input, Select, Textarea } from '@campus/ui/Field';
@@ -124,7 +124,7 @@ function Transfers({ desk, onChanged }: Desk) {
           </div>
           <div className="row gap-2 wrap">
             <Button size="sm" aria-label={`The money from ${bill.college} has arrived`} onClick={() => setMatching(bill)}>It has arrived</Button>
-            {bill.invoice ? <Chip outline>Invoice {bill.invoice} sent</Chip> : <><Link href={`/bills/${bill.id}`}><Button size="sm" variant="secondary">Proforma</Button></Link><Button size="sm" variant="ghost" onClick={() => act.run('invoice', bill)}>Send tax invoice first</Button></>}
+            {bill.invoice ? <Chip outline>Invoice {bill.invoice} sent</Chip> : <><ButtonLink href={`/bills/${bill.id}`} size="sm" variant="secondary">Proforma</ButtonLink><Button size="sm" variant="ghost" onClick={() => act.run('invoice', bill)}>Send tax invoice first</Button></>}
             <Button size="sm" variant="ghost" onClick={() => act.run('let_go', bill)}>Cancel</Button>
           </div>
         </article>

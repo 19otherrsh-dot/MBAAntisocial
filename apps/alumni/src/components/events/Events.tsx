@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CalendarDays } from 'lucide-react';
 import type { EventCard as Card } from '@campus/core/events/read';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState, Segmented } from '@campus/ui/Display';
 import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
@@ -38,7 +39,7 @@ export default function Events() {
           <h1>Events</h1>
           <p>Reunions, meetups and talks from {viewer.college}, your batch and your chapters.</p>
         </div>
-        {viewer.canOrganise && <Link href="/organise"><Button variant="secondary">Run events</Button></Link>}
+        {viewer.canOrganise && <ButtonLink href="/organise" variant="secondary">Run events</ButtonLink>}
       </div>
       <div className={appStyles.stack}>
         <Segmented ariaLabel="Which events" value={when} onChange={setWhen} options={[{ value: 'ahead', label: 'Coming up' }, { value: 'mine', label: 'Yours' }, { value: 'past', label: 'Past' }]} />

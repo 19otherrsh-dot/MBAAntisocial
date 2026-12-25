@@ -10,6 +10,7 @@ import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Archive, Download, KeyRound, Pencil, Plus, Search, ShieldAlert, UserCheck, UserX } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
@@ -728,11 +729,9 @@ function AuditTrail() {
           options={[{ value: '', label: 'All actions' }, ...Object.entries(ACTION_LABEL).map(([value, label]) => ({ value, label }))]}
         />
         <div className={styles.toolbarPush}>
-          <a href={csvHref} download>
-            <Button variant="secondary" icon={<Download size={16} />}>
+          <ButtonLink plain href={csvHref} download variant="secondary" icon={<Download size={16} />}>
               Export CSV
-            </Button>
-          </a>
+            </ButtonLink>
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import { Download } from 'lucide-react';
 import type { PaymentRow, Reconciliation } from '@campus/core/payments/office';
 import { inRupees } from '@campus/core/payments/paise';
 import Button from '../Button';
+import ButtonLink from '../ButtonLink';
 import { Banner } from '../Display';
 import { Input, Select } from '../Field';
 import { api } from '../client/api';
@@ -43,7 +44,7 @@ export default function Check({ path, connected, foreign }: { path: string; conn
         {check.error && !check.fieldErrors.to && <Banner variant="danger">{check.error}</Banner>}
         <div className="row gap-2 wrap">
           <Button loading={check.pending} disabled={!connected || !ready} onClick={() => check.run()}>Check</Button>
-          {ready && <a href={`${path}/file?${new URLSearchParams(period(from, to))}`} download><Button variant="secondary" icon={<Download size={15} />}>Download for your accountant</Button></a>}
+          {ready && <ButtonLink plain href={`${path}/file?${new URLSearchParams(period(from, to))}`} download variant="secondary" icon={<Download size={15} />}>Download for your accountant</ButtonLink>}
         </div>
       </section>
       <div role="status">{result && <Result result={result} />}</div>

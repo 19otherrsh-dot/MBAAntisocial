@@ -9,6 +9,7 @@ import { GST_STATES } from '@campus/core/payments/gst';
 import { inRupees } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
 import Button from '../Button';
+import ButtonLink from '../ButtonLink';
 import Dialog from '../Dialog';
 import { Banner, Chip } from '../Display';
 import { Input, Select, Textarea } from '../Field';
@@ -80,8 +81,8 @@ function Waiting({ plan, onChanged }: { plan: MyPlan; onChanged: () => void }) {
           </dl>
           <div className="row gap-2 wrap">
             {bill.invoices.length > 0
-              ? bill.invoices.map((invoice) => <Link key={invoice.id} href={`/invoices/${invoice.id}`}><Button variant="secondary" icon={<FileText size={15} />}>{invoiceTitle(invoice.kind)} {invoice.number}</Button></Link>)
-              : <><Link href={`/bills/${bill.id}`}><Button variant="secondary" icon={<FileText size={15} />}>Proforma invoice</Button></Link><Button variant="ghost" loading={withdraw.pending} onClick={() => withdraw.run(bill.id)}>Choose again</Button></>}
+              ? bill.invoices.map((invoice) => <ButtonLink key={invoice.id} href={`/invoices/${invoice.id}`} variant="secondary" icon={<FileText size={15} />}>{invoiceTitle(invoice.kind)} {invoice.number}</ButtonLink>)
+              : <><ButtonLink href={`/bills/${bill.id}`} variant="secondary" icon={<FileText size={15} />}>Proforma invoice</ButtonLink><Button variant="ghost" loading={withdraw.pending} onClick={() => withdraw.run(bill.id)}>Choose again</Button></>}
           </div>
           {bill.invoices.length === 0 && plan.contact && <p className={styles.hint}>If your accounts office needs a tax invoice before it can pay, write to us and we will send one.</p>}
         </div>

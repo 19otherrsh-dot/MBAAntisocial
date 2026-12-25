@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { EventView } from '@campus/core/events/read';
 import { formatDateTime, formatTime } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
@@ -44,7 +45,7 @@ export default function Booking({ event, booking, onChanged }: { event: EventVie
       <ul className={styles.list}>
         {booking.people.map((person) => <li key={person.id} className={styles.line}><span>{person.name}</span><span>{person.type}</span></li>)}
       </ul>
-      {booking.status === 'confirmed' && !event.over && !event.cancelled && <Link href={`/events/${event.id}/ticket`}><Button fullWidth>Show {booking.people.length > 1 ? 'tickets' : 'ticket'}</Button></Link>}
+      {booking.status === 'confirmed' && !event.over && !event.cancelled && <ButtonLink href={`/events/${event.id}/ticket`} fullWidth>Show {booking.people.length > 1 ? 'tickets' : 'ticket'}</ButtonLink>}
       {booking.status === 'held' && <Button loading={pay.pending} onClick={() => pay.run()}>Go to payment</Button>}
       {booking.invoices.map((invoice) => <Link key={invoice.id} href={`/invoices/${invoice.id}`} className={appStyles.postLink}>{invoice.kind === 'credit_note' ? 'Refund note' : 'Receipt'} {invoice.number}</Link>)}
       {!over && <Button variant="ghost" loading={cancel.pending} onClick={() => cancel.run()}>{booking.status === 'waiting' ? 'Leave the waiting list' : 'Cancel booking'}</Button>}

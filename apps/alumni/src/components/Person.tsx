@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowLeft, UserX } from 'lucide-react';
 import { HELP_TOPICS } from '@campus/core/alumni/topics';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import HelpBadge from '@campus/ui/help/HelpBadge';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -32,7 +32,7 @@ export default function PersonView({ id }: { id: string }) {
     <div className={styles.narrow}>
       {back}
       {person.isMe && (
-        <Banner variant="info" action={<Link href="/me"><Button size="sm" variant="secondary">Edit</Button></Link>}>
+        <Banner variant="info" action={<ButtonLink href="/me" size="sm" variant="secondary">Edit</ButtonLink>}>
           {person.listed ? 'This is you. Others may see less, depending on what you chose.' : 'This is you. You are not in the directory, so nobody else can open this page.'}
         </Banner>
       )}

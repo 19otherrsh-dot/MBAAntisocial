@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { Search, Upload, Library, ArrowBigUp, Download, History, FileText } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Input, Select } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -157,11 +157,9 @@ export default function ResourcesPage() {
           variant="warning"
           title="Read the sharing policy before uploading"
           action={
-            <Link href="/legal/honor-code">
-              <Button size="sm" variant="soft">
+            <ButtonLink href="/legal/honor-code" size="sm" variant="soft">
                 Read it
-              </Button>
-            </Link>
+              </ButtonLink>
           }
         >
           This library is for notes, summaries, and past papers — not work that is still being

@@ -4,6 +4,7 @@ import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Swords, ExternalLink, Bookmark, BookmarkCheck, CalendarPlus, Trophy, Users } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Select } from '@campus/ui/Field';
 import { Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -258,11 +259,9 @@ function CompsView() {
                   >
                     Track deadline
                   </Button>
-                  <a href={comp.url} target="_blank" rel="noopener noreferrer nofollow">
-                    <Button size="sm" variant="secondary" iconAfter={<ExternalLink size={13} />}>
+                  <ButtonLink plain href={comp.url} target="_blank" rel="noopener noreferrer nofollow" size="sm" variant="secondary" iconAfter={<ExternalLink size={13} />}>
                       Details
-                    </Button>
-                  </a>
+                    </ButtonLink>
                   {comp.saveCount > 0 && (
                     <span className="dim" style={{ fontSize: 'var(--t-xs)', marginLeft: 'auto' }}>
                       {pluralise(comp.saveCount, 'save')}

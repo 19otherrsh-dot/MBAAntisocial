@@ -303,6 +303,9 @@
 .chunky:hover { filter: brightness(1.07); }
 .chunky:active { transform: translateY(3px); box-shadow: 0 1px 0 #05463b; }
 .chunky:disabled { opacity: 0.5; cursor: default; }
+/* Dark in both themes, like the teal, since the writing on it is white. */
+.chunkySlate { background: #525a70; box-shadow: 0 4px 0 #2d323f; }
+.chunkySlate:active { box-shadow: 0 1px 0 #2d323f; }
 .chunkyGold { background: var(--amber); color: #1f1300; box-shadow: 0 4px 0 color-mix(in srgb, var(--amber) 55%, #000); }
 .chunkyGold:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--amber) 55%, #000); }
 .chunkyGlow { animation: glow 1.6s var(--ease) infinite; }

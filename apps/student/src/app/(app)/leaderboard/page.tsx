@@ -2,9 +2,8 @@
 
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { Trophy, Flame, EyeOff } from 'lucide-react';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
@@ -117,11 +116,9 @@ function Standings() {
           icon={<EyeOff size={16} />}
           title="You are not on this board"
           action={
-            <Link href="/profile">
-              <Button size="sm" variant="soft">
+            <ButtonLink href="/profile" size="sm" variant="soft">
                 Change that
-              </Button>
-            </Link>
+              </ButtonLink>
           }
         >
           Ranking is off unless you turn it on. Public comparison is a documented stressor for exactly

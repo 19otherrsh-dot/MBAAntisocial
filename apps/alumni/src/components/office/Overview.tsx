@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Download, Upload } from 'lucide-react';
 import { METRIC_META, type Metric } from '@campus/core/plans/registry';
 import { pluralise } from '@campus/core/utils';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Progress, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { OfficeOverview } from '@/lib/records/service';
@@ -40,7 +40,7 @@ export default function Overview() {
   return (
     <>
       <Head title="Alumni office" body={`Everything ${data.college} needs to bring its alumni together.`}>
-        <Link href="/office/import"><Button icon={<Upload size={16} />}>Import a list</Button></Link>
+        <ButtonLink href="/office/import" icon={<Upload size={16} />}>Import a list</ButtonLink>
       </Head>
       <div className={styles.stack}>
         {!data.emailReady && <Banner variant="warning" title="Email is not set up">Invitations and news cannot be sent yet. You can still copy personal links, or share the QR code below. Ask the platform team to add email.</Banner>}
@@ -53,7 +53,7 @@ export default function Overview() {
             {todo.map((item) => (
               <div key={item.count} className="row gap-3 wrap">
                 <span className="grow">{item.text(counts[item.count])}</span>
-                <Link href={item.href}><Button size="sm" variant="secondary" aria-label={`Open: ${item.text(counts[item.count])}`}>Open</Button></Link>
+                <ButtonLink href={item.href} size="sm" variant="secondary" aria-label={`Open: ${item.text(counts[item.count])}`}>Open</ButtonLink>
               </div>
             ))}
           </section>
@@ -84,7 +84,7 @@ export default function Overview() {
               <div className={`${styles.stack} grow`} style={{ minWidth: 220 }}>
                 <p className={styles.hint}>Put it on a poster, a slide or an invitation. People on your list get their link by email; anyone else is confirmed by their batch or by you.</p>
                 <CopyLink url={`${origin}/join/${data.slug}`} />
-                <div><a href="/api/office/qr" download="join-qr.svg"><Button variant="secondary" icon={<Download size={16} />}>Download the code</Button></a></div>
+                <div><ButtonLink plain href="/api/office/qr" download="join-qr.svg" variant="secondary" icon={<Download size={16} />}>Download the code</ButtonLink></div>
               </div>
             </div>
           ) : (

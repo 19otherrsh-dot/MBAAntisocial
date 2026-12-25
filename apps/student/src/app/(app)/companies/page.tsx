@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Building, CalendarDays, Search } from 'lucide-react';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Input } from '@campus/ui/Field';
 import { Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -92,9 +92,7 @@ export default function CompaniesPage() {
               : 'Nobody has added anything about that one. Track it to start its page.'
           }
           action={
-            <Link href={`/pipeline?add=${encodeURIComponent(search.trim())}`}>
-              <Button>Track {search.trim() || 'a company'}</Button>
-            </Link>
+            <ButtonLink href={`/pipeline?add=${encodeURIComponent(search.trim())}`}>Track {search.trim() || 'a company'}</ButtonLink>
           }
         />
       ) : (

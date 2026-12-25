@@ -6,7 +6,7 @@ import { FIRST_DAY, LAW, taxYearLabel, taxYearOf } from '@campus/core/giving/law
 import type { StatementSummary } from '@campus/core/giving/statement';
 import { inRupees } from '@campus/core/payments/paise';
 import { pluralise } from '@campus/core/utils';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Stat } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -39,8 +39,8 @@ export default function Statement() {
             {data.bigCash > 0 && <Banner variant="warning">{pluralise(data.bigCash, 'cash gift')} of more than ₹2,000. The donor gets no deduction for those. Ask your accountant how to report them.</Banner>}
             {data.test > 0 && <p className={styles.hint}>{pluralise(data.test, 'gift')} made with practice keys left out.</p>}
             <div className="row gap-2 wrap">
-              <a href={`${PATH}/file?year=${year}&what=form`} download><Button disabled={data.ready.gifts === 0} icon={<Download size={15} />}>Rows for {data.form}</Button></a>
-              <a href={`${PATH}/file?year=${year}&what=gifts`} download><Button variant="secondary" icon={<Download size={15} />}>Every gift, with receipts</Button></a>
+              <ButtonLink plain href={`${PATH}/file?year=${year}&what=form`} download disabled={data.ready.gifts === 0} icon={<Download size={15} />}>Rows for {data.form}</ButtonLink>
+              <ButtonLink plain href={`${PATH}/file?year=${year}&what=gifts`} download variant="secondary" icon={<Download size={15} />}>Every gift, with receipts</ButtonLink>
             </div>
           </>
         )}

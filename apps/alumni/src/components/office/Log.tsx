@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Download, ScrollText } from 'lucide-react';
 import { formatDateTime } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
@@ -28,7 +29,7 @@ export default function Log() {
   return (
     <>
       <Head title="Activity" body="Who did what. It cannot be edited or deleted.">
-        <a href="/api/office/audit?format=csv" download><Button variant="secondary" icon={<Download size={16} />}>Download</Button></a>
+        <ButtonLink plain href="/api/office/audit?format=csv" download variant="secondary" icon={<Download size={16} />}>Download</ButtonLink>
       </Head>
       <div className={styles.stack}>
         <div style={{ maxWidth: 280 }}><Select label="Show" value={action} onChange={(event) => setAction(event.target.value)} options={[{ value: '', label: 'Everything' }, ...Object.entries(OFFICE_ACTION_LABELS).map(([value, label]) => ({ value, label }))]} /></div>

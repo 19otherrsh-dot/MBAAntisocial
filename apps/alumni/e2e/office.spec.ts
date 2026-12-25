@@ -20,7 +20,7 @@ test('a spreadsheet goes from upload to preview to imported, and back again', as
   await expect(page.getByText('Name is empty')).toBeVisible();
   await fitsTheScreen(page);
   const problems = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download them' }).click();
+  await page.getByRole('link', { name: 'Download them' }).click();
   expect((await problems).suggestedFilename()).toBe('alumni-list-to-fix.csv');
   await page.getByRole('button', { name: 'Import 2 people' }).click();
   await expect(page.getByRole('heading', { name: 'alumni-list.xlsx is in' })).toBeVisible();
@@ -111,7 +111,7 @@ test('the office is locked until two-step verification is on', async ({ browser 
   await page.goto('/office');
   await expect(page.getByRole('heading', { name: 'Turn on two-step verification' })).toBeVisible();
   expect((await page.request.get('/api/office/records')).status()).toBe(403);
-  await page.getByRole('button', { name: 'Set it up' }).click();
+  await page.getByRole('link', { name: 'Set it up' }).click();
   await expect(page).toHaveURL(/\/me#security$/);
   await expect(page.getByRole('button', { name: 'Set up two-step verification' })).toBeVisible();
 });
@@ -131,7 +131,7 @@ test('the office can see how it is going, and take the figures with it', async (
   await fitsTheScreen(page);
 
   const file = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download' }).click();
+  await page.getByRole('link', { name: 'Download' }).click();
   expect((await file).suggestedFilename()).toBe('alumni-report.csv');
 
   await page.getByRole('region', { name: 'By batch' }).getByRole('link').first().click();

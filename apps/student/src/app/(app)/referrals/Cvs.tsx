@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Download, FileText, Trash2, Upload } from 'lucide-react';
 import { formatDate, formatFileSize } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api, notifyMutation } from '@campus/ui/client/api';
@@ -72,7 +73,7 @@ export default function Cvs() {
             <div className="truncate">{cv.name}</div>
             <div className={styles.slotRole}>{formatFileSize(cv.size)}, added {formatDate(cv.createdAt)}</div>
           </div>
-          <a href={`/api/cvs/${cv._id}`} aria-label={`Download ${cv.name}`}><Button size="sm" variant="ghost" icon={<Download size={15} />} tabIndex={-1} aria-hidden /></a>
+          <ButtonLink plain href={`/api/cvs/${cv._id}`} aria-label={`Download ${cv.name}`} size="sm" variant="ghost" icon={<Download size={15} />} />
           <Button size="sm" variant="ghost" icon={<Trash2 size={15} />} aria-label={`Delete ${cv.name}`} onClick={() => remove(cv)} />
         </div>
       ))}

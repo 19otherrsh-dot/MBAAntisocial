@@ -99,7 +99,7 @@ export default function BlackBookPage() {
                   <div>
                     <div className={styles.slotName} style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)' }}>
                       {contact.name}
-                      <button className="icon-btn" onClick={() => setEditing(contact)}>
+                      <button className="icon-btn" aria-label={`Edit ${contact.name}`} onClick={() => setEditing(contact)}>
                          <Edit3 size={14} className="dim" />
                       </button>
                     </div>

@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { Calendar, CalendarCheck2, CalendarX2, Clock, Link2, Link2Off, MessageCircle, MessageSquareQuote, Star, UserX, Video } from 'lucide-react';
 import { downloadIcs } from '@campus/core/calendar';
 import { CANCELLATION_NOTICE_HOURS, rubricFor, SESSION_TYPE_META, type SlotStatus, type Tone } from '@campus/core/constants';
 import { cn, formatDayLabel, formatDuration, formatTimeRange, hostnameOf } from '@campus/core/utils';
 import Button from '../Button';
+import ButtonLink from '../ButtonLink';
 import { Avatar, Chip } from '../Display';
 import { useNow } from '../client/hooks';
 import type { Person, SessionView, Slot } from './types';
@@ -157,9 +157,7 @@ export default function SlotCard({ slot, view, busy, onAction, messageHref }: Sl
           )}
           {/* A completed session is what opens a thread between two students. */}
           {slot.status === 'completed' && person && !officeHours && messageHref && (
-            <Link href={messageHref(person)}>
-              <Button size="sm" variant="secondary" icon={<MessageCircle size={14} />}>Message {person.name.split(' ')[0]}</Button>
-            </Link>
+            <ButtonLink href={messageHref(person)} size="sm" variant="secondary" icon={<MessageCircle size={14} />}>Message {person.name.split(' ')[0]}</ButtonLink>
           )}
           {mine && <span className={cn(styles.fact, 'dim')}><Star size={13} aria-hidden /> Feedback submitted</span>}
         </div>

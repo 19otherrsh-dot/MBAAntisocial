@@ -11,7 +11,7 @@ import {
   EyeOff,
   Scale,
 } from 'lucide-react';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Wordmark } from '@/components/brand/Logo';
 import type { Tone } from '@campus/core/constants';
 import styles from './landing.module.css';
@@ -101,17 +101,14 @@ export default function LandingPage() {
           <Wordmark size={26} />
         </Link>
         <div className={styles.navActions}>
-          <Link href="/login">
-            <Button variant="ghost" size="sm">
+          <ButtonLink href="/login" variant="ghost" size="sm">
               Sign in
-            </Button>
-          </Link>
-          <Link href="/register">
-            <Button size="sm">Get started</Button>
-          </Link>
+            </ButtonLink>
+          <ButtonLink href="/register" size="sm">Get started</ButtonLink>
         </div>
       </nav>
 
+      <main>
       <header className={styles.hero}>
         <span className={styles.eyebrowPill}>
           <span className={styles.pulseDot} aria-hidden />
@@ -129,16 +126,12 @@ export default function LandingPage() {
         </p>
 
         <div className={styles.heroActions}>
-          <Link href="/register">
-            <Button size="lg" iconAfter={<ArrowRight size={17} />}>
+          <ButtonLink href="/register" size="lg" iconAfter={<ArrowRight size={17} />}>
               Join your campus
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button size="lg" variant="secondary">
+            </ButtonLink>
+          <ButtonLink href="/login" size="lg" variant="secondary">
               I already have an account
-            </Button>
-          </Link>
+            </ButtonLink>
         </div>
 
         <p className={styles.heroNote}>Free for students. No ads on the feed — not now, not later.</p>
@@ -232,6 +225,8 @@ export default function LandingPage() {
           </Link>
         </div>
       </section>
+
+      </main>
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>

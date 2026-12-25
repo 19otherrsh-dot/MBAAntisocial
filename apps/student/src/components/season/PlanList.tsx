@@ -1,5 +1,4 @@
-import Link from 'next/link';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import type { PlanItem } from '@/lib/season/plan';
 import { cn, formatDateTime } from '@campus/core/utils';
 import appStyles from '@/app/(app)/app.module.css';
@@ -19,11 +18,9 @@ export default function PlanList({ plan }: { plan: PlanItem[] }) {
             </div>
             <div className={appStyles.miniMeta}>{[item.at && formatDateTime(item.at), item.detail].filter(Boolean).join(' · ')}</div>
           </div>
-          <Link href={item.href} aria-label={`${item.action}: ${item.title}`}>
-            <Button size="sm" variant="soft" tabIndex={-1}>
+          <ButtonLink href={item.href} aria-label={`${item.action}: ${item.title}`} size="sm" variant="soft">
               {item.action}
-            </Button>
-          </Link>
+            </ButtonLink>
         </li>
       ))}
     </ul>

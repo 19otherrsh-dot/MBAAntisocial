@@ -8,7 +8,7 @@ export default function Notice({ logo, title, body, code, children }: {
   children?: React.ReactNode;
 }) {
   return (
-    <div
+    <main
       style={{
         minHeight: '100dvh',
         display: 'flex',
@@ -33,6 +33,6 @@ export default function Notice({ logo, title, body, code, children }: {
       <div className="row gap-3 wrap" style={{ justifyContent: 'center' }}>
         {children}
       </div>
-    </div>
+    </main>
   );
 }

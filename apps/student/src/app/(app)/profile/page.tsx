@@ -10,6 +10,7 @@ import HelpBadge from '@campus/ui/help/HelpBadge';
 import SecuritySettings from '@campus/ui/security/SecuritySettings';
 import YourData from '@campus/ui/security/YourData';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, Stat } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -372,7 +373,7 @@ function ProfileEditor({ me }: { me: Me }) {
                   {has ? <Award size={16} /> : <Lock size={14} />}
                 </span>
                 <div>
-                  <div className={styles.badgeName}>{badge.label}</div>
+                  <div className={styles.badgeName}>{badge.label}{!has && <span className="sr-only"> (not earned yet)</span>}</div>
                   <p className={styles.badgeDesc}>{badge.description}</p>
                 </div>
               </div>
@@ -402,11 +403,9 @@ function ProfileEditor({ me }: { me: Me }) {
             variant="warning"
             icon={<Star size={16} />}
             action={
-              <Link href="/legal/honor-code">
-                <Button size="sm" variant="soft">
+              <ButtonLink href="/legal/honor-code" size="sm" variant="soft">
                   Read and accept
-                </Button>
-              </Link>
+                </ButtonLink>
             }
           >
             Not accepted yet — uploads are blocked until you do.

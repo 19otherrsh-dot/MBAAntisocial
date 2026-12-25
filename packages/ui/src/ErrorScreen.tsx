@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
 import { Home, RotateCcw } from 'lucide-react';
 import Button from './Button';
+import ButtonLink from './ButtonLink';
 import Notice from './Notice';
 
 export interface ErrorScreenProps {
@@ -31,11 +31,9 @@ export default function ErrorScreen({ error, reset, logo, homeLabel }: ErrorScre
       <Button icon={<RotateCcw size={16} />} onClick={reset}>
         Try again
       </Button>
-      <Link href="/home">
-        <Button variant="secondary" icon={<Home size={16} />}>
+      <ButtonLink href="/home" variant="secondary" icon={<Home size={16} />}>
           {homeLabel}
-        </Button>
-      </Link>
+        </ButtonLink>
     </Notice>
   );
 }

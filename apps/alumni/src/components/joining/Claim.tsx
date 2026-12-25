@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import { KeyRound, Mail, UserRound } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner } from '@campus/ui/Display';
 import { Input } from '@campus/ui/Field';
 import { useConfirm } from '@campus/ui/useConfirm';
@@ -58,7 +58,7 @@ export default function Claim({ token, signedInAs }: { token: string; signedInAs
       <div className={styles.formBody}>
         <h1 className={styles.title}>This link cannot be used</h1>
         <p className={styles.subtitle}>{failure}</p>
-        <div className={styles.form}><Link href="/login"><Button variant="secondary">Sign in</Button></Link></div>
+        <div className={styles.form}><ButtonLink href="/login" variant="secondary">Sign in</ButtonLink></div>
       </div>
     );
   }

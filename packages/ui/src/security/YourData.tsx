@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import Button from '../Button';
+import ButtonLink from '../ButtonLink';
 import Dialog from '../Dialog';
 import { Banner } from '../Display';
 import { Checkbox, Input } from '../Field';
@@ -39,9 +40,7 @@ export default function YourData({ body, whatGoes, onDeleted, askColleges }: You
         <p className={styles.settingsHint}>{body}</p>
       </div>
       <div className="row gap-3 wrap">
-        <a href="/api/me/export" download>
-          <Button variant="secondary" icon={<Download size={16} />}>Download my data</Button>
-        </a>
+        <ButtonLink plain href="/api/me/export" download variant="secondary" icon={<Download size={16} />}>Download my data</ButtonLink>
         <Button variant="dangerGhost" icon={<Trash2 size={16} />} onClick={() => setConfirming(true)}>Delete account</Button>
       </div>
 

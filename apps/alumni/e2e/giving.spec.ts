@@ -53,7 +53,7 @@ test('an alum gives, is thanked with a receipt, and can come off the list; the c
   const office = await another(browser, 'office');
   await ready(office);
   await fitsTheScreen(office);
-  const [sample] = await Promise.all([office.waitForEvent('popup'), office.getByRole('button', { name: 'See a sample receipt' }).click()]);
+  const [sample] = await Promise.all([office.waitForEvent('popup'), office.getByRole('link', { name: 'See a sample receipt' }).click()]);
   await expect(sample.getByText('Test. No money was paid')).toBeVisible();
   await expect(sample.getByText(/section 133/)).toBeVisible();
   await openAppeal(office, title);
@@ -124,7 +124,7 @@ test('an alum gives, is thanked with a receipt, and can come off the list; the c
   await section(office, 'Tax statement').click();
   await expect(office.getByText('Missing tax details')).toBeVisible();
   await fitsTheScreen(office);
-  const [file] = await Promise.all([office.waitForEvent('download'), office.getByRole('button', { name: 'Rows for Form 113' }).click()]);
+  const [file] = await Promise.all([office.waitForEvent('download'), office.getByRole('link', { name: 'Rows for Form 113' }).click()]);
   expect(file.suggestedFilename()).toMatch(/^form-113-\d{4}-\d{2}\.csv$/);
 
   // Another college's office finds nothing.

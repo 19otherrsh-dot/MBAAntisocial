@@ -7,6 +7,7 @@ import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { DeckPage } from '@campus/core/cards/service';
 import { pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api, errorMessage } from '@campus/ui/client/api';
@@ -25,7 +26,7 @@ export default function DeckView({ params }: { params: Promise<{ id: string }> }
   const { confirm, dialog } = useConfirm();
   const { data, error, refetch } = useApiQuery<DeckPage>(`/api/cards/decks/${id}`);
   const [open, setOpen] = useState<'deck' | 'add' | DeckPage['cards'][number] | null>(null);
-  if (error) return <EmptyState title="That deck does not exist" body="Its owner may have stopped sharing it." action={<Link href="/cards"><Button tabIndex={-1}>See your decks</Button></Link>} />;
+  if (error) return <EmptyState title="That deck does not exist" body="Its owner may have stopped sharing it." action={<ButtonLink href="/cards">See your decks</ButtonLink>} />;
   if (!data) return <div className="skeleton" style={{ height: 400 }} />;
   const attempt = (work: Promise<unknown>, then: () => void) => work.then(then, (caught) => toast.error('That did not work', errorMessage(caught)));
   const done = () => { setOpen(null); refetch(); };
@@ -56,7 +57,7 @@ export default function DeckView({ params }: { params: Promise<{ id: string }> }
               {data.studying ? <Button variant="ghost" onClick={() => attempt(api.delete(`/api/cards/decks/${id}/study`), refetch)}>Stop studying</Button> : <Button onClick={() => attempt(api.post(`/api/cards/decks/${id}/study`), refetch)}>Add to my decks</Button>}
             </>
           )}
-          {data.studying && data.cards.length > 0 && <Link href={`/cards/study?deck=${id}`}><Button tabIndex={-1}>Study</Button></Link>}
+          {data.studying && data.cards.length > 0 && <ButtonLink href={`/cards/study?deck=${id}`}>Study</ButtonLink>}
         </div>
       </div>
       {data.hidden && <Banner variant="warning">A moderator has stopped this deck being shared. You can still study it.</Banner>}

@@ -404,7 +404,8 @@
   /* On a phone the top bar is the scoreboard: the page title is in the tab
      bar, and profile, theme, and sign-out live in the "More" sheet. */
   .desktopOnly, .desktopOnlyWrap { display: none; }
-  .topbarTitle { display: none; }
+  /* Out of sight, since the page says it again below, and still there for whoever is listening instead of looking. */
+  .topbarTitle { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .topbarActions { margin-left: auto; }
 
   .topbar { padding: 0 var(--s-4); }

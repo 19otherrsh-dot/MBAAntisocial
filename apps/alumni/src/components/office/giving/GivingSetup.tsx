@@ -7,6 +7,7 @@ import type { PaymentSetup } from '@campus/core/payments/account';
 import { LAW } from '@campus/core/giving/law';
 import { formatDate } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
 import { Input, Switch } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
@@ -65,7 +66,7 @@ function Accountant({ setup, onChanged }: { setup: SetupData; onChanged: () => v
     <section className={styles.card} aria-labelledby="accountant">
       <div className={styles.cardHead}><h2 id="accountant" className={styles.section}>Your accountant’s check</h2>{setup.checked && <Chip tone="teal">Checked</Chip>}</div>
       <p className={styles.hint}>Tax rules on donations change, and a wrong receipt is your college’s problem. With real money, appeals can only open once an accountant has looked at a sample. Changing the details above asks for it again.</p>
-      <div><a href="/sample-receipt" target="_blank" rel="noopener"><Button variant="secondary">See a sample receipt</Button></a></div>
+      <div><ButtonLink plain href="/sample-receipt" target="_blank" rel="noopener" variant="secondary">See a sample receipt</ButtonLink></div>
       {setup.checked
         ? <p>{setup.checked.accountant} looked at it. Noted by {setup.checked.name} on {formatDate(setup.checked.at)}.</p>
         : (

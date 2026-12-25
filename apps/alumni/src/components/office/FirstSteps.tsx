@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import { Check, Circle } from 'lucide-react';
-import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Progress } from '@campus/ui/Display';
 import type { OfficeOverview } from '@/lib/records/service';
 import styles from '@/app/(app)/app.module.css';
@@ -43,7 +42,7 @@ export default function FirstSteps({ data }: { data: OfficeOverview }) {
               <strong>{step.title}</strong>{step.done && <span className="sr-only"> (done)</span>}
               {!step.done && <p className={styles.hint}>{step.why}</p>}
             </div>
-            {!step.done && <Link href={step.href}><Button size="sm" variant={i === next ? 'primary' : 'secondary'}>{step.action}</Button></Link>}
+            {!step.done && <ButtonLink href={step.href} size="sm" variant={i === next ? 'primary' : 'secondary'}>{step.action}</ButtonLink>}
           </li>
         ))}
       </ol>

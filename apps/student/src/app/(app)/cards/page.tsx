@@ -8,6 +8,7 @@ import { ROLE_TRACK_META, type RoleTrack } from '@campus/core/constants';
 import type { CardsOverview } from '@campus/core/cards/service';
 import { pluralise } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
@@ -48,7 +49,7 @@ export default function CardsPage() {
                 <div className={own.big}>{waiting === 0 ? 'All done' : pluralise(waiting, 'card')}</div>
                 <p className={own.note}>{waiting === 0 ? (data.doneToday > 0 ? `${pluralise(data.doneToday, 'card')} today. Come back tomorrow.` : 'Nothing is due. Add a deck, or come back tomorrow.') : [data.due > 0 && `${data.due} to revise`, data.fresh > 0 && `${data.fresh} new`].filter(Boolean).join(', ')}</p>
               </div>
-              {waiting > 0 && <Link href="/cards/study"><Button size="lg" tabIndex={-1}>Start</Button></Link>}
+              {waiting > 0 && <ButtonLink href="/cards/study" size="lg">Start</ButtonLink>}
             </section>
           )}
           <section className={styles.section} aria-label="Your decks">

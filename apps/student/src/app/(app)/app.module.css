@@ -273,8 +273,8 @@
 }
 .taskRow:hover { border-color: var(--line-strong); }
 
-.taskDone { opacity: 0.55; transition: opacity var(--dur-slow) var(--ease); }
-.taskDone .taskTitle { text-decoration: line-through; text-decoration-color: var(--text-muted); }
+.taskDone { background: transparent; }
+.taskDone .taskTitle { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--text-muted); }
 
 .taskOverdue { border-color: color-mix(in srgb, var(--rose) 40%, transparent); }
 
@@ -446,6 +446,8 @@
   padding: 8px 0;
   outline: none;
 }
+/* The field has no edge of its own, so its card shows that it is being written in. */
+.composer:has(.composerInput:focus-visible) { border-color: var(--accent); box-shadow: var(--shadow-focus); }
 .composerInput::placeholder { color: var(--text-muted); }
 
 .composerFoot {
@@ -634,6 +636,8 @@
 .boardRowMe {
   background: var(--accent-soft);
 }
+/* The quieter grey is too faint on a tint. */
+.boardRowMe .boardSub, .boardRowMe .boardName > :global(.dim) { color: var(--text-secondary); }
 
 .boardRank {
   font-size: var(--t-md);
@@ -656,7 +660,7 @@
   text-align: right;
 }
 
-.boardScoreLabel { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.boardScoreLabel { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* ───────────────────────── Profile ───────────────────────── */
 
@@ -691,7 +695,9 @@
   background: var(--surface);
 }
 
-.badgeCardLocked { opacity: 0.45; }
+/* Told apart by the padlock, the dashes and the grey. Fading it would make it unreadable. */
+.badgeCardLocked { border-style: dashed; background: transparent; }
+.badgeCardLocked .badgeName { color: var(--text-secondary); font-weight: 500; }
 
 .badgeIcon {
   width: 32px;
@@ -838,6 +844,7 @@
 
 .roundNext { border-color: var(--accent); background: var(--accent-soft); }
 .roundNext .roundPipLabel { color: var(--accent-text); }
+.roundNext .roundPipMeta { color: var(--text-secondary); }
 
 .addRoundPip {
   display: flex;

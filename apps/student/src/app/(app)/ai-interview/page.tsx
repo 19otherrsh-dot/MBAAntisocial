@@ -1,10 +1,10 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { BookOpen, CalendarClock, ClipboardCheck, RotateCcw, Send, Square } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import AiAllowance from '@/components/ai/AiAllowance';
@@ -426,15 +426,11 @@ function Scorecard({
 
       {/* The AI is a warm-up. The point of the product is the senior. */}
       <div className={chat.scoreActions}>
-        <Link href="/sessions">
-          <Button icon={<CalendarClock size={16} />}>Book a senior for the real thing</Button>
-        </Link>
+        <ButtonLink href="/sessions" icon={<CalendarClock size={16} />}>Book a senior for the real thing</ButtonLink>
         {company && (
-          <Link href={`/intel?company=${encodeURIComponent(company)}`}>
-            <Button variant="secondary" icon={<BookOpen size={16} />}>
+          <ButtonLink href={`/intel?company=${encodeURIComponent(company)}`} variant="secondary" icon={<BookOpen size={16} />}>
               See what was asked at {company}
-            </Button>
-          </Link>
+            </ButtonLink>
         )}
         <Button variant="ghost" icon={<RotateCcw size={16} />} onClick={onReset}>
           Go again

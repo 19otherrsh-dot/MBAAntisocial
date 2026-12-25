@@ -31,6 +31,9 @@ const OPEN: Record<string, readonly number[]> = {
   // Not set up here, so it takes nothing from anyone.
   'POST /api/webhooks/resend': [401, 503],
 };
+// There is no screen in this, and going round twice in a minute meets the speed limit.
+test.beforeEach(({}, { project }) => test.skip(project.name === 'mobile'));
+
 const contexts: APIRequestContext[] = [];
 async function as(name?: AccountName) {
   const context = await request.newContext({ baseURL: test.info().project.use.baseURL, storageState: name ? authFile(name) : { cookies: [], origins: [] } });
