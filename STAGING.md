@@ -58,6 +58,16 @@ Point this window at staging. Keep the single quotes:
 $env:MONGODB_URI = 'YOUR STAGING DATABASE ADDRESS'
 ```
 
+These two go in as they are. They keep any settings already on your PC from sending the data somewhere else:
+
+```powershell
+$env:MONGODB_DB_NAME = 'mba-staging'
+```
+
+```powershell
+$env:AUTH_SECRET = 'only-for-this-window-and-used-nowhere-else'
+```
+
 Choose a password for the invented people, 12 characters or more, and save it. The usual demo password
 is public, so the next steps refuse to use it here:
 
@@ -183,6 +193,7 @@ What to add next, in this order. Each is described in [HANDOFF.md](HANDOFF.md):
 | `git pull` or `git switch` refuses because of local changes | Stop there. Do not force it: those may be changes you want |
 | `bad auth` or `Authentication failed` | The password in the address is wrong. Reset it in Atlas → Database Access |
 | It waits a long time and then says it cannot reach a server | Step 1.4 is missing, or your network blocks MongoDB. Try a phone hotspot |
+| `querySrv ENOTFOUND` | The address has a typing mistake, or a space at either end |
 | "Set SEED_PASSWORD to one of your own first" | Do the `SEED_PASSWORD` step, in the same window |
 | Vercel: "Root Directory does not exist" | It is building an old version. `main` needs the finished work, and Root Directory must be `apps/student` or `apps/alumni` |
 | Vercel: "Invalid environment configuration" | The build log names the setting. Fix it under Settings → Environment Variables, and redeploy |
