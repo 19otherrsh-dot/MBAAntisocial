@@ -40,7 +40,9 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
   const [description, setDescription] = useState('');
   const [course, setCourse] = useState('');
   const [professor, setProfessor] = useState('');
-  const [term, setTerm] = useState<string>(portal.terms[0]);
+  // Worked out as it is drawn, because the account, and so the field, may still be loading.
+  const [chosenTerm, setTerm] = useState<string | null>(null);
+  const term = chosenTerm ?? portal.terms[0];
   const [kind, setKind] = useState<ResourceKind>('class_notes');
   // A file sent to the file store, or a link to one hosted elsewhere.
   const [source, setSource] = useState<'file' | 'link'>('file');

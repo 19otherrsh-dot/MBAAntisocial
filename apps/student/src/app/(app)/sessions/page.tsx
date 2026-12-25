@@ -232,9 +232,14 @@ function PublishDialog({
     return toDateTimeLocalValue(start);
   }, []);
 
-  const [sessionType, setSessionType] = useState<SessionType>('mock_interview');
+  const portal = usePortal();
+  const offers = me?.mentorProfile.offers ?? [];
+  const allowedTypes = offers.length > 0 ? offers : [...portal.sessions];
+  const [chosenType, setSessionType] = useState<SessionType | null>(null);
+  const sessionType = chosenType ?? allowedTypes[0];
   const [startAt, setStartAt] = useState(defaultStart);
-  const [minutes, setMinutes] = useState(String(SESSION_TYPE_META.mock_interview.defaultMinutes));
+  const [chosenMinutes, setMinutes] = useState<string | null>(null);
+  const minutes = chosenMinutes ?? String(SESSION_TYPE_META[sessionType].defaultMinutes);
   const [notes, setNotes] = useState('');
   const [meetingLink, setMeetingLink] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -257,9 +262,6 @@ function PublishDialog({
     onDone();
   });
 
-  const offers = me?.mentorProfile.offers ?? [];
-  const portal = usePortal();
-  const allowedTypes = offers.length > 0 ? offers : [...portal.sessions];
 
   if (!open) return null;
 

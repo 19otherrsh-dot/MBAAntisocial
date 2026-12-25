@@ -315,7 +315,7 @@ export default function HomePage() {
                 <div className={styles.miniEmpty}>
                   <p style={{ marginBottom: 'var(--s-3)' }}>
                     No sessions booked. Seniors have published slots — take one before the season
-                    season does the deciding for you.
+                    does the deciding for you.
                   </p>
                   <ButtonLink href="/sessions" size="sm" variant="secondary">
                       Browse open slots
@@ -348,7 +348,7 @@ export default function HomePage() {
             <div className={styles.panelHead}>
               <h3 className={styles.panelTitle}>
                 <Swords size={16} style={{ color: 'var(--amber)' }} />
-                Tracked comps
+                Tracked competitions
               </h3>
               <Link href="/comps" className={styles.panelLink}>
                 Browse <ArrowRight size={12} />

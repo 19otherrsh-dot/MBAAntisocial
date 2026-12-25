@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { contrast, shadesOf } from '@campus/core/branding/palette';
+import { STARTER_DECKS } from '@campus/core/cards/starters';
 import { COMP_CATEGORY_META, PUBLISHED_SESSION_TYPES, ROLE_TRACK_META, ROUND_TYPE_META } from '@campus/core/constants';
 import { movedUp } from '@campus/core/membership/new-year';
 import { EVERY_PORTAL, isPortal, portalOf } from '@campus/core/portals';
@@ -21,6 +22,7 @@ test('every portal offers only things that exist, and something of each kind', (
     for (const contest of portal.contests) assert.ok(COMP_CATEGORY_META[contest], `${id}: ${contest}`);
     for (const kind of portal.practice) assert.ok(KIND_META[kind], `${id}: ${kind}`);
     for (const session of portal.sessions) assert.ok((PUBLISHED_SESSION_TYPES as readonly string[]).includes(session), `${id}: ${session}`);
+    assert.ok(STARTER_DECKS.some(({ track }) => (portal.tracks as readonly string[]).includes(track)), `${id} has no cards to begin with`);
     for (const href of portal.without) assert.ok(pages.has(href), `${id} hides ${href}, which is not a page`);
     for (const list of [portal.tracks, portal.rounds, portal.contests, portal.practice, portal.sessions, portal.courses, portal.departments, portal.exams, portal.terms, portal.highlights]) {
       assert.ok(list.length > 0, `${id} has an empty list`);

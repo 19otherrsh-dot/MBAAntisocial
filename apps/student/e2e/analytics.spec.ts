@@ -38,7 +38,7 @@ test('usage is counted without saying who or what, and stops when switched off',
   expect((await saved).ok()).toBe(true);
   const before = received.length;
   await page.goto('/season');
-  await expect(page.getByRole('heading', { name: 'Placement season' }).last()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Season' }).last()).toBeVisible();
   // Even a client that reports anyway is ignored by the server.
   await page.request.post('/api/analytics', { data: { screen: 'season' } });
   await page.waitForTimeout(1000);

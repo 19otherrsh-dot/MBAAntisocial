@@ -374,7 +374,9 @@ function AddApplicationDialog({
 
   const [company, setCompany] = useState(initialCompany);
   const [role, setRole] = useState('');
-  const [track, setTrack] = useState<RoleTrack>(portal.tracks[0]);
+  // Worked out as it is drawn, because the account, and so the field, may still be loading.
+  const [chosenTrack, setTrack] = useState<RoleTrack | null>(null);
+  const track = chosenTrack ?? portal.tracks[0];
   const [source, setSource] = useState<ApplicationSource>('campus');
   const [stage, setStage] = useState<ApplicationStage>('applied');
   const [notes, setNotes] = useState('');

@@ -76,6 +76,27 @@ test('another campus sees none of this campus’s people, on any endpoint', asyn
   }
 });
 
+test('a post reaches the people its author chose, and opens nothing else of theirs', async () => {
+  const [lawyer, engineer, elsewhere] = await Promise.all([as('imran'), as('nikhil'), as('rohan')]);
+  const words = `E2E ${test.info().project.name} ${Date.now()}`;
+  for (const audience of ['portal', 'campus', 'everyone']) {
+    expect((await lawyer.post('/api/feed', { data: { content: `${words} ${audience}`, audience } })).status(), audience).toBe(201);
+  }
+  const seenBy = async (reader: APIRequestContext) => {
+    const { posts } = await (await reader.get('/api/feed?limit=50')).json();
+    return posts.map(({ content }: { content: string }) => content).filter((content: string) => content.startsWith(words)).map((content: string) => content.split(' ').at(-1)).sort();
+  };
+  expect(await seenBy(lawyer)).toEqual(['campus', 'everyone', 'portal']);
+  expect(await seenBy(engineer)).toEqual(['campus', 'everyone']);
+  expect(await seenBy(elsewhere)).toEqual(['everyone']);
+  // Reading a stranger’s post opens nothing else of theirs.
+  const { posts } = await (await elsewhere.get('/api/feed?limit=50')).json();
+  const post = posts.find(({ content }: { content: string }) => content === `${words} everyone`);
+  expect(post.author).toMatchObject({ campus: 'Demo University', course: 'BA LLB' });
+  expect(JSON.stringify(post)).not.toMatch(/@demo\.example|"memberships"/);
+  expect((await elsewhere.post('/api/messages', { data: { receiverId: post.author._id, content: 'Hi' } })).ok()).toBe(false);
+});
+
 test('only the platform team reaches the platform, and only admins their college’s settings', async () => {
   for (const name of ['sneha', 'placements', 'admin'] as const) {
     const context = await as(name);
@@ -90,7 +111,9 @@ test('another campus cannot reach this campus’s records by id', async () => {
   const insider = await as('sneha');
   const outsider = await as('rohan');
 
-  const { posts } = await (await insider.get('/api/feed')).json();
+  // One written for the college. What was written for everyone is another test's business.
+  const { posts: all } = await (await insider.get('/api/feed')).json();
+  const posts = all.filter(({ audience }: { audience: string }) => audience === 'campus');
   const { slots } = await (await insider.get('/api/sessions')).json();
   const rooms = await (await insider.get('/api/rooms')).json();
   const { resources } = await (await insider.get('/api/resources')).json();

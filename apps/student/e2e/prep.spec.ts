@@ -188,7 +188,7 @@ test.describe('as the placement office', () => {
 
   test('staff see how ready the batch is without a name or a small number, and set the CV format', async ({ page }) => {
     await open(page, '/campus');
-    const readiness = page.getByRole('region', { name: 'Ready for placements' });
+    const readiness = page.getByRole('region', { name: 'Ready to apply' });
     await expect(readiness).toContainText('Has a CV');
     for (const name of ['Sneha', 'Meera', 'Arjun']) await expect(readiness).not.toContainText(name);
     await fitsAPhone(page);

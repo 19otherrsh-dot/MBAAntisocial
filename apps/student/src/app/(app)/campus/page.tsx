@@ -171,7 +171,7 @@ export default function CampusReportPage() {
           <div className={styles.reportGrid}>
             <section className={styles.reportCard}>
               <div className={styles.reportCardHead}>
-                <span className={styles.reportCardTitle}>Placement funnel</span>
+                <span className={styles.reportCardTitle}>From applying to an offer</span>
                 <Chip outline>Self-reported</Chip>
               </div>
               <FunnelChart stages={report.funnel} />

@@ -7,14 +7,25 @@ test('a new account confirms its year in onboarding, then lands on Today and sta
   await page.getByLabel('Institute email').fill(`e2e-${Date.now()}@iima.ac.in`);
   await page.getByLabel('Password').fill('a-long-password-1');
   await page.locator('select[name=campus]').selectOption('IIM Ahmedabad');
+  // Nothing is guessed: the rest is asked once there is a field to ask about.
+  await expect(page.getByLabel('Course', { exact: true })).toBeHidden();
+  await page.getByLabel('What do you study?').selectOption({ label: 'Law' });
+  await page.getByLabel('Course', { exact: true }).selectOption('BA LLB');
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await page.waitForURL('**/onboarding');
-  await page.getByLabel('Year').selectOption('2');
-  // Choosing second year offers hosting straight away.
+  // What was picked at sign-up is there to be confirmed.
+  await expect(page.getByLabel('What do you study?')).toHaveValue('law');
+  await expect(page.getByRole('heading', { name: 'Will you host?' })).toBeHidden();
+  await page.getByLabel('Year', { exact: true }).selectOption('4');
+  // Being far enough along offers hosting straight away.
   await expect(page.getByRole('heading', { name: 'Will you host?' })).toBeVisible();
   await page.getByRole('button', { name: 'Finish setup' }).click();
   await page.waitForURL('**/home');
+
+  // The words are a lawyer’s from the first page on.
+  await page.goto('/companies');
+  await expect(page.getByRole('heading', { name: 'Firms and chambers' }).last()).toBeVisible();
 
   await page.goto('/feed');
   await expect(page).toHaveURL(/\/feed$/);

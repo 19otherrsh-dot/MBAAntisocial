@@ -6,7 +6,7 @@ test.describe('as a student', () => {
 
   test('the home page counts down and says what to do today', async ({ page }) => {
     await open(page);
-    const panel = page.getByRole('region', { name: 'Placement season' });
+    const panel = page.getByRole('region', { name: 'Season', exact: true });
     await expect(panel.getByText('12 days to Summer placements')).toBeVisible();
     await expect(panel.getByRole('listitem').first()).toBeVisible();
     expect(await panel.getByRole('listitem').count()).toBeLessThanOrEqual(4);

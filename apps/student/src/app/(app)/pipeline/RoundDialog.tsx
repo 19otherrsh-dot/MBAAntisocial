@@ -33,7 +33,7 @@ export default function RoundDialog({ application, round, onClose, onDone }: Rou
   const portal = usePortal();
   const isNew = round === null;
 
-  const [type, setType] = useState(round?.type ?? 'case');
+  const [type, setType] = useState(round?.type ?? portal.rounds[0]);
   const [label, setLabel] = useState(round?.label ?? '');
   const [scheduledAt, setScheduledAt] = useState(
     round?.scheduledAt ? toDateTimeLocalValue(new Date(round.scheduledAt)) : ''

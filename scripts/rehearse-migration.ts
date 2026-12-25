@@ -58,7 +58,7 @@ async function accounts(db: Db) {
  * the account, so its internal id is new; nothing a person would notice is.
  */
 async function memberships(db: Db) {
-  const FIELDS = ['campus', 'role', 'batch', 'year', 'alumniConfirmedAt', 'suspendedAt', 'suspensionReason'];
+  const FIELDS = ['campus', 'role', 'batch', 'portal', 'course', 'department', 'years', 'year', 'senior', 'alumniConfirmedAt', 'suspendedAt', 'suspensionReason'];
   const rows = await db.collection('users').find({}, { projection: { memberships: 1 } }).sort({ _id: 1 }).toArray();
   return JSON.stringify(
     rows.map(({ _id, memberships: held = [] }) => [

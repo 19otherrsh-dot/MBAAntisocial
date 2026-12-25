@@ -33,7 +33,7 @@ const TITLES: Array<[number, string]> = [
   [5, 'Shortlisted'],
   [8, 'Group Discussion Gladiator'],
   [11, 'Day Zero Ready'],
-  [15, 'Placement Pro'],
+  [15, 'Campus Pro'],
   [20, 'Campus Legend'],
   [30, 'Alumni Energy'],
 ];
@@ -56,7 +56,7 @@ export function levelProgress(xp: number): LevelProgress {
 export const DAILY_GOALS = [
   { xp: 20, label: 'Easy', blurb: 'A task or two' },
   { xp: 40, label: 'Steady', blurb: 'A task and a bit of prep' },
-  { xp: 70, label: 'Serious', blurb: 'Placement season mode' },
+  { xp: 70, label: 'Serious', blurb: 'For the weeks that count' },
   { xp: 120, label: 'All in', blurb: 'Day Zero is next week' },
 ] as const;
 

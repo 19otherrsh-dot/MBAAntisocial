@@ -77,7 +77,8 @@ test('a college is added from the screen, and people join it with new and existi
   const colleges = meera.getByRole('complementary').getByLabel('College');
   await expect(colleges.locator('option:checked')).toHaveText(COLLEGE);
   expect(await accent(meera)).toBe('#7a1f3d');
-  expect(await (await meera.request.get(`${baseURL}/api/feed`)).json()).toMatchObject({ posts: [] });
+  // The shared feed is there, and nothing from the other college she belongs to.
+  expect(await (await meera.request.get(`${baseURL}/api/feed?scope=college`)).json()).toMatchObject({ posts: [] });
 
   await colleges.selectOption({ label: 'IIM Ahmedabad' });
   await expect.poll(() => accent(meera).catch(() => '')).not.toBe('#7a1f3d');
@@ -90,6 +91,17 @@ test('a college is added from the screen, and people join it with new and existi
   await stranger.goto(`${baseURL!.replace('localhost', HOST)}/login`);
   await expect(stranger.getByText(COLLEGE)).toBeVisible();
   expect(await accent(stranger)).toBe('#7a1f3d');
+
+  // It can have a feed of its own while other colleges share one.
+  const sharesFeed = async () => (await (await dean.request.get(`${baseURL}/api/feed`)).json()).open;
+  expect(await sharesFeed()).toBe(true);
+  await page.getByRole('button', { name: `Edit ${COLLEGE}` }).click();
+  await page.getByRole('dialog').getByLabel('Student feed').selectOption('college');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(sharesFeed, { timeout: 25_000 }).toBe(false);
+  await dean.goto('/feed');
+  await expect(dean.getByLabel('Who can read it').locator('option')).toHaveText(['Everyone here', 'Other fields here']);
 
   // Paused, its people cannot get in; someone with another college still can.
   await page.getByRole('button', { name: `Pause ${COLLEGE}` }).click();

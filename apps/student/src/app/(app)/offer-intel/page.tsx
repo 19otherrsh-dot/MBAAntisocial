@@ -225,7 +225,9 @@ function DropOfferDialog({
   const [baseSalary, setBaseSalary] = useState('');
   const [signingBonus, setSigningBonus] = useState('');
   const [offerType, setOfferType] = useState<'internship' | 'full_time'>('full_time');
-  const [track, setTrack] = useState<RoleTrack>(preset.track ?? portal.tracks[0]);
+  // Worked out as it is drawn, because the account, and so the field, may still be loading.
+  const [chosenTrack, setTrack] = useState<RoleTrack | null>(preset.track ?? null);
+  const track = chosenTrack ?? portal.tracks[0];
 
   const submit = useAction(async () => {
     await api.post('/api/offers', {

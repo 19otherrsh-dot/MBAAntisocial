@@ -403,8 +403,11 @@ function AddQuestionDialog({
 
   const [company, setCompany] = useState(defaultCompany);
   const [role, setRole] = useState('');
-  const [track, setTrack] = useState<RoleTrack>(portal.tracks[0]);
-  const [roundType, setRoundType] = useState<RoundType>('case');
+  // Worked out as it is drawn, because the account, and so the field, may still be loading.
+  const [chosenTrack, setTrack] = useState<RoleTrack | null>(null);
+  const track = chosenTrack ?? portal.tracks[0];
+  const [chosenRound, setRoundType] = useState<RoundType | null>(null);
+  const roundType = chosenRound ?? portal.rounds[0];
   const [question, setQuestion] = useState('');
   const [guidance, setGuidance] = useState('');
   const [difficulty, setDifficulty] = useState<QuestionDifficulty>('standard');

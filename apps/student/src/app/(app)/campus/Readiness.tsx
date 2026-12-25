@@ -24,7 +24,7 @@ export default function Readiness() {
   return (
     <section className={styles.reportCard} aria-labelledby="readiness">
       <div>
-        <h3 id="readiness" className={styles.reportCardTitle}>Ready for placements</h3>
+        <h3 id="readiness" className={styles.reportCardTitle}>Ready to apply</h3>
         <p className={styles.reportCaption}>{pluralise(all.people, 'student')}. Worked out once a day.</p>
       </div>
       <div className={own.columns}>

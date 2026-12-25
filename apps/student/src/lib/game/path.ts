@@ -26,7 +26,7 @@ export interface PathStepDefinition {
 
 const STUDENT_PATH: PathStepDefinition[] = [
   { key: 's_profile', title: 'Say who you are', hint: 'Add a line about what you are aiming for.', href: '/profile', xp: 10, done: (c) => c.hasBio },
-  { key: 's_track', title: 'Track your first company', hint: 'Pipeline shows what your campus was asked there.', href: '/pipeline', xp: 15, done: (c) => c.applications >= 1 },
+  { key: 's_track', title: 'Track your first application', hint: 'Pipeline shows what your campus was asked there.', href: '/pipeline', xp: 15, done: (c) => c.applications >= 1 },
   { key: 's_ai', title: 'Warm up with the AI interviewer', hint: 'Finish one AI mock and get a scorecard.', href: '/ai-interview', xp: 20, done: (c) => c.aiDebriefs >= 1 },
   { key: 's_streak3', title: 'Show up three days running', hint: 'Open the app and do one thing a day.', href: '/home', xp: 20, done: (c) => c.longestStreak >= 3, milestone: true },
   { key: 's_mock', title: 'Do a mock with a senior', hint: 'Book a slot and turn up. Nothing beats a real panel.', href: '/sessions', xp: 40, done: (c) => c.sessionsAttended >= 1 },
@@ -38,7 +38,7 @@ const STUDENT_PATH: PathStepDefinition[] = [
   { key: 's_mock3', title: 'Three mocks down', hint: 'By the third, the nerves are gone.', href: '/sessions', xp: 60, done: (c) => c.sessionsAttended >= 3, milestone: true },
   { key: 's_level5', title: 'Reach level 5', hint: 'Shortlisted. Keep going.', href: '/path', xp: 50, done: (c) => c.level >= 5 },
   { key: 's_intel5', title: 'Log five questions', hint: 'Your debriefs are a junior’s prep sheet.', href: '/intel', xp: 60, done: (c) => c.questionsLogged >= 5 },
-  { key: 's_ready', title: 'Placement ready', hint: 'Ten mocks, a deep pipeline, a 30-day habit.', href: '/path', xp: 150, done: (c) => c.sessionsAttended >= 10 && c.longestStreak >= 30, milestone: true },
+  { key: 's_ready', title: 'Ready for anything', hint: 'Ten mocks, a deep pipeline, a 30-day habit.', href: '/path', xp: 150, done: (c) => c.sessionsAttended >= 10 && c.longestStreak >= 30, milestone: true },
 ];
 
 const MENTOR_PATH: PathStepDefinition[] = [

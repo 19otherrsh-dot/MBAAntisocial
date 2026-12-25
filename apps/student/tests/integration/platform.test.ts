@@ -109,6 +109,18 @@ it('someone with an account joins a second college, and nobody else can use thei
   await assert.rejects(lib.invitations.invite(operator, { campus: key, email: member.email, role: 'admin' }), /already a member/);
 });
 
+it('an invited student says what they study, and can host if they are far enough along', async () => {
+  const { key } = await lib.colleges.createCollege(operator, college('Studies Uni'));
+  const join = async (email: string, year: number) => {
+    const token = tokenOf((await lib.invitations.invite(operator, { campus: key, email, role: 'student' })).url);
+    await lib.invitations.acceptAsNewcomer(token, { name: 'Invited', password: 'a long password', studies: { portal: 'law', course: 'BA LLB', department: '', years: 5, year } });
+    const { portal, year: now, senior, role, memberships } = (await lib.User.findOne({ email }).lean())!;
+    return [portal, now, senior, role, memberships[0].portal, memberships[0].role];
+  };
+  assert.deepEqual(await join('first@studies.edu', 1), ['law', 1, false, 'student', 'law', 'student']);
+  assert.deepEqual(await join('fourth@studies.edu', 4), ['law', 4, true, 'mentor', 'law', 'mentor']);
+});
+
 it('a full college takes nobody else, and gives the invitation back', async () => {
   const { key } = await lib.colleges.createCollege(operator, college('Small Uni', { limits: { members: 1 } }));
   await person(key);

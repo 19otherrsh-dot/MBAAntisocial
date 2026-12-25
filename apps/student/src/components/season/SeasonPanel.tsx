@@ -16,7 +16,7 @@ export default function SeasonPanel({ overview }: { overview: SeasonOverview }) 
   const coming = visits.filter((visit) => !visit.cancelled).length;
 
   return (
-    <section className={styles.panel} aria-label="Placement season">
+    <section className={styles.panel} aria-label="Season">
       <div className={styles.panelHead}>
         <h3 className={styles.panelTitle}>
           <CalendarRange size={16} style={{ color: 'var(--violet)' }} />

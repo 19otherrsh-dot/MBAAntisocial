@@ -94,7 +94,7 @@ export async function seedFields(password: string): Promise<void> {
       ...post, campus: DEMO_UNIVERSITY, portal, author: people[by]._id, batch: people[by].batch, createdAt: new Date(Date.now() - (index * 3 + n * 7 + 5) * HOUR),
       ...(reply ? { comments: [{ author: people[by === 'junior' ? 'senior' : 'junior']._id, content: reply, markedUseful: false }], commentCount: 1 } : {}),
     })));
-    await Resource.create({ campus: DEMO_UNIVERSITY, portal, author: senior._id, title: notes.title, course: notes.course, term: terms[1], kind: 'class_notes', fileUrl: 'https://example.com/notes.pdf', fileName: 'notes.pdf', fileType: 'pdf', fileSize: 900_000, tags: [tracks[0]] });
+    await Resource.create({ campus: DEMO_UNIVERSITY, portal, author: senior._id, title: notes.title, course: notes.course, term: terms[1], kind: 'class_notes', fileUrl: 'https://example.com/notes.pdf', fileName: 'notes.pdf', fileType: 'pdf', fileSize: 900_000, tags: [tracks[0]], honorCodeAffirmed: true });
     const startAt = new Date(Math.ceil(Date.now() / HOUR) * HOUR + (26 + index) * HOUR);
     await InterviewSlot.create({ campus: DEMO_UNIVERSITY, mentor: senior._id, startAt, endAt: new Date(startAt.getTime() + 45 * 60_000), sessionType: sessions[0], notes: examples.hostNote, meetingLink: 'https://meet.google.com/seed-demo-room', status: 'available' });
   }

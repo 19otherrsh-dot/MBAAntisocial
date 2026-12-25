@@ -15,6 +15,10 @@ export const ACCOUNTS = {
   devansh: 'devansh@iima.ac.in',
   /** IIM Bangalore: the one account on another campus. */
   rohan: 'rohan@iimb.ac.in',
+  /** Demo University, which has people in every field: engineering, second year. */
+  nikhil: 'nikhil@demo.example',
+  /** Law, fifth year, at the same place. */
+  imran: 'imran@demo.example',
 } as const;
 
 export type AccountName = keyof typeof ACCOUNTS;

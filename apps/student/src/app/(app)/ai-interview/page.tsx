@@ -60,9 +60,9 @@ function Interview() {
 
   // `?company=Bain` deep-links from a pipeline card straight into practice.
   const [company, setCompany] = useState(params.get('company') ?? '');
-  const [track, setTrack] = useState<RoleTrack>(
-    (ROLE_TRACKS as readonly string[]).includes(presetTrack ?? '') ? (presetTrack as RoleTrack) : portal.tracks[0]
-  );
+  // Worked out as it is drawn, because the account, and so the field, may still be loading.
+  const [chosenTrack, setTrack] = useState<RoleTrack | null>(() => ((ROLE_TRACKS as readonly string[]).includes(presetTrack ?? '') ? (presetTrack as RoleTrack) : null));
+  const track = chosenTrack ?? portal.tracks[0];
 
   const pipeline = useApiQuery<PipelineLite>('/api/applications', { stage: 'open' });
 

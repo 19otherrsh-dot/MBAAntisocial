@@ -131,7 +131,12 @@ export interface Standing {
 function standingOf(invitation: IInvitation, given: Standing, account?: { batch: string }) {
   const placed = place(given.studies ?? { portal: 'general', course: '', department: '', years: 3, year: invitation.role === 'student' ? 1 : 3 });
   const staff = STAFF_ROLES.includes(invitation.role) || OFFICE_ROLES.includes(invitation.role);
-  return { ...placed, batch: staff ? 'Staff' : given.studies ? placed.batch : (given.batch ?? account?.batch ?? placed.batch) };
+  return {
+    ...placed,
+    batch: staff ? 'Staff' : given.studies ? placed.batch : (given.batch ?? account?.batch ?? placed.batch),
+    // Someone invited as a student who is far enough along can host, the same as after signing up.
+    role: invitation.role === 'student' && placed.senior ? ('mentor' as const) : invitation.role,
+  };
 }
 
 /** An alum an admin invited is one the college vouches for. */
@@ -156,7 +161,6 @@ export async function acceptAsMember(raw: string, userId: string, standing: Stan
   await redeem(invitation, () =>
     joinCollege(userId, {
       campus: invitation.campus,
-      role: invitation.role,
       ...standingOf(invitation, standing, user),
       ...vouchedFor(invitation),
     })
@@ -181,7 +185,6 @@ export async function acceptAsNewcomer(raw: string, input: Standing & { name: st
       password: input.password,
       campus: invitation.campus,
       ...standingOf(invitation, input),
-      role: invitation.role,
       badges: invitation.role === 'alumni' ? ['alumni'] : [],
       ...vouchedFor(invitation),
       ...(invitation.delivered ? { emailVerifiedAt: new Date() } : {}),

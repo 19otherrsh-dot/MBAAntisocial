@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 25 December 2026 · **Version:** 0.12.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 25 December 2026 · **Version:** 0.13.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -11,19 +11,31 @@ for a fresh Windows machine.
 
 ## 1. What it is
 
-Two apps on one set of accounts: a campus-only platform for MBA students, built
-around placement prep, and an alumni network that a college fills from its own records.
+Two apps on one set of accounts: a student app for any college and any field, with tools made
+for what each person studies, and an alumni network that a college fills from its own records.
 
-In the student app, each institute is a closed
-campus: students sign in with their institute email and only ever see
-their own campus. The main areas:
+**A portal for each field.** Someone picks their field when they sign up: engineering and computing;
+medicine and health; law; management; commerce, arts and science; or another field. That decides what
+things are called, which career paths, rounds, exams, contests and practice they are offered, how the AI
+speaks to them, and the colour of the app where the college has none of its own. A junior engineer sees
+hackathons and whiteboard rounds, and a law student sees moots and chambers. `/for/engineering` and the
+others are public pages, one for each.
+
+**One feed.** Everything else is shared by the whole college, and the feed can be wider still. An author
+chooses who reads each post: their field at their college, their college, or everyone. While
+`/platform` → **One feed for every college** is on, everyone means every college. Turn it off and each
+college has its own. One college can also be set differently from the rest. No old post is ever shown to
+more people than its author chose.
+
+Apart from that, each college is closed: students sign in with their institute email and see only their
+own campus. The alumni app is the same for every field. The main areas:
 
 | Area | What people do there |
 | --- | --- |
 | **Placements** | Season mode: countdown, company visits, and a short plan for today; a page per company with everything the campus knows about it; track applications and interview rounds (Pipeline); share and read interview questions by company (Interview Intel); compare anonymous offers (Offer Intel); keep a contact book (Black Book); browse opportunities |
 | **Alumni help** | Find a mentor by role, company and city; book a 15-minute chat or ask for a programme with goals and check-ins; ask for a referral with a CV and follow it to the result. Needs the college's alumni app switched on |
-| **Prep** | Write a CV once and make a version for each kind of job, checked, compared with a job description, and printed in the college's format; practise group discussions and cases with classmates, against a clock, and mark each other; revise flashcards that come back just before they are forgotten; book mock interviews with seniors, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; case competitions |
-| **Campus** | Feed and Q&A, direct messages (opened by a completed session), study rooms, a resource library, anonymous whispers, a syndicate for splitting costs, standings |
+| **Prep** | Write a CV once and make a version for each kind of job, checked, compared with a job description, and printed in the college's format; practise with classmates against a clock, and mark each other: discussions, business cases, whiteboard problems, clinical cases, moots or debates, by field; revise flashcards that come back just before they are forgotten; book seniors for mocks, vivas, moots and exam advice, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; competitions |
+| **Campus** | Feed and Q&A, direct messages (opened by a completed session), study rooms, a resource library, by field or for all, anonymous whispers, a syndicate for splitting costs, standings |
 | **Institute** | Campus report for the placement office, with how ready the batch is as group figures only; the college's CV format; moderation queue; the admin console |
 | **Game layer** | XP, levels, a daily goal, three daily quests and a chest, streaks with shields, achievements, a season path, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
 
@@ -42,7 +54,7 @@ In the alumni app:
 | **You** | Profile, privacy, the record of what they agreed to, a copy of their data, leaving |
 | **Alumni office** | Upload the alumni list (Excel or CSV); approve requests; records and saved groups; email many people; events and the door; memberships; giving: appeals, gifts by cheque, promises, and the yearly tax statement; payments, refunds and a check against Razorpay; chapters and their leads; reported posts; activity log. **Insights**: who joined and came back, help given, events, how good the list is, as counts to download. A getting-started list that ticks itself, and a guide |
 
-Roles: `student` (first-year), `mentor` (shown as Senior — can host mocks), `alumni`,
+Roles: `student` (a junior), `mentor` (shown as Senior, far enough along to host), `alumni`,
 `moderator`, `placement_office`, `alumni_office` (runs the alumni app; admins can too), `admin`. A role belongs to a membership, so one person
 can be an alum at one college and an admin at another. Separately, an **operator** runs
 the platform across colleges, and can hold a college's trial to agreed goals (`/platform` → **Pilot**).
@@ -57,7 +69,7 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 179 student, 133 alumni, passing |
+| Unit and integration tests | 196 student, 133 alumni, passing |
 | End-to-end tests (Playwright, desktop + Pixel 7) | 51 student, 104 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
@@ -247,7 +259,7 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
 
 Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
 **Version 0.11.0 changes data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live.
-Version 0.12.0 adds one collection: run `npm run db:indexes`. Students are asked once before their next use of the AI.
+Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **Course**. Students are asked once before their next use of the AI.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -412,7 +424,9 @@ packages/core/src/   shared by both; never imports from an app
   auth.ts            Auth.js: providers, SSO sign-in rules, token refresh
   alumni/            matching people to records, who sees what, consent, leaving
   institutes/        colleges: lookup by key, host or email; who may sign up
-  membership/        who belongs where; the only code that changes it
+  membership/        who belongs where; the only code that changes it; moving up a year each July
+  portals/           each field of study, and what someone studies
+  feed/              which colleges share a feed
   invitations/       inviting people, and accepting
   platform/          creating and changing colleges; operators
   plans/             what is counted, and what each plan allows
@@ -459,6 +473,10 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 | `PLAN_RULES` in `apps/student/src/lib/season/plan.ts` | What today's plan can suggest |
 | `track()` in `packages/core/src/analytics/track.ts` | Every analytics event, opt-out included |
 | `JOB_HANDLERS` in `apps/student/src/lib/jobs/handlers.ts` | What background work exists |
+| `PORTALS` in `packages/core/src/portals.ts` | A field of study: its words, courses, career paths, practice, exams, AI and colour. A new field is one file and one line |
+| `place()` in `packages/core/src/portals/studies.ts` | What follows from a course and a year: the batch, and whether someone is far enough along to host |
+| `feedFor()` in `apps/student/src/lib/feed/access.ts` | Who may read a post, and so answer, react to and report it |
+| `sharedFeedOf()` in `packages/core/src/feed/reach.ts` | Which colleges share a feed |
 | `APPS` in `packages/core/src/apps.ts` | Each app's name, who may use it, whether anyone can sign up |
 | `PLANS` and `METRICS` in `packages/core/src/plans/registry.ts` | What is counted and allowed |
 | `memberRoute()` in `apps/alumni/src/lib/member.ts` | Every alumni request: turns away anyone not confirmed |
@@ -522,7 +540,9 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
 
 ## 7. Security model
 
-- **Campus isolation.** Every query is filtered by the caller's campus. This is
+- **Campus isolation.** Every query is filtered by the caller's campus, except posts their authors wrote
+  for everyone (`lib/feed/access.ts`). A reader at another college gets the author's name, picture, course
+  and college, and nothing else of theirs opens. This is
   application code, so it is tested from outside: `apps/student/e2e/isolation.spec.ts` signs in as
   another campus, reads every endpoint looking for this campus's people, and tries to
   reach this campus's records by id. **Add every new read endpoint to its list.** In both
@@ -535,8 +555,11 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
   answer as if there were nothing there. Staff and moderators can still reach people. It does not cover group
   spaces: study rooms, group practice, standings, chapters and guest lists. A new way for two people to meet
   should ask `areApart` or `apartFrom`.
+- **Reports about posts** go to the moderators of the college the post came from, whoever reports it. When
+  three different people have reported a post or a reply it is put out of sight until a moderator decides,
+  and once one has let it stand it stays.
 - **Nothing goes to the AI before a yes.** `modelFor` in `apps/student/src/lib/ai.ts` is the only way to a model,
-  and it checks. Yes and no are both on record.
+  and it checks. Yes and no are both on record. The AI is told a field, course, year and college, never a name.
 - **Two colleges, one person.** Each request acts as one membership, chosen among the
   person's own. Colleagues at one college are never shown that someone belongs to another.
 - **Operators** are named from the command line only, and `/platform` always needs two-step
@@ -704,6 +727,9 @@ Ask Vercel first: load tests without notice can break their terms. Never aim it 
 | A mailing says it is paused | It gives the reason: today's or this month's limit, or email not set up. It carries on by itself |
 | Someone asks the college to delete their record | Leaving with "ask my college" marks the record; delete it under Records |
 | "Used today's AI replies" | Resets at midnight campus time. `/admin` → AI usage shows the month; raise the limits in the environment |
+| Colleges have grown enough for feeds of their own | `/platform` → **One feed for every college**, off. For one college: **Edit** → **Student feed** |
+| Someone picked the wrong course or year | Admin → People → **Course**. They cannot change it themselves after setup, because it decides who may host |
+| A post has vanished | Three people reported it. Moderation shows it, and **Dismiss** brings it back |
 | A college must stop using it for now | `/platform` → **Pause**. Nobody there gets in; nothing is deleted |
 | A college reaches a limit | `/platform` → **Edit** → **Limits** |
 | Is a college's trial working? | `/platform` → **Pilot**. Agree the goals with the college before it starts |
@@ -768,6 +794,16 @@ each time; against a long-running local server, restart it between runs or the
 
 ## 10. Known limits and what is not built
 
+- **The student app's name,** "Antisocial", is a working one, now that it is not only for one degree. It is
+  set in one place, `APPS` in `packages/core/src/apps.ts`. The logo is in `components/brand/Logo.tsx`.
+- **Practice cases for medicine and law, and the first flashcards for every field,** were written from
+  settled, textbook ground with invented people and facts. A teacher of each should read them before
+  students rely on them.
+- **With one feed for every college, students read strangers.** Reports and blocking are ready for that,
+  but someone has to answer the reports: name a moderator at each college before it joins.
+- **Colleges cannot pick which fields they offer.** Every field is on the sign-up form everywhere.
+- **Only the student app has fields.** Its shared pages (jobs, whispers, costs) are the same for everyone.
+
 - **The alumni app's** name, "Alumni Network", is a placeholder.
 - **Accessibility** is checked by machine, which finds perhaps half of what matters. Someone who uses a
   screen reader every day should go through both apps before a college with a policy asks.
@@ -806,8 +842,9 @@ each time; against a long-running local server, restart it between runs or the
   the lawyer.
 - **AI practice** sends what students type to Google. Use a paid Gemini plan, and read its terms:
   on a free one Google may use it.
-- **Years are first or second only.** A college can list programmes and their lengths, but
-  the student app still works in two years.
+- **Years move on by themselves each July,** in the daily job, until the last one. People who have finished
+  stay in their last year until the college makes them alumni. A year repeated, or a break, needs an admin
+  to correct it (Admin → People → **Course**).
 - **Points and karma belong to the person,** not to each college. Someone at two colleges has
   one total, and their activity counts in both colleges' engagement figures.
 - **The member limit is checked, not reserved.** Two people joining in the same instant can
@@ -838,7 +875,7 @@ The software is ready for a pilot. What is left before real people join needs th
 3. **Lawyer:** the privacy notices, the consent wording, an agreement with each college, under-18s,
    and what to do if data leaks.
 4. **Outside security test,** then fix and retest.
-5. **Pilot two colleges,** one business school and one general, free, for about eight weeks. Set the
+5. **Pilot two colleges,** one with a single field and one with many, free, for about eight weeks. Set the
    goals under `/platform` → **Pilot** first.
 6. **Then decide.** If people join but do not come back, fix that before building more. If they do, set
    prices and start charging (§4e).

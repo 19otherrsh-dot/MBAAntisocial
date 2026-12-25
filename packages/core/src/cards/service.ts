@@ -9,6 +9,7 @@ import User from '../models/User';
 import { startOfDay } from '../time';
 import { NEW_CARD, review, waits, type Grade, type Memory } from './schedule';
 import { STARTER_BY_ID, STARTER_DECKS } from './starters';
+import { portalOf } from '../portals';
 
 type Who = Pick<Actor, 'id' | 'campus'>;
 
@@ -131,7 +132,9 @@ export async function waiting(who: Who, now = new Date()): Promise<{ due: number
   return { due: totals.reduce((sum, { due }) => sum + due, 0), fresh: Math.min(left, totals.reduce((sum, { fresh }) => sum + fresh, 0)) };
 }
 
-export async function overview(who: Who, now = new Date()) {
+export async function overview(who: Who & Pick<Actor, 'portal'>, now = new Date()) {
+  // Ours are for one field each. What classmates share is for anyone.
+  const { tracks } = portalOf(who.portal);
   const [mine, shared, doneToday] = await Promise.all([
     studying(who),
     Deck.find({ campus: who.campus, shared: true, hiddenAt: { $exists: false }, owner: { $ne: who.id }, count: { $gt: 0 } }).sort({ updatedAt: -1 }).limit(60).lean<IDeck[]>(),
@@ -150,7 +153,7 @@ export async function overview(who: Who, now = new Date()) {
     decks: mine.map((deck) => ({ ...shape(deck), ...states.get(String(deck._id))! })),
     // A suspended person's decks go with them.
     library: shared.filter((deck) => !studied.has(String(deck._id)) && names.has(String(deck.owner))).map(shape),
-    starters: STARTER_DECKS.filter((starter) => !mine.some((deck) => deck.title === starter.title)).map(({ id, title, about, track, cards }) => ({ id, title, about, track, count: cards.length })),
+    starters: STARTER_DECKS.filter((starter) => tracks.includes(starter.track) && !mine.some((deck) => deck.title === starter.title)).map(({ id, title, about, track, cards }) => ({ id, title, about, track, count: cards.length })),
   };
 }
 export type CardsOverview = Awaited<ReturnType<typeof overview>>;

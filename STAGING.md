@@ -160,6 +160,8 @@ If any address changed, correct it in **both** projects. Then in each one: **Dep
 - [ ] Student site: `sneha@iima.ac.in` gets in with your staging demo password
 - [ ] Student site: `seedpassword123` does **not** work
 - [ ] Student site: signing up as `someone@example.com` is refused
+- [ ] Student site: `imran@demo.example` sees moots and chambers, and `farah@demo.example` sees hackathons and companies.
+      Both use the same password, and both see the same feed
 - [ ] Student site: `devansh@iima.ac.in` opens `/platform`, sets up two-step verification, and sees the colleges
 - [ ] Alumni site: `nandini@example.com` sees the news
 - [ ] Alumni site: `alumni@iima.ac.in` opens **Office**, sets up two-step verification, and sees **Insights**

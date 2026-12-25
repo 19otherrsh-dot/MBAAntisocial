@@ -1,5 +1,5 @@
 /*
- * MBAAntisocial service worker.
+ * The student app's service worker.
  *
  * Deliberately small. It does four things:
  *
@@ -107,7 +107,7 @@ self.addEventListener('push', (event) => {
     // Browsers require every push to show something, so a garbled one still does.
   }
   event.waitUntil(
-    self.registration.showNotification(message.title || 'MBAAntisocial', {
+    self.registration.showNotification(message.title || 'Antisocial', {
       body: message.body || '',
       icon: '/icon-192x192.png',
       badge: '/icon-192x192.png',

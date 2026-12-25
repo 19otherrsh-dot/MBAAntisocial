@@ -31,7 +31,7 @@ export const QUEST_POOL: readonly QuestDefinition[] = [
   { key: 'react', title: 'React to 3 feed posts', actions: ['reaction_given'], target: 3, xp: 10, href: '/feed', audience: 'everyone' },
   { key: 'reply', title: 'Reply to someone on the feed', actions: ['comment_posted'], target: 1, xp: 10, href: '/feed', audience: 'everyone' },
   { key: 'upvote', title: 'Upvote 2 helpful notes or questions', actions: ['upvote_given'], target: 2, xp: 10, href: '/intel', audience: 'everyone' },
-  { key: 'comp', title: 'Save a case competition', actions: ['comp_saved'], target: 1, xp: 10, href: '/comps', audience: 'students' },
+  { key: 'comp', title: 'Save a competition', actions: ['comp_saved'], target: 1, xp: 10, href: '/comps', audience: 'students' },
   { key: 'feedback', title: 'Leave feedback on a session', actions: ['feedback_given'], target: 1, xp: 20, href: '/sessions?view=hosting', audience: 'mentors' },
   { key: 'share', title: 'Share a resource with your batch', actions: ['resource_shared'], target: 1, xp: 20, href: '/resources', audience: 'everyone' },
 ];

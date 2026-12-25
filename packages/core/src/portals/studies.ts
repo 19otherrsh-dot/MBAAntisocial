@@ -42,9 +42,10 @@ export function place(given: Studies, now = new Date()): Placed {
   return { ...studies, senior: isSenior(studies), batch: batchFor(year, years, now) };
 }
 
-const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'];
+/** Written out, so that each can be translated. */
+const YEARS = ['First year', 'Second year', 'Third year', 'Fourth year', 'Fifth year', 'Sixth year', 'Seventh year'];
 /** "Third year". */
-export const yearName = (year: number): string => `${ORDINALS[year - 1] ?? `${year}th`} year`;
+export const yearName = (year: number): string => YEARS[year - 1] ?? `Year ${year}`;
 /** "B.Tech, third year". For people from before courses were asked for, just the year. */
 export const studiesLine = ({ course, year }: { course?: string; year: number }): string => (course ? `${course}, ${yearName(year).toLowerCase()}` : yearName(year));
 

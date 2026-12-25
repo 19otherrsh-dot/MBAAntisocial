@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import { appPages, barriersEverywhere, NARROW, rounds } from '@campus/core/testing/access';
+import { PORTAL_IDS } from '@campus/core/portals';
 import { authFile, type AccountName } from './global-setup';
 import { dismissCelebrations, setUpTwoStep } from './helpers';
 
@@ -27,6 +28,7 @@ const VISITS: Record<string, Visit> = {
   '/mentors/programmes/[id]': { who: 'devansh', at: async (page) => [`/mentors/programmes/${(await read(page, '/api/programmes')).programmes[0]._id}`] },
   '/practice/[id]': { at: async (page) => { const { open, mine } = await read(page, '/api/practice'); return [...open, ...mine].slice(0, 4).map(({ _id }: { _id: string }) => `/practice/${_id}`); } },
   '/rooms/[id]': { at: async (page) => [`/rooms/${(await read(page, '/api/rooms'))[0]._id}`] },
+  '/for/[portal]': { at: async () => PORTAL_IDS.map((id) => `/for/${id}`) },
   '/pay/[id]': { elsewhere: 'billing.spec.ts' },
   '/bills/[id]': { elsewhere: 'billing.spec.ts' },
   '/invoices/[id]': { elsewhere: 'billing.spec.ts' },
@@ -35,7 +37,7 @@ const VISITS: Record<string, Visit> = {
 const OUTSIDE = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/invite', '/offline'];
 
 const PAGES = appPages(path.join(__dirname, '..')).filter((route) => !VISITS[route]?.elsewhere);
-const isOutside = (route: string) => OUTSIDE.includes(route) || route.startsWith('/legal/');
+const isOutside = (route: string) => OUTSIDE.includes(route) || route.startsWith('/legal/') || route.startsWith('/for/');
 const visitorOf = (route: string): AccountName | undefined => (isOutside(route) ? undefined : (VISITS[route]?.who ?? 'sneha'));
 
 for (const { who, routes, label } of rounds(PAGES, visitorOf)) {

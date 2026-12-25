@@ -1,9 +1,9 @@
 # MBAAntisocial
 
-The day-to-day operating layer for a B-school student: book mock interviews with
-actual seniors, track every deadline in one place, and find the notes your own
-batch wrote — instead of nine WhatsApp groups, a spreadsheet, and a Drive folder
-nobody can search.
+One app for college, whatever you study: book actual seniors, track every
+deadline in one place, find the notes your own college wrote, and get tools made
+for your field — instead of nine WhatsApp groups, a spreadsheet, and a Drive
+folder nobody can search.
 
 This repository implements the **Campus Edition** (PRD §15, Version B): the
 campus-scoped product where the density actually lives.
@@ -68,6 +68,11 @@ Every account uses the password `seedpassword123`.
 | `nandini@example.com` | Alumni app: a member, batch of 2015 |
 | `devansh@iima.ac.in` | Junior — three weeks into a mentoring programme with Nandini |
 | `rohan@iimb.ac.in` | Junior at IIM Bangalore — another campus, which must see none of the above |
+
+A second college, Demo University, has a junior and a senior in every field, with the same password:
+`nikhil@demo.example` and `farah@demo.example` (engineering), `aisha` and `karthik` (medicine), `rhea` and
+`imran` (law), `sanya` and `varun` (management), `joel` and `divya` (commerce), `tenzin` and `maya` (another
+field).
 
 ### Scripts
 
@@ -143,6 +148,26 @@ standing of their own there. Four rules keep that safe:
 
 The older `campus`, `role`, `batch` and `year` fields on `User` are kept as a copy
 of the home membership, so the previous release still works on a migrated database.
+
+### Fields of study
+
+Everyone belongs to a *portal*: engineering, medicine, law, management, commerce with arts and science, or a
+general one. `packages/core/src/portals/` has one file for each, holding everything that differs: what things
+are called, courses and departments, career paths, interview rounds, kinds of practice, contests, exams, how
+the AI speaks and what it must not do, and a colour. Screens ask `usePortal()` for words and lists and never
+name a field themselves, so a new one is a new file and a line in `portals.ts`.
+
+`place()` works out the rest from a course and a year: how long it takes, the batch, and whether someone is
+*senior*, which is what lets them host. Nothing else in the code compares years. A job moves everyone up each
+July.
+
+### The feed
+
+An author picks who reads a post: their field at their college, their college, or everyone. `feedFor()` is the
+one place that turns this into a query, and answering, reacting and reporting ask it too. Whether "everyone"
+crosses colleges is a setting (`packages/core/src/feed/reach.ts`): on for all at first, since an empty feed is no
+use, and switched off for one college or all of them as they fill up. The switch changes what is read and never
+what was written, so nothing becomes more public than its author chose.
 
 ### The route wrapper
 
@@ -651,8 +676,8 @@ users under the most pressure. Milestones pay out; nothing nags.
 **Leaderboards are opt-in, enforced in the query.** Someone who never opted in
 is not merely hidden from the board — they are not in the result set.
 
-**The feed is chronological.** No engagement ranking, no infinite scroll. A
-campus feed does not need an algorithm to be worth reading, and a second
+**The feed is chronological.** No engagement ranking, no infinite scroll. This
+feed does not need an algorithm to be worth reading, and a second
 highlight reel would reproduce the comparison dynamic the product is meant to
 avoid.
 
