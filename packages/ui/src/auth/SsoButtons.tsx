@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import Button from '../Button';
 import styles from './sso.module.css';
+import { useSay } from '../Words';
 
 interface ProviderInfo {
   id: string;
@@ -24,6 +25,7 @@ function Mark({ id }: { id: string }) {
  * Renders nothing when none are, so the email form stands alone.
  */
 export default function SsoButtons({ callbackUrl = '/home' }: { callbackUrl?: string }) {
+  const say = useSay();
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [pending, setPending] = useState<string | null>(null);
 
@@ -58,11 +60,11 @@ export default function SsoButtons({ callbackUrl = '/home' }: { callbackUrl?: st
             void signIn(provider.id, { callbackUrl });
           }}
         >
-          Continue with {provider.label}
+          {say('Continue with {provider}', { provider: provider.label })}
         </Button>
       ))}
       <div className={styles.divider}>
-        <span>or with email</span>
+        <span>{say('or with email')}</span>
       </div>
     </div>
   );

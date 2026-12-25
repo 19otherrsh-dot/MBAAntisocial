@@ -24,6 +24,7 @@ export interface Preview {
 }
 interface Reported {
   target: Types.ObjectId;
+  excerpt?: string;
   parent?: Types.ObjectId;
   campus: string;
 }
@@ -35,7 +36,7 @@ interface Hidden {
 interface Target {
   /** What the queue calls it. */
   preview(report: Reported): Promise<Preview | null>;
-  /** Left out for people, who are suspended instead. */
+  /** Left out for people, who are suspended instead, and for what only one student ever saw. */
   hide?(report: Reported, by: Hidden): Promise<unknown>;
 }
 
@@ -96,6 +97,9 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return deck && { subject: nameOf(deck.owner), text: [deck.title, deck.about].filter(Boolean).join(': '), available: !deck.hiddenAt };
     },
     hide: (report, { hiddenAt }) => Deck.updateOne(at(report), { $set: { hiddenAt } }),
+  },
+  ai: {
+    preview: async ({ excerpt }) => ({ subject: 'An answer from the AI', text: excerpt ?? '', available: true }),
   },
   user: {
     async preview({ target, campus }) {

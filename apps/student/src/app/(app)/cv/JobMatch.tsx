@@ -10,6 +10,8 @@ import Markdown from '@campus/ui/Markdown';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
 import AiAllowance from '@/components/ai/AiAllowance';
+import AiPermission from '@/components/ai/AiPermission';
+import FlagAnswer from '@/components/ai/FlagAnswer';
 import { readTextStream } from '@/lib/client/stream';
 import styles from './cv.module.css';
 
@@ -76,10 +78,13 @@ function Advice({ id, advert, stale }: { id: string; advert: string; stale: bool
   return (
     <div className="stack gap-3" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--s-3)' }}>
       <p className={styles.note}>Or ask the AI for rewrites. It is sent what is on this version, without your name or contact details.</p>
-      <AiAllowance />
-      <div><Button size="sm" variant="secondary" icon={<Sparkles size={14} />} onClick={ask} loading={busy} disabled={stale}>Ask the AI</Button></div>
+      <AiPermission>
+        <AiAllowance />
+        <div><Button size="sm" variant="secondary" icon={<Sparkles size={14} />} onClick={ask} loading={busy} disabled={stale}>Ask the AI</Button></div>
+      </AiPermission>
       {error && <Banner variant="danger">{error}</Banner>}
       {text && <div aria-live="polite" style={{ fontSize: 'var(--t-sm)' }}><Markdown>{text}</Markdown></div>}
+      {text && !busy && <div><FlagAnswer answer={text} /></div>}
     </div>
   );
 }

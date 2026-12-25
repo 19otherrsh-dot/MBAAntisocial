@@ -8,6 +8,8 @@ import { Banner, Segmented } from '@campus/ui/Display';
 import Markdown from '@campus/ui/Markdown';
 import { errorMessage } from '@campus/ui/client/api';
 import AiAllowance from '@/components/ai/AiAllowance';
+import AiPermission from '@/components/ai/AiPermission';
+import FlagAnswer from '@/components/ai/FlagAnswer';
 import { readTextStream } from '@/lib/client/stream';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
 import { cn, formatFileSize } from '@campus/core/utils';
@@ -107,6 +109,7 @@ export default function ResumeRoastPage() {
           </div>
 
           {error && <Banner variant="danger">{error}</Banner>}
+          <AiPermission>
           <AiAllowance />
 
           <div className="stack gap-2">
@@ -150,6 +153,7 @@ export default function ResumeRoastPage() {
           <Button size="lg" fullWidth icon={<Flame size={16} />} disabled={!file} onClick={start}>
             Roast it
           </Button>
+          </AiPermission>
         </div>
       </>
     );
@@ -202,6 +206,7 @@ export default function ResumeRoastPage() {
               <Button variant="secondary" icon={<RotateCcw size={16} />} onClick={reset}>
                 Roast another version
               </Button>
+              <FlagAnswer answer={roast} />
             </div>
           )}
           <div ref={endRef} />

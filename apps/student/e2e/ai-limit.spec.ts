@@ -7,6 +7,7 @@ test.use(as('arjun'));
 
 test('reaching the daily AI limit says so plainly and does not offer a pointless retry', async ({ page }) => {
   await open(page, '/ai-interview');
+  await page.getByRole('button', { name: 'Allow and continue' }).click();
   await expect(page.getByText(/AI replies left today/)).toBeVisible();
 
   // Spend the allowance the way sixty real replies would have.

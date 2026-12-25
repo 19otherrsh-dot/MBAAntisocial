@@ -1,6 +1,7 @@
 import { google } from '@ai-sdk/google';
 import { ApiError } from '@campus/core/api/errors';
 import { env } from '@campus/core/env';
+import User from '@campus/core/models/User';
 
 /** Whether this deployment has an AI provider at all. */
 export const aiConfigured = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
@@ -13,7 +14,7 @@ export const aiConfigured = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY);
  * provider retired that version, both features failed at once with nothing to
  * change short of a deploy.
  */
-export function requireModel() {
+function requireModel() {
   if (!aiConfigured) {
     throw new ApiError(
       503,
@@ -22,6 +23,15 @@ export function requireModel() {
     );
   }
   return google(env.GEMINI_MODEL);
+}
+
+/** The only way to a model, so that nothing about anyone is sent to one before they have said yes. */
+export async function modelFor(actor: { id: string }) {
+  const model = requireModel();
+  if (!(await User.exists({ _id: actor.id, aiAllowedAt: { $exists: true } }))) {
+    throw new ApiError(403, 'ai_not_allowed', 'Say yes to using the AI first. It is run by another company.');
+  }
+  return model;
 }
 
 /** The subset of a `streamText` result this module reads. */

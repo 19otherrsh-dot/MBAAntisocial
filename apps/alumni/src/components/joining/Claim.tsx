@@ -13,6 +13,7 @@ import { api, errorMessage } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
 import { leave } from '@/lib/client/leave';
 import Consents, { NOTHING_AGREED } from './Consents';
+import { rich, useSay } from '@campus/ui/Words';
 
 interface Preview {
   college: string;
@@ -31,6 +32,7 @@ interface Preview {
 const goTo = (path: string) => window.location.assign(path);
 
 export default function Claim({ token, signedInAs }: { token: string; signedInAs: string | null }) {
+  const say = useSay();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
@@ -47,7 +49,7 @@ export default function Claim({ token, signedInAs }: { token: string; signedInAs
   }, [token]);
 
   const deny = useAction(async () => {
-    if (!(await confirm({ title: 'Not you?', body: `We will tell ${preview!.college} it has the wrong address, and it will stop writing to it.`, confirmLabel: 'Not me' }))) return;
+    if (!(await confirm({ title: say('Not you?'), body: say('We will tell {college} it has the wrong address, and it will stop writing to it.', { college: preview!.college }), confirmLabel: say('Not me') }))) return;
     await api.post('/api/claim/deny', { token });
     setDenied(true);
   });
@@ -56,17 +58,17 @@ export default function Claim({ token, signedInAs }: { token: string; signedInAs
   if (failure) {
     return (
       <div className={styles.formBody}>
-        <h1 className={styles.title}>This link cannot be used</h1>
-        <p className={styles.subtitle}>{failure}</p>
-        <div className={styles.form}><ButtonLink href="/login" variant="secondary">Sign in</ButtonLink></div>
+        <h1 className={styles.title}>{say('This link cannot be used')}</h1>
+        <p className={styles.subtitle}>{say(failure)}</p>
+        <div className={styles.form}><ButtonLink href="/login" variant="secondary">{say('Sign in')}</ButtonLink></div>
       </div>
     );
   }
   if (denied) {
     return (
       <div className={styles.formBody}>
-        <h1 className={styles.title}>Thank you</h1>
-        <p className={styles.subtitle}>We have told {preview!.college}. You will not hear from it at this address again.</p>
+        <h1 className={styles.title}>{say('Thank you')}</h1>
+        <p className={styles.subtitle}>{say('We have told {college}. You will not hear from it at this address again.', { college: preview!.college })}</p>
       </div>
     );
   }
@@ -75,22 +77,23 @@ export default function Claim({ token, signedInAs }: { token: string; signedInAs
   const useAccount = Boolean(signedInAs) || preview.hasAccount;
   return (
     <div className={styles.formBody}>
-      <h1 className={styles.title}>Is this you, {preview.name.split(' ')[0]}?</h1>
+      <h1 className={styles.title}>{say('Is this you, {name}?', { name: preview.name.split(' ')[0] })}</h1>
       <p className={styles.subtitle}>
-        {preview.college} has you as <strong>{preview.name}</strong>, {[preview.programme, `class of ${preview.gradYear}`].filter(Boolean).join(', ')}.
+        {rich(say('{college} has you as <b>{name}</b>, {details}.', { college: preview.college, name: preview.name, details: [preview.programme, say('class of {year}', { year: preview.gradYear })].filter(Boolean).join(', ') }), { b: (words) => <strong>{words}</strong> })}
       </p>
       {useAccount ? <JoinWithAccount token={token} preview={preview} signedInAs={signedInAs} /> : <CreateAccount token={token} preview={preview} />}
       <p className={styles.subtitle} style={{ marginTop: 'var(--s-5)' }}>
-        Someone else?{' '}
-        <Button type="button" variant="ghost" size="sm" loading={deny.pending} onClick={() => deny.run()}>Not me</Button>
+        {say('Someone else?')}{' '}
+        <Button type="button" variant="ghost" size="sm" loading={deny.pending} onClick={() => deny.run()}>{say('Not me')}</Button>
       </p>
-      {deny.error && <Banner variant="danger">{deny.error}</Banner>}
+      {deny.error && <Banner variant="danger">{say(deny.error)}</Banner>}
       {dialog}
     </div>
   );
 }
 
 function CreateAccount({ token, preview }: { token: string; preview: Preview }) {
+  const say = useSay();
   const [form, setForm] = useState({ name: preview.name, email: preview.email, password: '', employer: preview.employer, city: preview.city });
   const [agreed, setAgreed] = useState(NOTHING_AGREED);
   const [awaiting, setAwaiting] = useState('');
@@ -106,28 +109,29 @@ function CreateAccount({ token, preview }: { token: string; preview: Preview }) 
   });
 
   if (awaiting) {
-    return <Banner variant="success" title="Check your inbox">We sent a confirmation link to {awaiting}. Follow it and you are in.</Banner>;
+    return <Banner variant="success" title={say('Check your inbox')}>{say('We sent a confirmation link to {email}. Follow it and you are in.', { email: awaiting })}</Banner>;
   }
   return (
     <form className={styles.form} method="post" noValidate onSubmit={(event) => { event.preventDefault(); void join.run(); }}>
-      {join.error && Object.keys(join.fieldErrors).length === 0 && <Banner variant="danger">{join.error}</Banner>}
-      <Input label="Your name" name="name" autoComplete="name" icon={<UserRound size={15} />} maxLength={80} {...bind('name')} error={join.fieldErrors.name} />
+      {join.error && Object.keys(join.fieldErrors).length === 0 && <Banner variant="danger">{say(join.error)}</Banner>}
+      <Input label={say('Your name')} name="name" autoComplete="name" icon={<UserRound size={15} />} maxLength={80} {...bind('name')} error={join.fieldErrors.name} />
       <Input
-        label="Email" type="email" name="email" autoComplete="username" icon={<Mail size={15} />} readOnly={preview.emailIsFixed}
-        hint={preview.emailIsFixed ? 'You will sign in with this one.' : undefined} {...bind('email')} error={join.fieldErrors.email}
+        label={say('Email')} type="email" name="email" autoComplete="username" icon={<Mail size={15} />} readOnly={preview.emailIsFixed}
+        hint={preview.emailIsFixed ? say('You will sign in with this one.') : undefined} {...bind('email')} error={join.fieldErrors.email}
       />
-      <Input label="Choose a password" type="password" name="password" autoComplete="new-password" placeholder="At least 10 characters" icon={<KeyRound size={15} />} {...bind('password')} error={join.fieldErrors.password} />
+      <Input label={say('Choose a password')} type="password" name="password" autoComplete="new-password" placeholder={say('At least 10 characters')} icon={<KeyRound size={15} />} {...bind('password')} error={join.fieldErrors.password} />
       <div className={styles.row}>
-        <Input label="Where you work" optional autoComplete="organization" maxLength={160} {...bind('employer')} />
-        <Input label="City" optional autoComplete="address-level2" maxLength={80} {...bind('city')} />
+        <Input label={say('Where you work')} optional autoComplete="organization" maxLength={160} {...bind('employer')} />
+        <Input label={say('City')} optional autoComplete="address-level2" maxLength={80} {...bind('city')} />
       </div>
       <Consents value={agreed} onChange={setAgreed} error={join.fieldErrors.terms} />
-      <Button type="submit" size="lg" fullWidth loading={join.pending}>Yes, that’s me. Join</Button>
+      <Button type="submit" size="lg" fullWidth loading={join.pending}>{say('Yes, that’s me. Join')}</Button>
     </form>
   );
 }
 
 function JoinWithAccount({ token, preview, signedInAs }: { token: string; preview: Preview; signedInAs: string | null }) {
+  const say = useSay();
   const [agreed, setAgreed] = useState(NOTHING_AGREED);
   const back = `/login?callbackUrl=${encodeURIComponent(`/claim?token=${token}`)}`;
   const join = useAction(async () => {
@@ -139,19 +143,19 @@ function JoinWithAccount({ token, preview, signedInAs }: { token: string; previe
   if (!signedInAs) {
     return (
       <div className={styles.form}>
-        <Banner variant="info" title="You already have an account">Sign in with {preview.email} and you will come straight back here.</Banner>
-        <Button size="lg" fullWidth onClick={() => goTo(back)}>Sign in to join</Button>
+        <Banner variant="info" title={say('You already have an account')}>{say('Sign in with {email} and you will come straight back here.', { email: preview.email })}</Banner>
+        <Button size="lg" fullWidth onClick={() => goTo(back)}>{say('Sign in to join')}</Button>
       </div>
     );
   }
   return (
     <form className={styles.form} method="post" onSubmit={(event) => { event.preventDefault(); void join.run(); }}>
-      {join.error && Object.keys(join.fieldErrors).length === 0 && <Banner variant="danger">{join.error}</Banner>}
-      <Banner variant="info" action={<Button type="button" size="sm" variant="secondary" onClick={() => leave(back)}>Switch</Button>}>
-        You are signed in as {signedInAs}. This account will join.
+      {join.error && Object.keys(join.fieldErrors).length === 0 && <Banner variant="danger">{say(join.error)}</Banner>}
+      <Banner variant="info" action={<Button type="button" size="sm" variant="secondary" onClick={() => leave(back)}>{say('Switch')}</Button>}>
+        {say('You are signed in as {email}. This account will join.', { email: signedInAs })}
       </Banner>
       <Consents value={agreed} onChange={setAgreed} error={join.fieldErrors.terms} />
-      <Button type="submit" size="lg" fullWidth loading={join.pending}>Yes, that’s me. Join</Button>
+      <Button type="submit" size="lg" fullWidth loading={join.pending}>{say('Yes, that’s me. Join')}</Button>
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import Dialog from './Dialog';
 import Button from './Button';
 import { Banner } from './Display';
+import { useSay } from './Words';
 
 export interface ConfirmOptions {
   title: string;
@@ -29,6 +30,7 @@ export interface ConfirmOptions {
  * ```
  */
 export function useConfirm() {
+  const say = useSay();
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<((value: boolean) => void) | null>(null);
 
@@ -54,13 +56,13 @@ export function useConfirm() {
       footer={
         <>
           <Button variant="ghost" onClick={() => settle(false)}>
-            {options.cancelLabel ?? 'Never mind'}
+            {options.cancelLabel ?? say('Never mind')}
           </Button>
           <Button
             variant={options.destructive ? 'danger' : 'primary'}
             onClick={() => settle(true)}
           >
-            {options.confirmLabel ?? 'Confirm'}
+            {options.confirmLabel ?? say('Confirm')}
           </Button>
         </>
       }

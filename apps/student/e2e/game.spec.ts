@@ -15,12 +15,12 @@ test('ticking off tasks shows XP and, past the daily goal, a celebration', async
 
   // Keep going until the goal is met; the celebration screen appears.
   for (let i = 0; i < 5; i += 1) {
-    if (await page.getByRole('button', { name: 'CONTINUE' }).isVisible().catch(() => false)) break;
+    if (await page.getByRole('button', { name: 'CONTINUE', exact: true }).isVisible().catch(() => false)) break;
     await tick.first().click();
     await page.waitForTimeout(600);
   }
   await expect(page.getByRole('heading', { name: 'Daily goal reached!' })).toBeVisible();
-  await page.getByRole('button', { name: 'CONTINUE' }).click();
+  await page.getByRole('button', { name: 'CONTINUE', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 });

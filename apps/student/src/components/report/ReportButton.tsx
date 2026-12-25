@@ -13,13 +13,13 @@ import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
 
 /** Sends something to the college's moderators. */
-export default function ReportButton({ type, target, what, note }: { type: ReportTarget; target: string; /** "this deck" */ what: string; note?: string }) {
+export default function ReportButton({ type, target, excerpt, what, note }: { type: ReportTarget; target?: string; /** The words themselves, when they are kept nowhere. */ excerpt?: string; /** "this deck" */ what: string; note?: string }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason>('harassment');
   const [detail, setDetail] = useState('');
   const send = useAction(async () => {
-    await api.post('/api/reports', { targetType: type, target, reason, detail });
+    await api.post('/api/reports', { targetType: type, target, excerpt, reason, detail });
     toast.success('Reported', 'A moderator will look at it.');
     setOpen(false);
   });

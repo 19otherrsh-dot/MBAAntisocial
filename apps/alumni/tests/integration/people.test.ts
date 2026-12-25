@@ -159,3 +159,24 @@ it('an address someone never confirmed gives them nothing about its real owner',
   await lib.lifecycle.deleteAccount(String(impostor._id));
   assert.equal(await lib.JoinRequest.countDocuments({ email }), 1, 'nor can they withdraw it');
 });
+
+it('people with a block between them are gone from each other’s directory and feed, but not from anyone else’s', async () => {
+  const campus = await college('People Block');
+  const [one, other, bystander] = [await alum(campus, 2015, { name: 'One' }), await alum(campus, 2015, { name: 'Other' }), await alum(campus, 2015, { name: 'Bystander' })];
+  const post = (as: Member, text: string) => lib.feed.createPost(as, { text, link: '', audience: 'college', official: false });
+  const theirs = await post(other, 'From the other');
+  const shared = await post(bystander, 'From a bystander');
+  await lib.feed.replyTo(other, shared.id, 'A reply from the other');
+  await lib.feed.createPost(await lib.member.memberOf(await office(campus)), { text: 'From the college', link: '', audience: 'college', official: true });
+
+  await lib.blocks.blockPerson(one.actor.id, other.actor.id);
+  const read = async (as: Member) => (await lib.feed.readFeed(as, {})).posts.map(({ text, replies }) => [text, replies.length]);
+  assert.deepEqual(await read(one), [['From the college', 0], ['From a bystander', 0]]);
+  assert.deepEqual(await read(bystander), [['From the college', 0], ['From a bystander', 1], ['From the other', 0]]);
+  await assert.rejects(lib.feed.replyTo(one, theirs.id, 'Hello'), status(404));
+  for (const [as, who] of [[one, other], [other, one]] as const) {
+    assert.ok(!(await search(as)).some((person) => person.id === who.actor.id));
+    await assert.rejects(lib.directory.personPage(as, who.actor.id), status(404));
+  }
+  assert.equal((await search(bystander)).length, 3);
+});

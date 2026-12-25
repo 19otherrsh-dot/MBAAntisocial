@@ -69,6 +69,9 @@ export interface Me {
   leaderboardOptIn: boolean;
   notificationPrefs: NotificationPrefs;
   honorCodeAcceptedAt: string | null;
+  /** Whether they said yes to what they give the AI going to the company that runs it. */
+  aiAllowed: boolean;
+  aiAvailable: boolean;
   onboardedAt: string | null;
   joinedAt: string;
 }

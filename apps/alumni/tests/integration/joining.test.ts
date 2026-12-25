@@ -13,7 +13,7 @@ const record = (campus: string, over = {}) =>
   lib.records.addRecord({ ...actor({ _id: new Types.ObjectId(), name: 'Office', email: 'o@x' }, campus) }, {
     name: 'Asha Rao', gradYear: 2015, email: 'asha@mail.in', phone: '9876543210', rollNumber: 'P1', programme: 'MBA', department: '', employer: 'Infosys', jobTitle: '', industry: '', city: 'Pune', ...over,
   }).then(({ id }) => lib.Record.findById(id).lean().then((found) => found!));
-const newcomer = { name: 'Asha Rao', email: '', password: 'a long password', corrections: { employer: 'TCS' }, choices: { directory: true, college_email: false } };
+const newcomer = { language: 'en' as const, name: 'Asha Rao', email: '', password: 'a long password', corrections: { employer: 'TCS' }, choices: { directory: true, college_email: false } };
 const membership = async (email: string, campus: string) => {
   const user = await lib.User.findOne({ email }).lean();
   return user && lib.access.membershipAt(user, campus);
@@ -71,16 +71,16 @@ it('someone with an account joins with it: a graduate’s role changes, staff ke
   const student = await lib.User.create({ name: 'Was Student', email: 'was@mail.in', password: 'password1234', campus, batch: '2013-15', year: 2 });
   const row = await record(campus, { email: 'was@mail.in' });
   await assert.rejects(lib.claims.claimAsNewcomer(tokenOf(lib.links.claimUrl(row, 'email')), newcomer), status(409));
-  await lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(row, 'email')), String(student._id), { corrections: {}, choices: CHOICES });
+  await lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(row, 'email')), String(student._id), { corrections: {}, choices: CHOICES, language: 'en' });
   assert.equal((await membership('was@mail.in', campus))!.role, 'alumni');
 
   const second = await record(other, { email: 'was@mail.in' });
-  await lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(second, 'email')), String(student._id), { corrections: {}, choices: CHOICES });
+  await lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(second, 'email')), String(student._id), { corrections: {}, choices: CHOICES, language: 'en' });
   assert.equal((await membership('was@mail.in', other))!.role, 'alumni');
 
   const staff = await lib.User.create({ name: 'Staff', email: 'staff@mail.in', password: 'password1234', campus, batch: 'Staff', year: 2, role: 'admin' });
   const third = await record(campus, { email: 'staff@mail.in', name: 'Staff', rollNumber: 'S1' });
-  await lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(third, 'email')), String(staff._id), { corrections: {}, choices: CHOICES });
+  await lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(third, 'email')), String(staff._id), { corrections: {}, choices: CHOICES, language: 'en' });
   assert.equal((await membership('staff@mail.in', campus))!.role, 'admin');
 });
 
@@ -88,7 +88,7 @@ it('a suspended member cannot get back in with a link, and keeps nothing by tryi
   const campus = await college('Join E');
   const user = await lib.User.create({ name: 'Out', email: 'out@mail.in', password: 'password1234', campus, batch: '2013-15', year: 2, suspendedAt: new Date() });
   const row = await record(campus, { email: 'out@mail.in' });
-  await assert.rejects(lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(row, 'email')), String(user._id), { corrections: {}, choices: CHOICES }), status(403));
+  await assert.rejects(lib.claims.claimAsMember(tokenOf(lib.links.claimUrl(row, 'email')), String(user._id), { corrections: {}, choices: CHOICES, language: 'en' }), status(403));
   assert.equal((await lib.Record.findById(row._id).lean())!.claimedBy, undefined);
 });
 

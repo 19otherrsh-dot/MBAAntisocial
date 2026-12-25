@@ -53,7 +53,7 @@ it('importing again updates people instead of adding them twice, and can be undo
 
   // Someone joins, and staff correct a phone number, before the import is undone.
   const meera = (await find('Meera Nair'))!;
-  await lib.claims.claimAsNewcomer(tokenOf(lib.links.claimUrl(meera, 'email')), { name: 'Meera Nair', email: '', password: 'a long password', corrections: {}, choices: { directory: true, college_email: false } });
+  await lib.claims.claimAsNewcomer(tokenOf(lib.links.claimUrl(meera, 'email')), { name: 'Meera Nair', email: '', password: 'a long password', corrections: {}, choices: { directory: true, college_email: false }, language: 'en' });
   await lib.Record.updateOne({ campus: 'Import B', name: 'Asha Rao' }, { $set: { phone: '1112223334' } });
 
   await lib.importing.undoImport(by.campus, second.id);

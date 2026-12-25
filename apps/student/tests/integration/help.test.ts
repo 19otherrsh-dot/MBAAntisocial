@@ -38,6 +38,9 @@ const load = async () => ({
   reminders: await import('@/lib/jobs/reminders'),
   lifecycle: await import('@campus/core/account/lifecycle'),
   sessions: (await import('@/lib/sessions')).sessions,
+  blocks: await import('@campus/core/safety/blocks'),
+  messaging: await import('@/lib/connections'),
+  Message: (await import('@campus/core/models/Message')).default,
 });
 let lib: Awaited<ReturnType<typeof load>>;
 isolatedDatabase('help', async () => { lib = await load(); });
@@ -460,4 +463,49 @@ it('leaving takes everything, tells whoever was waiting, and an export has it al
   assert.equal(await lib.Notification.countDocuments({ user: alum.id, kind: 'slot_cancelled', entity: slot._id }), 1);
   await lib.lifecycle.deleteAccount(alum.id);
   assert.equal(await lib.Offer.default.countDocuments({ user: alum.id }), 0);
+});
+
+it('a block closes every way between two people, for both, and the one who is blocked cannot tell', async () => {
+  const campus = 'Help Block College';
+  const [student, bystander] = [await person(campus, 'student'), await person(campus, 'student')];
+  const alum = await mentor(campus);
+  const opened = await post(alum);
+  const cv = await lib.cvs.addCv(student, { name: 'cv.pdf', data: PDF });
+  const soon = new Date(Date.now() + 5 * 86_400_000);
+  const slot = await lib.Slot.create({ mentor: alum.id, campus, startAt: soon, endAt: new Date(soon.getTime() + 1_800_000), sessionType: 'resume_review', status: 'available' });
+  const sees = async (as: Actor) => [
+    (await lib.find.findMentors(as, { page: 1 })).total,
+    (await lib.referrals.board(as, { page: 1 })).openings.length,
+    (await lib.list.listSessions(as, { page: 1, limit: 10, view: 'open' })).slots.length,
+  ];
+  assert.deepEqual(await sees(student), [1, 1, 1]);
+
+  await lib.blocks.blockPerson(alum.id, student.id);
+  await lib.blocks.blockPerson(alum.id, student.id);
+  assert.deepEqual([await sees(student), await sees(bystander)], [[0, 0, 0], [1, 1, 1]]);
+  // Word for word what they would hear if there were nothing there.
+  await assert.rejects(chat(student, alum), refuses(404, /not taking requests/));
+  await assert.rejects(lib.programmes.requestProgramme(student, { mentorId: alum.id, message: 'Please', goals: [], months: 3 }), refuses(404, /not taking requests/));
+  await assert.rejects(lib.referrals.askForReferral(student, opened.id, { note: 'Please', cv: cv._id }), refuses(404, /has closed/));
+  await assert.rejects(lib.sessions.book(student, String(slot._id), ''), refuses(404));
+  assert.deepEqual([(await lib.blocks.blockedBy(alum.id)).map((entry) => entry.name), await lib.blocks.blockedBy(student.id)], [[student.name], []]);
+
+  // Someone who has already written is stopped too. The people who run the college are not.
+  await lib.Message.create({ sender: student.id, receiver: alum.id, content: 'Hello?' });
+  assert.equal((await lib.messaging.checkConnection(alum.id, 'alumni', student.id)).allowed, false);
+  const admin = await person(campus, 'admin');
+  await lib.blocks.blockPerson(student.id, admin.id);
+  assert.equal((await lib.messaging.checkConnection(admin.id, 'admin', student.id)).allowed, true);
+
+  await assert.rejects(lib.blocks.blockPerson(alum.id, alum.id), refuses(400));
+  await assert.rejects(lib.blocks.blockPerson(alum.id, (await person('Another Block College', 'student')).id), refuses(404));
+  await lib.blocks.unblockPerson(alum.id, student.id);
+  assert.deepEqual(await sees(student), [1, 1, 1]);
+
+  // It goes with either account.
+  await lib.blocks.blockPerson(alum.id, bystander.id);
+  assert.deepEqual((await lib.lifecycle.exportAccount(alum.id) as { peopleBlocked: Array<{ name: string }> }).peopleBlocked.map((entry) => entry.name), [bystander.name]);
+  assert.deepEqual((await lib.lifecycle.exportAccount(bystander.id) as { peopleBlocked: unknown[] }).peopleBlocked, [], 'being blocked is not theirs to be told');
+  await lib.lifecycle.deleteAccount(bystander.id);
+  assert.equal((await lib.blocks.apartFrom(alum.id)).length, 0);
 });

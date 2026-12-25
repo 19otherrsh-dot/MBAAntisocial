@@ -3,6 +3,7 @@
 import { forwardRef, useId } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { cn } from '@campus/core/utils';
+import { useSay } from './Words';
 import styles from './ui.module.css';
 
 interface FieldShellProps {
@@ -18,6 +19,7 @@ interface FieldShellProps {
 
 /** Label, hint, and error scaffolding shared by every form control. */
 export function Field({ label, hint, error, optional, htmlFor, children, aside }: FieldShellProps) {
+  const say = useSay();
   return (
     <div className={styles.field}>
       {(label || aside) && (
@@ -25,7 +27,7 @@ export function Field({ label, hint, error, optional, htmlFor, children, aside }
           {label && (
             <label className={styles.label} htmlFor={htmlFor}>
               {label}
-              {optional && <span className={styles.optional}>optional</span>}
+              {optional && <span className={styles.optional}>{say('optional')}</span>}
             </label>
           )}
           {aside}
@@ -36,7 +38,7 @@ export function Field({ label, hint, error, optional, htmlFor, children, aside }
       {error ? (
         <p className={styles.error} role="alert">
           <AlertCircle size={13} style={{ flexShrink: 0, marginTop: 1 }} />
-          {error}
+          {say(error)}
         </p>
       ) : (
         hint && <p className={styles.hint}>{hint}</p>
@@ -207,6 +209,7 @@ interface CheckboxProps {
 
 /** A tick box, for agreeing to something. A `Switch` is for a setting. */
 export function Checkbox({ checked, onChange, label, hint, error }: CheckboxProps) {
+  const say = useSay();
   const id = useId();
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
@@ -223,7 +226,7 @@ export function Checkbox({ checked, onChange, label, hint, error }: CheckboxProp
       <div>
         <label className={styles.checkLabel} htmlFor={id}>{label}</label>
         {hint && <p className={styles.hint} id={`${id}-hint`}>{hint}</p>}
-        {error && <p className={styles.error} role="alert" id={`${id}-error`}>{error}</p>}
+        {error && <p className={styles.error} role="alert" id={`${id}-error`}>{say(error)}</p>}
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import { REFERRAL_STATUS_META } from '@campus/core/referrals/states';
 import { formatDate, pluralise, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
+import BlockPerson from '@campus/ui/security/BlockPerson';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
@@ -79,6 +80,7 @@ function Request({ request, onDone }: { request: MyOpening['requests'][number]; 
         {request.cv && <a href={`/api/cvs/${request.cv._id}`} className={styles.postLink}><span className="row gap-1"><FileText size={14} aria-hidden /> {request.cv.name}</span></a>}
       </div>
       <ReferralMoves id={request._id} side="author" next={request.next} other={student.name} onDone={onDone} />
+      {request.next.length === 0 && <div><BlockPerson person={{ id: student._id, name: student.name }} onBlocked={onDone} /></div>}
     </article>
   );
 }

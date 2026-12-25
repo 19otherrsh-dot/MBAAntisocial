@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, UserX } from 'lucide-react';
 import { HELP_TOPICS } from '@campus/core/alumni/topics';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
+import BlockPerson from '@campus/ui/security/BlockPerson';
 import HelpBadge from '@campus/ui/help/HelpBadge';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { PersonPage } from '@/lib/people/directory';
@@ -12,6 +14,7 @@ import styles from '@/app/(app)/app.module.css';
 
 export default function PersonView({ id }: { id: string }) {
   const { data: person, error } = useApiQuery<PersonPage>(`/api/people/${id}`);
+  const router = useRouter();
   const back = (
     <Link href="/directory" className="row gap-2 muted" style={{ fontSize: 'var(--t-sm)', width: 'fit-content' }}><ArrowLeft size={15} /> Directory</Link>
   );
@@ -50,6 +53,7 @@ export default function PersonView({ id }: { id: string }) {
         <Tags title="Happy to help with" items={(person.helpWith ?? []).map((topic) => HELP_TOPICS[topic])} tone="teal" />
         <Tags title="Knows about" items={person.skills ?? []} />
         <Tags title="Chapters" items={person.chapters.map((chapter) => chapter.name)} />
+        {!person.isMe && <div><BlockPerson person={person} onBlocked={() => router.replace('/directory')} /></div>}
       </article>
     </div>
   );

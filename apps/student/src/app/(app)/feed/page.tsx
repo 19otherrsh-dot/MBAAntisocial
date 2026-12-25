@@ -11,6 +11,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import BlockPerson from '@campus/ui/security/BlockPerson';
 import Dialog from '@campus/ui/Dialog';
 import { Select, Textarea } from '@campus/ui/Field';
 import { Avatar, Chip, EmptyState, Segmented, Banner } from '@campus/ui/Display';
@@ -206,6 +207,7 @@ export default function FeedPage() {
               onMarkUseful={markUseful}
               onDelete={remove}
               onReport={(target) => setReportTarget(target)}
+              onBlocked={refetch}
             />
           ))}
         </div>
@@ -330,6 +332,7 @@ function PostCard({
   onMarkUseful,
   onDelete,
   onReport,
+  onBlocked,
 }: {
   post: Post;
   onReact: (post: Post, reaction: ReactionKind) => void;
@@ -337,6 +340,7 @@ function PostCard({
   onMarkUseful: (post: Post, commentId: string) => void;
   onDelete: (post: Post) => void;
   onReport: (target: { type: 'post' | 'comment'; id: string; parent?: string }) => void;
+  onBlocked: () => void;
 }) {
   const [showComments, setShowComments] = useState(false);
   const [draft, setDraft] = useState('');
@@ -433,6 +437,7 @@ function PostCard({
               <Flag size={13} />
             </button>
           )}
+          {!post.isOwn && post.author && <BlockPerson iconOnly person={{ id: post.author._id, name: post.author.name }} onBlocked={onBlocked} />}
         </div>
       </div>
 

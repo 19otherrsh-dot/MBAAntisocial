@@ -8,11 +8,13 @@ interface AuthFrameProps {
   /** The college whose web address this is, when it has one. */
   brand: { name: string; logoUrl: string; css: string } | null;
   aside: { title: string; points: Array<{ icon: React.ReactNode; title: string; body: string }> };
+  /** A choice of language, where there is one. */
+  picker?: React.ReactNode;
   children: React.ReactNode;
 }
 
 /** The page around every signed-out form: the form on one side, what the app is for on the other. */
-export default function AuthFrame({ logo, brand, aside, children }: AuthFrameProps) {
+export default function AuthFrame({ logo, brand, aside, picker, children }: AuthFrameProps) {
   return (
     <div className={styles.page}>
       <BrandStyle css={brand?.css} />
@@ -25,6 +27,7 @@ export default function AuthFrame({ logo, brand, aside, children }: AuthFramePro
               {brand.name}
             </span>
           )}
+          {picker}
         </div>
         {children}
       </main>

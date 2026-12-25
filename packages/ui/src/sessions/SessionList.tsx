@@ -84,7 +84,7 @@ export default function SessionList({ slots, view, onChanged, onBook, messageHre
     <>
       <div className={styles.list}>
         {slots.map((slot) => (
-          <SlotCard key={slot._id} slot={slot} view={view} busy={busy === slot._id} messageHref={messageHref} onAction={(action, target) => void ACTIONS[action](target)} />
+          <SlotCard key={slot._id} slot={slot} view={view} busy={busy === slot._id} messageHref={messageHref} onBlocked={onChanged} onAction={(action, target) => void ACTIONS[action](target)} />
         ))}
       </div>
       {open?.action === 'feedback' && <FeedbackDialog slot={open.slot} onClose={close} onSent={() => done('Feedback sent')} />}

@@ -11,6 +11,7 @@ import { Input, Select } from '../Field';
 import { api, ApiClientError, errorMessage } from '../client/api';
 import { useAction } from '../client/hooks';
 import styles from './auth.module.css';
+import { rich, useSay } from '../Words';
 
 interface Preview {
   college: string;
@@ -28,6 +29,7 @@ export default function AcceptInvitationPage() {
 }
 
 function AcceptInvitation() {
+  const say = useSay();
   const token = useSearchParams().get('token') ?? '';
   const [invitation, setInvitation] = useState<Preview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -46,8 +48,8 @@ function AcceptInvitation() {
   if (failure) {
     return (
       <div className={styles.formBody}>
-        <h1 className={styles.title}>This invitation cannot be used</h1>
-        <p className={styles.subtitle}>{failure}</p>
+        <h1 className={styles.title}>{say('This invitation cannot be used')}</h1>
+        <p className={styles.subtitle}>{say(failure)}</p>
       </div>
     );
   }
@@ -55,10 +57,9 @@ function AcceptInvitation() {
 
   return (
     <div className={styles.formBody}>
-      <h1 className={styles.title}>Join {invitation.college}</h1>
+      <h1 className={styles.title}>{say('Join {college}', { college: invitation.college })}</h1>
       <p className={styles.subtitle}>
-        You are invited as <strong>{ROLE_META[invitation.role].label.toLowerCase()}</strong>, with{' '}
-        <strong>{invitation.email}</strong>.
+        {rich(say('You are invited as <b>{role}</b>, with <b>{email}</b>.', { role: say(ROLE_META[invitation.role].label.toLowerCase()), email: invitation.email }), { b: (words) => <strong>{words}</strong> })}
       </p>
       {invitation.hasAccount ? (
         <JoinWithAccount token={token} invitation={invitation} />
@@ -76,21 +77,22 @@ const STUDYING: readonly UserRole[] = ['student', 'mentor'];
 
 /** Staff have no batch, so they are not asked for one. */
 function useStanding(role: UserRole) {
+  const say = useSay();
   const [batch, setBatch] = useState(() => (STUDYING.includes(role) ? getBatchOptions()[1] : ''));
   const [year, setYear] = useState(role === 'mentor' ? '2' : '1');
 
   const fields = STUDYING.includes(role) ? (
     <div className={styles.row}>
-      <Select label="Batch" value={batch} onChange={(event) => setBatch(event.target.value)} options={getBatchOptions().map((value) => ({ value, label: value }))} />
+      <Select label={say('Batch')} value={batch} onChange={(event) => setBatch(event.target.value)} options={getBatchOptions().map((value) => ({ value, label: value }))} />
       <Select
-        label="Year"
+        label={say('Year')}
         value={year}
         onChange={(event) => setYear(event.target.value)}
-        options={[{ value: '1', label: 'First year' }, { value: '2', label: 'Second year' }]}
+        options={[{ value: '1', label: say('First year') }, { value: '2', label: say('Second year') }]}
       />
     </div>
   ) : role === 'alumni' ? (
-    <Input label="Batch" placeholder="2019-21" value={batch} onChange={(event) => setBatch(event.target.value)} maxLength={20} required />
+    <Input label={say('Batch')} placeholder="2019-21" value={batch} onChange={(event) => setBatch(event.target.value)} maxLength={20} required />
   ) : null;
 
   const value = {
@@ -101,6 +103,7 @@ function useStanding(role: UserRole) {
 }
 
 function JoinWithAccount({ token, invitation }: { token: string; invitation: Preview }) {
+  const say = useSay();
   const standing = useStanding(invitation.role);
   const [wrongAccount, setWrongAccount] = useState(false);
   const signInFirst = `/login?callbackUrl=${encodeURIComponent(`/invite?token=${token}`)}`;
@@ -134,25 +137,26 @@ function JoinWithAccount({ token, invitation }: { token: string; invitation: Pre
           variant="danger"
           action={wrongAccount && (
             <Button type="button" size="sm" variant="secondary" onClick={() => signOut({ callbackUrl: signInFirst })}>
-              Switch account
+              {say('Switch account')}
             </Button>
           )}
         >
-          {join.error}
+          {say(join.error)}
         </Banner>
       )}
       <p className={styles.subtitle}>
-        You already have an account, so there is nothing new to set up. You can switch between your colleges at any time.
+        {say('You already have an account, so there is nothing new to set up. You can switch between your colleges at any time.')}
       </p>
       {standing.fields}
       <Button type="submit" size="lg" fullWidth loading={join.pending} disabled={!standing.complete}>
-        Join {invitation.college}
+        {say('Join {college}', { college: invitation.college })}
       </Button>
     </form>
   );
 }
 
 function CreateAccount({ token, invitation }: { token: string; invitation: Preview }) {
+  const say = useSay();
   const standing = useStanding(invitation.role);
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -170,8 +174,8 @@ function CreateAccount({ token, invitation }: { token: string; invitation: Previ
 
   if (awaitingEmail) {
     return (
-      <Banner variant="success" title="Check your inbox">
-        We sent a confirmation link to {invitation.email}. Follow it and your account is ready.
+      <Banner variant="success" title={say('Check your inbox')}>
+        {say('We sent a confirmation link to {email}. Follow it and your account is ready.', { email: invitation.email })}
       </Banner>
     );
   }
@@ -186,14 +190,14 @@ function CreateAccount({ token, invitation }: { token: string; invitation: Previ
         void create.run();
       }}
     >
-      {create.error && Object.keys(create.fieldErrors).length === 0 && <Banner variant="danger">{create.error}</Banner>}
-      <Input label="Full name" name="name" autoComplete="name" icon={<UserRound size={15} />} value={name} onChange={(event) => setName(event.target.value)} error={create.fieldErrors.name} required autoFocus />
+      {create.error && Object.keys(create.fieldErrors).length === 0 && <Banner variant="danger">{say(create.error)}</Banner>}
+      <Input label={say('Full name')} name="name" autoComplete="name" icon={<UserRound size={15} />} value={name} onChange={(event) => setName(event.target.value)} error={create.fieldErrors.name} required autoFocus />
       {standing.fields}
       {/* Tells password managers which account this is for. */}
       <input type="email" name="email" autoComplete="username" value={invitation.email} readOnly hidden />
-      <Input label="Password" type="password" name="password" autoComplete="new-password" placeholder="At least 10 characters" icon={<KeyRound size={15} />} value={password} onChange={(event) => setPassword(event.target.value)} error={create.fieldErrors.password} required />
+      <Input label={say('Password')} type="password" name="password" autoComplete="new-password" placeholder={say('At least 10 characters')} icon={<KeyRound size={15} />} value={password} onChange={(event) => setPassword(event.target.value)} error={create.fieldErrors.password} required />
       <Button type="submit" size="lg" fullWidth loading={create.pending} disabled={!standing.complete}>
-        Create account and join
+        {say('Create account and join')}
       </Button>
     </form>
   );

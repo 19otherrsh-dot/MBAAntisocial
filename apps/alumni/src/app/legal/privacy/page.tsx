@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ReachUs } from '@campus/ui/legal/ReachUs';
 
 export const metadata: Metadata = { title: 'Privacy' };
@@ -67,7 +68,8 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>See it.</strong> You, then Download my data, gives you a copy of everything stored about you.</li>
         <li><strong>Change your mind.</strong> Every choice you made can be changed under You, and a record is kept of what you agreed to and when.</li>
-        <li><strong>Leave.</strong> You, then Delete account, removes your profile, posts, replies and photos. Bookings lose your name. Receipts and gifts are kept, with the details you gave for tax, because tax law makes your college keep them, but they are no longer linked to an account or shown to anyone but the office. You can also ask your college to delete its own record of you.</li>
+        <li><strong>Leave.</strong> You, then Delete account, removes your profile, posts, replies and photos. Bookings lose your name. Receipts and gifts are kept, with the details you gave for tax, because tax law makes your college keep them, but they are no longer linked to an account or shown to anyone but the office. You can also ask your college to delete its own record of you. <Link href="/legal/delete-account">What goes, what stays, and what to do if you cannot sign in</Link>.</li>
+        <li><strong>Block someone.</strong> From their page, a post or a past session. You then see nothing of each other and cannot book or ask each other for anything. Only you know; the list is under You.</li>
       </ul>
 
       <h2>How long it is kept</h2>

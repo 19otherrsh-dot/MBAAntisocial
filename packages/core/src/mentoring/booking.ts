@@ -36,7 +36,7 @@ async function timesOf(offer: Awaited<ReturnType<typeof mentorFor>>['offer'], mi
 
 /** Times to offer a student, with a mark on those when they are already somewhere else. */
 export async function availableTimes(student: { id: string; campus: string }, mentorId: string, type: SessionType, { ongoing = false, now = new Date() } = {}) {
-  const { offer } = await mentorFor(student.campus, mentorId, { ongoing });
+  const { offer } = await mentorFor(student, mentorId, { ongoing });
   const minutes = lengthOf(type);
   const times = (await timesOf(offer, minutes, now)).slice(0, 200);
   const last = times.at(-1);
@@ -51,7 +51,7 @@ interface Request {
 }
 
 async function reserve(student: { id: string; campus: string }, { mentorId, startAt, note }: Request, extra: { sessionType: SessionType; programme?: string; countedIn?: string }, now: Date) {
-  const { offer } = await mentorFor(student.campus, mentorId, { ongoing: Boolean(extra.programme) });
+  const { offer } = await mentorFor(student, mentorId, { ongoing: Boolean(extra.programme) });
   const minutes = lengthOf(extra.sessionType);
   const free = await timesOf(offer, minutes, now, startAt);
   if (!free.some((time) => time.getTime() === startAt.getTime())) throw ApiError.conflict('That time has gone. Pick another.');
@@ -74,7 +74,7 @@ async function reserve(student: { id: string; campus: string }, { mentorId, star
 /** Books a fifteen-minute chat. Counts towards what the mentor said they could take this month. */
 export async function bookChat(student: { id: string; campus: string }, request: Request, now = new Date()) {
   if (request.mentorId === student.id) throw ApiError.badRequest('That is you.');
-  const { offer, person } = await mentorFor(student.campus, request.mentorId);
+  const { offer, person } = await mentorFor(student, request.mentorId);
   if (!offer.formats.includes('chat')) throw ApiError.conflict(`${person.name} is not offering chats.`);
   await assertBookingCapacity(student.id);
 

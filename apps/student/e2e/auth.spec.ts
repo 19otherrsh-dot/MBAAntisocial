@@ -36,7 +36,7 @@ test('signing in through the form, then signing out, closes the app again', asyn
   await page.waitForURL('**/home');
   await waitForApp(page);
   for (let i = 0; i < 3; i += 1) {
-    const next = page.getByRole('button', { name: 'CONTINUE' });
+    const next = page.getByRole('button', { name: 'CONTINUE', exact: true });
     if (await next.isVisible().catch(() => false)) await next.click();
   }
   await page.getByRole('button', { name: 'Sign out' }).click();

@@ -7,6 +7,8 @@ import { Award, ShieldCheck, Star, Lock } from 'lucide-react';
 import PushSettings from '@/components/push/PushSettings';
 import CalendarCard from '@campus/ui/help/CalendarCard';
 import HelpBadge from '@campus/ui/help/HelpBadge';
+import { PURPOSES } from '@campus/core/alumni/purposes';
+import BlockedPeople from '@campus/ui/security/BlockedPeople';
 import SecuritySettings from '@campus/ui/security/SecuritySettings';
 import YourData from '@campus/ui/security/YourData';
 import Button from '@campus/ui/Button';
@@ -61,6 +63,12 @@ function ProfileEditor({ me }: { me: Me }) {
   const save = useAction(async (payload: Record<string, unknown>) => {
     await api.patch('/api/me', payload);
     patch(payload as Partial<Me>);
+    toast.success('Saved');
+  });
+
+  const allowAi = useAction(async (allowed: boolean) => {
+    await api.put('/api/me/ai', { allowed });
+    patch({ aiAllowed: allowed });
     toast.success('Saved');
   });
 
@@ -355,6 +363,22 @@ function ProfileEditor({ me }: { me: Me }) {
         </section>
       )}
 
+      {me.aiAvailable && (
+        <section className={styles.settingsGroup}>
+          <div>
+            <h3 className={styles.settingsTitle}>The AI</h3>
+            <p className={styles.settingsHint}>{PURPOSES.ai.detail}</p>
+          </div>
+          <Switch
+            label="Let me use the AI"
+            hint="Off, nothing of yours is sent to it. Practising with seniors and classmates is not affected."
+            checked={me.aiAllowed}
+            onChange={(allowed) => void allowAi.run(allowed)}
+          />
+          {allowAi.error && <div className={styles.errorBox}>{allowAi.error}</div>}
+        </section>
+      )}
+
       {/* ───── Badges ───── */}
       <section className={styles.settingsGroup}>
         <div>
@@ -413,6 +437,7 @@ function ProfileEditor({ me }: { me: Me }) {
         )}
       </section>
 
+      <BlockedPeople />
       <SecuritySettings leave={(to) => leave(to, { sessionAlive: false })} />
       <YourData
         body="Download a copy of everything stored about you, or delete your account. Interview questions you logged stay in the campus bank without your name; everything else goes."

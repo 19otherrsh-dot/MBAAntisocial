@@ -28,7 +28,7 @@ export async function waitForApp(page: Page) {
 /** Clears any celebration screens queued on arrival (a streak milestone, say). */
 export async function dismissCelebrations(page: Page) {
   for (let i = 0; i < 4; i += 1) {
-    const button = page.getByRole('button', { name: 'CONTINUE' });
+    const button = page.getByRole('button', { name: 'CONTINUE', exact: true });
     if (!(await button.isVisible().catch(() => false))) return;
     await button.click();
   }

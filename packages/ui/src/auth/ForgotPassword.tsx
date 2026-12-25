@@ -8,8 +8,10 @@ import { Input } from '../Field';
 import { Banner } from '../Display';
 import { api, errorMessage } from '../client/api';
 import styles from './auth.module.css';
+import { useSay } from '../Words';
 
 export default function ForgotPasswordPage() {
+  const say = useSay();
   const [email, setEmail] = useState('');
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -31,21 +33,21 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className={styles.formBody}>
-      <h1 className={styles.title}>Reset your password</h1>
+      <h1 className={styles.title}>{say('Reset your password')}</h1>
       <p className={styles.subtitle}>
-        Enter the address you signed up with and we will email you a link to choose a new one.
+        {say('Enter the address you signed up with and we will email you a link to choose a new one.')}
       </p>
 
       {sent ? (
-        <Banner variant="success" icon={<MailCheck size={16} />} title="Check your inbox">
-          If that address has an account, a reset link is on its way. It works for one hour.
+        <Banner variant="success" icon={<MailCheck size={16} />} title={say('Check your inbox')}>
+          {say('If that address has an account, a reset link is on its way. It works for one hour.')}
         </Banner>
       ) : (
         <form className={styles.form} onSubmit={handleSubmit} method="post" noValidate>
           {/* POST, so a submit before hydration cannot put anything in the URL. */}
-          {error && <Banner variant="danger">{error}</Banner>}
+          {error && <Banner variant="danger">{say(error)}</Banner>}
           <Input
-            label="Email"
+            label={say('Email')}
             type="email"
             name="email"
             autoComplete="email"
@@ -57,13 +59,13 @@ export default function ForgotPasswordPage() {
             autoFocus
           />
           <Button type="submit" size="lg" fullWidth loading={pending}>
-            Email me a reset link
+            {say('Email me a reset link')}
           </Button>
         </form>
       )}
 
       <p className={styles.footerNote}>
-        Remembered it? <Link href="/login">Back to sign in</Link>
+        {say('Remembered it?')} <Link href="/login">{say('Back to sign in')}</Link>
       </p>
     </div>
   );

@@ -11,6 +11,7 @@ import { Banner } from '../Display';
 import { api } from '../client/api';
 import SsoButtons from './SsoButtons';
 import styles from './auth.module.css';
+import { useSay } from '../Words';
 
 /**
  * `useSearchParams` opts a route out of static prerendering unless the reading
@@ -59,6 +60,7 @@ function safeCallback(value: string | null): string {
 }
 
 function LoginForm({ subtitle, registerHref }: LoginFormProps) {
+  const say = useSay();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -127,9 +129,9 @@ function LoginForm({ subtitle, registerHref }: LoginFormProps) {
 
   return (
     <div className={styles.formBody}>
-      <h1 className={styles.title}>Welcome back</h1>
+      <h1 className={styles.title}>{say('Welcome back')}</h1>
       <p className={styles.subtitle}>
-        {subtitle}
+        {say(subtitle)}
       </p>
 
       <SsoButtons callbackUrl={safeCallback(searchParams.get('callbackUrl'))} />
@@ -142,25 +144,25 @@ function LoginForm({ subtitle, registerHref }: LoginFormProps) {
       <form className={styles.form} onSubmit={handleSubmit} method="post" noValidate>
         {ssoError && !error && (
           <Banner variant="danger" icon={<AlertCircle size={16} />}>
-            {ssoError}
+            {say(ssoError)}
           </Banner>
         )}
 
         {justVerified && !error && !unverified && (
           <Banner variant="success" icon={<MailCheck size={16} />}>
-            Email confirmed. Sign in to get started.
+            {say('Email confirmed. Sign in to get started.')}
           </Banner>
         )}
 
         {justReset && !error && (
           <Banner variant="success" icon={<KeyRound size={16} />}>
-            Password updated. Sign in with the new one.
+            {say('Password updated. Sign in with the new one.')}
           </Banner>
         )}
 
         {error && (
           <Banner variant="danger" icon={<AlertCircle size={16} />}>
-            {error}
+            {say(error)}
           </Banner>
         )}
 
@@ -168,23 +170,23 @@ function LoginForm({ subtitle, registerHref }: LoginFormProps) {
           <Banner
             variant="warning"
             icon={<Mail size={16} />}
-            title="Confirm your email first"
+            title={say('Confirm your email first')}
             action={
               resent ? undefined : (
                 <Button type="button" size="sm" variant="secondary" onClick={resend}>
-                  Send the link again
+                  {say('Send the link again')}
                 </Button>
               )
             }
           >
             {resent
-              ? 'Sent. Check your inbox, and the spam folder while you are there.'
-              : 'We emailed you a confirmation link when you signed up. Follow it, then sign in.'}
+              ? say('Sent. Check your inbox, and the spam folder while you are there.')
+              : say('We emailed you a confirmation link when you signed up. Follow it, then sign in.')}
           </Banner>
         )}
 
         <Input
-          label="Email"
+          label={say('Email')}
           type="email"
           name="email"
           autoComplete="email"
@@ -197,11 +199,11 @@ function LoginForm({ subtitle, registerHref }: LoginFormProps) {
         />
 
         <Input
-          label="Password"
+          label={say('Password')}
           type="password"
           name="password"
           autoComplete="current-password"
-          placeholder="Your password"
+          placeholder={say('Your password')}
           icon={<KeyRound size={15} />}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -209,18 +211,18 @@ function LoginForm({ subtitle, registerHref }: LoginFormProps) {
         />
 
         <Button type="submit" size="lg" fullWidth loading={pending}>
-          Sign in
+          {say('Sign in')}
         </Button>
       </form>
 
       <p className={styles.footerNote}>
         {registerHref && (
           <>
-            New here? <Link href={registerHref}>Create an account</Link>
+            {say('New here?')} <Link href={registerHref}>{say('Create an account')}</Link>
             {' · '}
           </>
         )}
-        <Link href="/forgot-password">Forgot password?</Link>
+        <Link href="/forgot-password">{say('Forgot password?')}</Link>
       </p>
     </div>
   );

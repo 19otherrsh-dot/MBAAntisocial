@@ -95,7 +95,7 @@
   --r-full: 999px;
 
   /* Type */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', sans-serif;
   --font-mono: var(--font-mono-jet), ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
 
   --t-xs: 0.75rem;
@@ -395,6 +395,11 @@ ul, ol { list-style: none; }
 }
 
 /* Visible to screen readers only. */
+/* Letters in Hindi hang from a line that joins them, so they are not squeezed together, and need more room above and below. */
+:lang(hi), :lang(hi) * { letter-spacing: 0 !important; }
+:lang(hi) :is(h1, h2, h3) { line-height: 1.45; }
+:lang(hi) :is(p, label, li) { line-height: 1.75; }
+
 /* The first thing Tab reaches on every page, and only then seen. */
 .skip-link { position: fixed; left: var(--s-4); top: -60px; z-index: 60; padding: var(--s-2) var(--s-4); background: var(--accent); color: var(--on-accent); border-radius: var(--r-md); }
 .skip-link:focus { top: var(--s-3); }

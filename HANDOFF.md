@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 25 December 2026 · **Version:** 0.11.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 25 December 2026 · **Version:** 0.12.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -57,14 +57,16 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 178 student, 127 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 39 student, 80 alumni, 8 with both apps running, passing |
+| Unit and integration tests | 179 student, 133 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 51 student, 104 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
 | Load test, 25 people at once at a college of 20,000 alumni, one local server | Both apps inside 800 ms for 99% of requests, 0 errors. Home pages: 77 a second (student), 98 (alumni). Alumni office pages, 3 staff at once: 0.25 s or less. **Not yet run on the live setup** |
 | Restore drill, on a local database | A real dump, restored and compared: passes. Missing records, lost indexes, broken links and unreadable secrets were each caught. **Not yet done with an Atlas backup** |
 | Lighthouse (version 0.3.0) | Accessibility and best practices 100; performance 92–100 (75 on the slowest phone profile) |
+
+| Accessibility (WCAG 2.2 AA, what a machine can check) | Every page of both apps, in light, dark, at 320 px wide and by keyboard alone: nothing found. **Not yet looked at by a person who uses a screen reader** |
 
 **Built but not yet tried for real:** push on a physical Android phone and iPhone; a live
 PostHog project; live Gemini calls through the new AI limits. Tests cover each with
@@ -245,6 +247,7 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
 
 Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
 **Version 0.11.0 changes data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live.
+Version 0.12.0 adds one collection: run `npm run db:indexes`. Students are asked once before their next use of the AI.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -306,6 +309,42 @@ invoice, and you press **It has arrived** when your bank shows the money. The al
 notices online payments, and the student app's tells admins what is coming and applies the rules, so both
 matter here.
 
+### 4f. App stores, when you want them
+
+Both apps already install from the browser on any phone, with their icon and full screen. A store
+listing adds being found there. The website stays the app: a store version is a thin shell around it.
+
+**Ready here:** icons and app details; proof that the app and the site are yours (`ANDROID_APPS` and
+`APPLE_APPS`, §5); a public page on leaving, `/legal/delete-account`; reporting and blocking; and a yes
+before anything goes to the AI.
+
+**Android first.** You need the live address and a Google Play developer account. Google calls this kind
+of app a Trusted Web Activity; its Bubblewrap tool makes one from the site's address. Put the fingerprint
+from Play Console's app signing page in `ANDROID_APPS`, or the app shows an address bar. A copy you
+signed yourself, for testing, has a fingerprint of its own: add both, with `+` between them.
+
+**iPhone is harder,** and worth asking whether you need it. Apple turns down apps that are only a website,
+so it takes a Mac, a real app project and something the site cannot do. Three of its rules touch these apps:
+- **Gifts** may be taken inside an app only by nonprofits Apple has approved. Otherwise the gift has to open in Safari.
+- **Plans, memberships and tickets:** real events and services may be paid for outside Apple's system. Whether
+  an alumni membership counts is Apple's to say; ask before building.
+- **Single sign-on:** offering Google sign-in can mean offering a second, private one. Education apps with
+  required accounts are excepted.
+
+Google's own rules could not be opened from here. Read its pages on user content, AI-generated content,
+account deletion and payments before the first submission.
+
+### 4g. Hindi
+
+The way in to the alumni app (signing in, joining, asking to join, stopping emails) is written in Hindi and
+switched off. To switch it on: have a native reader check `packages/core/src/i18n/hi.ts`, above all the part
+called *Agreeing*, then set `LANGUAGES=en,hi`. A picker appears on those pages, and what someone agreed to
+is recorded with the language they read it in.
+
+To translate another screen, put `say('…')` round its words and add them to `hi.ts`. The English stays in
+the screen and is the key. Tests fail if a phrase has no Hindi, or if the English is reworded and the Hindi
+left behind. Both apps have about 3,000 phrases, 16,700 words, in all; about 160 phrases are done.
+
 ## 5. Environment variables
 
 Full list with comments in `.env.example`. Validated at boot by `packages/core/src/env.ts`,
@@ -319,6 +358,8 @@ which fails with a readable message.
 | `APP_URL` | **Set in production** | Public `https://` origin |
 | `STUDENT_APP_URL`, `ALUMNI_APP_URL` | With both apps | Where each lives, so an invitation points to the right one |
 | `SUPPORT_EMAIL` | **Set in production** | An address someone reads. Shown on the privacy pages, and in `/.well-known/security.txt` for reports of security problems |
+| `LANGUAGES` | Optional | Languages people can choose, such as `en,hi`. English is always on. See §4g first |
+| `ANDROID_APPS`, `APPLE_APPS` | With a store app | Proof that it and the site are yours. See §4f |
 | `APP_ENV`, `STAGING_EMAIL_ALLOW` | Staging only | See §4a. `APP_ENV` must be set when building |
 | `CAMPUS_EMAIL_DOMAINS` | Older way | `iima.ac.in=IIM Ahmedabad,…`. Still works for the original colleges; set domains on `/platform` instead. A college needs one for single sign-on |
 | `ALLOWED_EMAIL_DOMAINS` | Recommended | Who may register at all |
@@ -489,6 +530,13 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
   refuses strangers, and staff addresses refuse members. A new address meant for people who
   are not signed in has to be named there. In the alumni app it also tries one college's
   ids at every address that reads by id, as another college.
+- **Blocking** (`packages/core/src/safety/blocks.ts`) works both ways, in both apps: neither sees the other's posts,
+  replies, slots, openings or page, and neither can write, book or ask. The one who is blocked gets the same
+  answer as if there were nothing there. Staff and moderators can still reach people. It does not cover group
+  spaces: study rooms, group practice, standings, chapters and guest lists. A new way for two people to meet
+  should ask `areApart` or `apartFrom`.
+- **Nothing goes to the AI before a yes.** `modelFor` in `apps/student/src/lib/ai.ts` is the only way to a model,
+  and it checks. Yes and no are both on record.
 - **Two colleges, one person.** Each request acts as one membership, chosen among the
   person's own. Colleagues at one college are never shown that someone belongs to another.
 - **Operators** are named from the command line only, and `/platform` always needs two-step
@@ -706,6 +754,14 @@ rehearsal, a backup restored and checked), **e2e** for each app (migrations, bui
 **image** (builds and starts the Docker image of each app). Plus CodeQL, an
 hourly reminders job, and Dependabot.
 
+`access.spec.ts` in each app goes through every page, found from the folders, and fails on anything that
+keeps out people who use a keyboard, a screen reader, large text or the dark theme. A page that needs an id
+in its address has to be given one there.
+
+The server the tests use has long been awake. `firstVisit` in `packages/core/src/testing/cold-start.ts` asks a
+page of one that has just started, as after a quiet night on hosting that sleeps: use it for any page that
+strangers land on first.
+
 E2E tips: tests reuse sessions saved by `apps/student/e2e/global-setup.ts` rather than signing in
 each time; against a long-running local server, restart it between runs or the
 (correct) sign-in rate limit will trip.
@@ -713,6 +769,12 @@ each time; against a long-running local server, restart it between runs or the
 ## 10. Known limits and what is not built
 
 - **The alumni app's** name, "Alumni Network", is a placeholder.
+- **Accessibility** is checked by machine, which finds perhaps half of what matters. Someone who uses a
+  screen reader every day should go through both apps before a college with a policy asks.
+- **Hindi** covers the way in to the alumni app, is off, and has not been checked by a native reader (§4g). Emails,
+  the terms and the privacy notice are in English. India's data protection law lets people ask for a notice in
+  their own language: ask the lawyer what that means for you.
+- **A flagged AI answer** goes to the college's moderators, who cannot change the AI. Look at them too.
 - **Donations have not been seen by an accountant or the real Razorpay.** See §4d. Subscriptions least of all:
   the stand-in follows Razorpay's published SDK, and the real thing has more moods.
 - **Only members can give online.** Parents, companies and friends give by cheque or transfer, which staff

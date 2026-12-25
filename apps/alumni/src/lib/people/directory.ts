@@ -10,6 +10,7 @@ import { membersOf } from '@campus/core/membership/access';
 import AlumniProfile, { type IAlumniProfile } from '@campus/core/models/AlumniProfile';
 import Chapter from '@campus/core/models/Chapter';
 import User from '@campus/core/models/User';
+import { apartFrom } from '@campus/core/safety/blocks';
 import type { Member } from '../member';
 
 /**
@@ -27,8 +28,8 @@ export const directoryQuery = paginationSchema.extend({
 });
 type DirectoryQuery = z.infer<typeof directoryQuery>;
 
-/** Suspended people keep their profile and drop out of sight. */
-const outOfSight = (campus: string) => User.find(membersOf(campus, { active: false })).distinct('_id');
+/** Suspended people keep their profile and drop out of sight. So does anyone there is a block between. */
+const outOfSight = async ({ actor }: Member) => [...(await User.find(membersOf(actor.campus, { active: false })).distinct('_id')), ...(await apartFrom(actor.id))];
 
 /** Each word has to appear somewhere the viewer may look. */
 function matching(member: Member, q: string) {
@@ -65,13 +66,12 @@ async function present(member: Member, profiles: IAlumniProfile[]) {
 export type Person = Awaited<ReturnType<typeof present>>[number];
 
 export async function searchDirectory(member: Member, query: DirectoryQuery) {
-  const { campus } = member.actor;
   const { q, helpWith, chapter, page, limit, ...criteria } = query;
   const where = profilesWhere(
     member.viewer,
     criteria,
     [
-      { listed: true, user: { $nin: await outOfSight(campus) } },
+      { listed: true, user: { $nin: await outOfSight(member) } },
       ...(q ? matching(member, q) : []),
       ...(helpWith ? [{ helpWith }] : []),
       ...(chapter ? [{ chapters: new Types.ObjectId(chapter) }] : []),
@@ -101,7 +101,7 @@ export async function personPage(member: Member, id: string) {
   const { campus } = member.actor;
   const isMe = id === member.actor.id;
   const profile = await AlumniProfile.findOne({ campus, user: id, ...(isMe ? {} : { listed: true }) }).lean<IAlumniProfile>();
-  const hidden = !profile || (!isMe && (await outOfSight(campus)).some((user) => String(user) === id));
+  const hidden = !profile || (!isMe && (await outOfSight(member)).some((user) => String(user) === id));
   if (hidden) throw ApiError.notFound('There is no one here by that link, or they have left the directory.');
   const [[person], chapters, help] = await Promise.all([
     present(member, [profile]),

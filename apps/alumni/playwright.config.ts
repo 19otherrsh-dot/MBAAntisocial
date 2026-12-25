@@ -31,7 +31,7 @@ export default defineConfig({
     { command: `npx tsx ../../packages/core/src/testing/run-stand-ins.ts ${STAND_INS}`, port: STAND_INS, reuseExistingServer: false },
     {
       command: `npx next start -p ${PORT}`,
-      env: { SUPPORT_EMAIL: 'help@example.com', ALUMNI_APP_URL: baseURL, PAYMENTS_STAND_IN: standIns, FILE_STORE_STAND_IN: standIns, CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: 'test', CLOUDINARY_API_SECRET: 'test' },
+      env: { SUPPORT_EMAIL: 'help@example.com', LANGUAGES: 'en,hi', ANDROID_APPS: 'alumni=com.example.alumni/AB:CD+EF:01', APPLE_APPS: 'alumni=TEAMID1234.com.example.alumni', ALUMNI_APP_URL: baseURL, PAYMENTS_STAND_IN: standIns, FILE_STORE_STAND_IN: standIns, CLOUDINARY_CLOUD_NAME: 'demo', CLOUDINARY_API_KEY: 'test', CLOUDINARY_API_SECRET: 'test' },
       port: PORT,
       reuseExistingServer: false,
       timeout: 120_000,

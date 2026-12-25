@@ -50,7 +50,7 @@ async function underWay(person: Person, id: string, side?: ProgrammeSide) {
 
 export async function requestProgramme(student: Person, input: { mentorId: string; message: string; goals: string[]; months: number }): Promise<{ id: string }> {
   if (input.mentorId === student.id) throw ApiError.badRequest('That is you.');
-  const { offer, person } = await mentorFor(student.campus, input.mentorId);
+  const { offer, person } = await mentorFor(student, input.mentorId);
   if (!offer.formats.includes('programme')) throw ApiError.conflict(`${person.name} is not taking on programmes.`);
   const live = await MentoringProgramme.find({ student: student.id, live: true }).select('mentor').lean();
   if (live.some((programme) => String(programme.mentor) === input.mentorId)) throw ApiError.conflict(`You have already asked ${person.name}.`);

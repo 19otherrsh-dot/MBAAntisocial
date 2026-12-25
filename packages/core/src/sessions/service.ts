@@ -8,6 +8,7 @@ import InterviewSlot, { type IInterviewSlot } from '../models/InterviewSlot';
 import MentorOffer from '../models/MentorOffer';
 import User from '../models/User';
 import { notify } from '../notifications';
+import { areApart } from '../safety/blocks';
 import { formatDateTime } from '../utils';
 import { giveBackRequest } from './allowance';
 import { rulesOf } from './origins';
@@ -126,8 +127,8 @@ export function sessionService(events: SessionEvents = QUIET) {
     /** Takes a published slot. */
     async book(guest: { id: string; campus: string }, slotId: string, bookingNote: string) {
       const slot = await InterviewSlot.findById(slotId).select('mentor campus startAt').lean();
-      // Another campus reads as "not found", so ids there cannot be probed for.
-      if (!slot || slot.campus !== guest.campus) throw gone();
+      // Another campus reads as "not found", so ids there cannot be probed for. So does someone there is a block between.
+      if (!slot || slot.campus !== guest.campus || (await areApart(guest.id, String(slot.mentor)))) throw gone();
       if (String(slot.mentor) === guest.id) throw ApiError.badRequest('You cannot book your own slot.');
       if (slot.startAt.getTime() <= Date.now()) throw ApiError.conflict('That slot has already started.');
       await assertBookingCapacity(guest.id);

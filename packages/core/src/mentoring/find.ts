@@ -8,6 +8,7 @@ import Application from '../models/Application';
 import MentorOffer, { type IMentorOffer } from '../models/MentorOffer';
 import User, { averageRating } from '../models/User';
 import { helpGivenBy, type HelpGiven } from '../reputation/help';
+import { apartFrom, areApart } from '../safety/blocks';
 import { nextMonthStart, requestsThisMonth } from '../sessions/allowance';
 import { ApiError } from '../api/errors';
 import type { Actor } from '../api/handler';
@@ -79,7 +80,7 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * narrows the list; what their pipeline shows only orders it.
  */
 export async function findMentors(student: { id: string; campus: string }, search: MentorSearch) {
-  const filter: QueryFilter<IMentorOffer> = { campus: student.campus, active: true, user: { $ne: student.id } };
+  const filter: QueryFilter<IMentorOffer> = { campus: student.campus, active: true, user: { $nin: [student.id, ...(await apartFrom(student.id))] } };
   if (search.track) filter.tracks = search.track;
   if (search.format) filter.formats = search.format;
   if (search.company) filter.companyKeys = companyKeyOf(search.company);
@@ -127,9 +128,9 @@ async function cards(campus: string, found: readonly Found[]): Promise<MentorCar
   });
 }
 
-/** One mentor's offer, as long as this student's college may use it. `ongoing` is for a programme already under way. */
-export async function mentorFor(campus: string, mentorId: string, { ongoing = false } = {}) {
-  const offer = await MentorOffer.findOne({ campus, user: mentorId, ...(ongoing ? {} : { active: true }) }).lean<IMentorOffer>();
+/** One mentor's offer, as long as this student may use it. `ongoing` is for a programme already under way. */
+export async function mentorFor({ id, campus }: { id: string; campus: string }, mentorId: string, { ongoing = false } = {}) {
+  const offer = (await areApart(id, mentorId)) ? null : await MentorOffer.findOne({ campus, user: mentorId, ...(ongoing ? {} : { active: true }) }).lean<IMentorOffer>();
   const [person] = offer ? await mentorsIn(campus, [offer.user]) : [];
   if (!offer || !person) throw ApiError.notFound('They are not taking requests right now.');
   return { offer, person };

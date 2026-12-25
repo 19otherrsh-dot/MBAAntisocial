@@ -1,0 +1,200 @@
+import type { Phrases } from './say';
+
+/**
+ * Hindi. The way in to the alumni app is complete: signing in, joining, asking
+ * to join, and stopping emails, with every message the server can answer there.
+ *
+ * NOT YET CHECKED BY A NATIVE READER. Leave `hi` out of `LANGUAGES` until it
+ * has been, above all the parts under "Agreeing", which people are held to.
+ */
+const FRAME: Phrases = {
+  '{app} home': '{app}, होम',
+  'You graduated. You did not leave.': 'आपने पढ़ाई पूरी की है, साथ नहीं छोड़ा।',
+  'Find your people': 'अपने लोगों को खोजें',
+  'Search by batch, city, company, or what someone is happy to help with.': 'बैच, शहर या कंपनी से खोजें, या देखें कि कौन किस बात में मदद कर सकता है।',
+  'Hear from your batch': 'अपने बैच की ख़बर रखें',
+  'News from your college, your batch and the chapter in your city.': 'आपके कॉलेज, आपके बैच और आपके शहर के चैप्टर की ख़बरें।',
+  'Share only what you want': 'उतना ही बताएँ जितना आप चाहें',
+  'You decide who sees your email, phone and employer, one by one.': 'आपका ईमेल, फ़ोन और कंपनी कौन देखे, यह आप एक-एक करके तय करते हैं।',
+  Close: 'बंद करें',
+  optional: 'वैकल्पिक',
+  'Never mind': 'रहने दें',
+  Confirm: 'पक्का करें',
+  Continue: 'आगे बढ़ें',
+  Done: 'हो गया',
+  'Thank you': 'धन्यवाद',
+};
+
+const SIGNING_IN: Phrases = {
+  'Sign in': 'साइन इन करें',
+  'Welcome back': 'आपका फिर से स्वागत है',
+  'Use the account you had as a student, or the one you made when you joined.': 'वही अकाउंट इस्तेमाल करें जो छात्र रहते हुए आपके पास था, या जो आपने जुड़ते समय बनाया था।',
+  Email: 'ईमेल',
+  Password: 'पासवर्ड',
+  'Your password': 'आपका पासवर्ड',
+  'Forgot password?': 'पासवर्ड भूल गए?',
+  'New here?': 'पहली बार आए हैं?',
+  'Create an account': 'अकाउंट बनाएँ',
+  'Continue with {provider}': '{provider} से आगे बढ़ें',
+  'or with email': 'या ईमेल से',
+  'Email confirmed. Sign in to get started.': 'ईमेल की पुष्टि हो गई। शुरू करने के लिए साइन इन करें।',
+  'Password updated. Sign in with the new one.': 'पासवर्ड बदल गया। नए पासवर्ड से साइन इन करें।',
+  'Confirm your email first': 'पहले अपने ईमेल की पुष्टि करें',
+  'Send the link again': 'लिंक फिर से भेजें',
+  'Sent. Check your inbox, and the spam folder while you are there.': 'भेज दिया। अपना इनबॉक्स देखें, और साथ में स्पैम फ़ोल्डर भी।',
+  'We emailed you a confirmation link when you signed up. Follow it, then sign in.': 'अकाउंट बनाते समय हमने आपको पुष्टि का लिंक ईमेल किया था। उसे खोलें, फिर साइन इन करें।',
+  'That email and password combination did not work.': 'यह ईमेल और पासवर्ड एक साथ नहीं चले।',
+  'Too many attempts. Wait a few minutes, then try again.': 'बहुत बार कोशिश हो चुकी है। कुछ मिनट रुकें, फिर कोशिश करें।',
+  'This account is suspended. Contact your campus moderator.': 'यह अकाउंट रोक दिया गया है। अपने कैंपस के मॉडरेटर से बात करें।',
+  'Single sign-on is only open to institute addresses on a participating campus. Use your institute account, or sign up with email.': 'यह तरीक़ा सिर्फ़ जुड़े हुए कॉलेजों के संस्थान वाले ईमेल के लिए है। अपने संस्थान का अकाउंट इस्तेमाल करें, या ईमेल से अकाउंट बनाएँ।',
+  'Your provider has not verified that email address. Verify it there, or sign up with email.': 'आपके प्रोवाइडर ने इस ईमेल पते की पुष्टि नहीं की है। वहाँ पुष्टि करें, या ईमेल से अकाउंट बनाएँ।',
+  'There is no account for that address here yet. Ask your college for an invitation.': 'इस पते का यहाँ अभी कोई अकाउंट नहीं है। अपने कॉलेज से निमंत्रण माँगें।',
+  'Your college has reached its member limit. Ask its admin to get in touch with us.': 'आपके कॉलेज में सदस्यों की सीमा पूरी हो गई है। वहाँ के एडमिन से कहें कि हमसे बात करें।',
+  'Your provider did not share an email address, so we could not sign you in.': 'आपके प्रोवाइडर ने ईमेल पता नहीं बताया, इसलिए साइन इन नहीं हो सका।',
+  'That sign-in was not allowed.': 'इस साइन इन की अनुमति नहीं मिली।',
+  'You were signed out. Sign in again to continue.': 'आप साइन आउट हो गए थे। आगे बढ़ने के लिए फिर से साइन इन करें।',
+  'You are signed out on every device. Sign in again here when you’re ready.': 'आप हर डिवाइस पर साइन आउट हो चुके हैं। जब चाहें, यहाँ फिर से साइन इन करें।',
+  'That email is already registered. Sign in with your password once, then single sign-on links automatically.': 'यह ईमेल पहले से दर्ज है। एक बार पासवर्ड से साइन इन करें, उसके बाद यह अपने आप जुड़ जाएगा।',
+};
+
+const PASSWORDS: Phrases = {
+  'Reset your password': 'पासवर्ड बदलें',
+  'Enter the address you signed up with and we will email you a link to choose a new one.': 'वह ईमेल पता लिखें जिससे आपने अकाउंट बनाया था। हम आपको नया पासवर्ड चुनने का लिंक भेजेंगे।',
+  'Check your inbox': 'अपना इनबॉक्स देखें',
+  'If that address has an account, a reset link is on its way. It works for one hour.': 'अगर इस पते का अकाउंट है, तो पासवर्ड बदलने का लिंक भेजा जा रहा है। वह एक घंटे तक चलेगा।',
+  'Email me a reset link': 'मुझे लिंक ईमेल करें',
+  'Remembered it?': 'याद आ गया?',
+  'Back to sign in': 'साइन इन पर वापस जाएँ',
+  'That link is incomplete': 'यह लिंक अधूरा है',
+  'Open the link from the email again, or <again>ask for a new one</again>.': 'ईमेल से लिंक दोबारा खोलें, या <again>नया लिंक माँगें</again>।',
+  'Choose a new password': 'नया पासवर्ड चुनें',
+  'At least ten characters. Saving it signs you out everywhere else.': 'कम से कम दस अक्षर। इसे सेव करते ही आप बाक़ी हर जगह से साइन आउट हो जाएँगे।',
+  'Get a new link': 'नया लिंक लें',
+  'New password': 'नया पासवर्ड',
+  'At least 10 characters': 'कम से कम 10 अक्षर',
+  'Save password': 'पासवर्ड सेव करें',
+  'Confirming your email…': 'आपके ईमेल की पुष्टि हो रही है…',
+  'One moment.': 'एक पल रुकें।',
+  'We could not confirm that': 'पुष्टि नहीं हो सकी',
+  '<login>Sign in</login> and we will offer to send a fresh link.': '<login>साइन इन करें</login>, वहाँ हम नया लिंक भेजने का विकल्प देंगे।',
+  'That link is incomplete. Open it from the email again.': 'यह लिंक अधूरा है। इसे ईमेल से दोबारा खोलें।',
+  'That link has expired or was already used. Ask for a fresh one.': 'इस लिंक का समय निकल गया है या यह इस्तेमाल हो चुका है। नया लिंक माँगें।',
+};
+
+const JOINING: Phrases = {
+  Join: 'जुड़ें',
+  'Is this you, {name}?': '{name}, क्या यह आप हैं?',
+  '{college} has you as <b>{name}</b>, {details}.': '{college} के रिकॉर्ड में आप हैं: <b>{name}</b>, {details}।',
+  'class of {year}': '{year} का बैच',
+  'Your name': 'आपका नाम',
+  'You will sign in with this one.': 'आप इसी से साइन इन करेंगे।',
+  'Choose a password': 'पासवर्ड चुनें',
+  'Where you work': 'आप कहाँ काम करते हैं',
+  City: 'शहर',
+  'Yes, that’s me. Join': 'हाँ, यह मैं हूँ। जुड़ें',
+  'Someone else?': 'यह आप नहीं हैं?',
+  'Not me': 'यह मैं नहीं हूँ',
+  'Not you?': 'यह आप नहीं हैं?',
+  'We will tell {college} it has the wrong address, and it will stop writing to it.': 'हम {college} को बता देंगे कि उनके पास ग़लत पता है, और वहाँ से इस पते पर ईमेल आना बंद हो जाएगा।',
+  'We have told {college}. You will not hear from it at this address again.': 'हमने {college} को बता दिया है। इस पते पर अब वहाँ से कुछ नहीं आएगा।',
+  'We sent a confirmation link to {email}. Follow it and you are in.': 'हमने {email} पर पुष्टि का लिंक भेजा है। उसे खोलते ही आप जुड़ जाएँगे।',
+  'You already have an account': 'आपका अकाउंट पहले से है',
+  'Sign in with {email} and you will come straight back here.': '{email} से साइन इन करें, आप सीधे यहीं लौट आएँगे।',
+  'Sign in to join': 'जुड़ने के लिए साइन इन करें',
+  Switch: 'बदलें',
+  'You are signed in as {email}. This account will join.': 'आप {email} से साइन इन हैं। यही अकाउंट जुड़ेगा।',
+  'This link cannot be used': 'यह लिंक इस्तेमाल नहीं हो सकता',
+  'That link is not complete. Open it from the email again.': 'यह लिंक पूरा नहीं है। इसे ईमेल से दोबारा खोलें।',
+  'This link has expired or been replaced. Ask your alumni office for a new one.': 'इस लिंक का समय निकल गया है या इसकी जगह नया लिंक आ चुका है। अपने एलुमनाई ऑफ़िस से नया लिंक माँगें।',
+  'This link has already been used. Sign in instead.': 'यह लिंक इस्तेमाल हो चुका है। अब साइन इन करें।',
+  'That college is not open right now.': 'यह कॉलेज अभी खुला नहीं है।',
+  'You already have an account with that address. Sign in to join with it.': 'इस पते से आपका अकाउंट पहले से है। उससे जुड़ने के लिए साइन इन करें।',
+};
+
+/** People are held to these. Checked first, and by someone who understands what is being agreed to. */
+const AGREEING: Phrases = {
+  'I agree to the <terms>terms</terms> and the <privacy>privacy notice</privacy>': 'मैं <terms>शर्तों</terms> और <privacy>निजता सूचना</privacy> से सहमत हूँ (दोनों अंग्रेज़ी में हैं)',
+  'Agree to the terms to continue.': 'आगे बढ़ने के लिए शर्तों से सहमति दें।',
+  'Show me in the alumni directory': 'मुझे एलुमनाई डायरेक्टरी में दिखाएँ',
+  'Alumni and staff of your college can find you. You choose who sees your email, phone and employer.': 'आपके कॉलेज के एलुमनाई और स्टाफ़ आपको खोज सकेंगे। आपका ईमेल, फ़ोन और कंपनी कौन देखे, यह आप चुनते हैं।',
+  'Send me news from my college by email': 'मेरे कॉलेज की ख़बरें मुझे ईमेल से भेजें',
+  'At most four a month. Every email has a link to stop them.': 'महीने में ज़्यादा से ज़्यादा चार। हर ईमेल में इन्हें बंद करने का लिंक होता है।',
+};
+
+const ASKING_TO_JOIN: Phrases = {
+  'Join {college} alumni': '{college} के एलुमनाई से जुड़ें',
+  'If {college} has your address on its list, you will be in within a minute. If not, someone from your batch or the alumni office will confirm you.': 'अगर {college} की सूची में आपका पता है, तो आप एक मिनट में जुड़ जाएँगे। अगर नहीं है, तो आपके बैच का कोई साथी या एलुमनाई ऑफ़िस आपकी पुष्टि करेगा।',
+  'Already a member? <login>Sign in</login>. What you enter here goes to {college}; see the <privacy>privacy notice</privacy>.': 'पहले से सदस्य हैं? <login>साइन इन करें</login>। यहाँ जो आप लिखेंगे वह {college} को जाएगा। <privacy>निजता सूचना</privacy> देखें (अंग्रेज़ी में)।',
+  'The one your college knows, if you still use it.': 'वही जो आपके कॉलेज के पास है, अगर आप उसे अब भी इस्तेमाल करते हैं।',
+  'Year you graduated': 'पढ़ाई पूरी करने का साल',
+  Programme: 'कोर्स',
+  'Roll number': 'रोल नंबर',
+  'Helps us find you faster, if you remember it.': 'याद हो तो लिखें, इससे आपको जल्दी खोज पाएँगे।',
+  'Anything that helps people place you': 'कुछ भी जिससे लोग आपको पहचान सकें',
+  'Section B, hostel 4, ran the finance club': 'सेक्शन बी, हॉस्टल 4, फ़ाइनेंस क्लब चलाया',
+  'Your request is in': 'आपका अनुरोध पहुँच गया',
+  'We sent a link to {email}. Open it to carry on.': 'हमने {email} पर लिंक भेजा है। आगे बढ़ने के लिए उसे खोलें।',
+  'The alumni office at {college} will look at it and get back to you.': '{college} का एलुमनाई ऑफ़िस इसे देखकर आपको जवाब देगा।',
+  'Confirm your address': 'अपने पते की पुष्टि करें',
+  'One press and your request goes to your college.': 'एक बार दबाते ही आपका अनुरोध आपके कॉलेज को चला जाएगा।',
+  'Confirm my address': 'मेरे पते की पुष्टि करें',
+  'People from your batch and the alumni office at {college} can see it now. We will email you as soon as someone answers.': 'अब आपके बैच के लोग और {college} का एलुमनाई ऑफ़िस इसे देख सकते हैं। जवाब आते ही हम आपको ईमेल करेंगे।',
+  'Not open for sign-ups': 'अभी जुड़ना बंद है',
+  'This college is not taking requests here right now. If it sent you a personal link, that still works.': 'यह कॉलेज अभी यहाँ अनुरोध नहीं ले रहा है। अगर उसने आपको निजी लिंक भेजा है, तो वह अब भी चलेगा।',
+  'This college is not taking requests right now.': 'यह कॉलेज अभी अनुरोध नहीं ले रहा है।',
+  'This link has expired. Ask to join again.': 'इस लिंक का समय निकल गया है। जुड़ने के लिए फिर से अनुरोध करें।',
+};
+
+const INVITED: Phrases = {
+  'This invitation cannot be used': 'यह निमंत्रण इस्तेमाल नहीं हो सकता',
+  'That link is incomplete. Open it from the invitation again.': 'यह लिंक अधूरा है। इसे निमंत्रण वाले ईमेल से दोबारा खोलें।',
+  'That invitation has expired or was already used. Ask for a new one.': 'इस निमंत्रण का समय निकल गया है या यह इस्तेमाल हो चुका है। नया निमंत्रण माँगें।',
+  'That invitation was just used.': 'यह निमंत्रण अभी-अभी इस्तेमाल हुआ है।',
+  'You already have an account. Sign in to accept this invitation.': 'आपका अकाउंट पहले से है। निमंत्रण स्वीकार करने के लिए साइन इन करें।',
+  'Join {college}': '{college} से जुड़ें',
+  'You are invited as <b>{role}</b>, with <b>{email}</b>.': 'आपको <b>{role}</b> के रूप में <b>{email}</b> पर निमंत्रण मिला है।',
+  student: 'छात्र',
+  senior: 'सीनियर',
+  alumni: 'एलुमनाई',
+  moderator: 'मॉडरेटर',
+  'placement office': 'प्लेसमेंट ऑफ़िस',
+  'alumni office': 'एलुमनाई ऑफ़िस',
+  admin: 'एडमिन',
+  Batch: 'बैच',
+  Year: 'साल',
+  'First year': 'पहला साल',
+  'Second year': 'दूसरा साल',
+  'Switch account': 'अकाउंट बदलें',
+  'You already have an account, so there is nothing new to set up. You can switch between your colleges at any time.': 'आपका अकाउंट पहले से है, इसलिए कुछ नया नहीं बनाना है। आप कभी भी एक कॉलेज से दूसरे पर जा सकते हैं।',
+  'We sent a confirmation link to {email}. Follow it and your account is ready.': 'हमने {email} पर पुष्टि का लिंक भेजा है। उसे खोलते ही आपका अकाउंट तैयार है।',
+  'Full name': 'पूरा नाम',
+  'Create account and join': 'अकाउंट बनाएँ और जुड़ें',
+};
+
+const STOPPING_EMAILS: Phrases = {
+  'Stop emails': 'ईमेल बंद करें',
+  'Stop these emails?': 'ये ईमेल बंद करें?',
+  'Stop these emails': 'ये ईमेल बंद करें',
+  '{college} will stop sending news and invitations to {email}.': '{college} से {email} पर ख़बरें और निमंत्रण आना बंद हो जाएँगे।',
+  '{college} will not send news or invitations to {email}. If you are a member you still are, and you will still get emails about your account.': '{college} अब {email} पर ख़बरें या निमंत्रण नहीं भेजेगा। अगर आप सदस्य हैं तो सदस्य बने रहेंगे, और आपके अकाउंट से जुड़े ईमेल आते रहेंगे।',
+};
+
+/** What the server answers when something typed on these pages is not right. */
+const ANSWERS: Phrases = {
+  'Some fields need fixing.': 'कुछ जगह सुधार चाहिए।',
+  'Name must be at least 2 characters.': 'नाम कम से कम 2 अक्षर का हो।',
+  'Enter an email address.': 'ईमेल पता लिखें।',
+  'Enter a valid email address.': 'सही ईमेल पता लिखें।',
+  'Enter your email.': 'अपना ईमेल लिखें।',
+  'Use at least 10 characters — length beats punctuation.': 'कम से कम 10 अक्षर रखें। लंबा पासवर्ड चिह्नों वाले छोटे पासवर्ड से बेहतर है।',
+  'That password is too long.': 'यह पासवर्ड बहुत लंबा है।',
+  'That link is incomplete.': 'यह लिंक अधूरा है।',
+  'Enter a year.': 'साल लिखें।',
+  'Enter a year like 2015.': 'साल ऐसे लिखें: 2015।',
+  'Enter the year you graduated.': 'पढ़ाई पूरी करने का साल लिखें।',
+  'Slow down a moment, then try again.': 'थोड़ा रुकें, फिर कोशिश करें।',
+  'Something broke on our side. Try again in a moment.': 'हमारी तरफ़ कुछ गड़बड़ हुई। थोड़ी देर में फिर कोशिश करें।',
+  'Something went wrong.': 'कुछ गड़बड़ हो गई।',
+};
+
+export const HINDI: Phrases = { ...FRAME, ...SIGNING_IN, ...PASSWORDS, ...JOINING, ...AGREEING, ...ASKING_TO_JOIN, ...INVITED, ...STOPPING_EMAILS, ...ANSWERS };

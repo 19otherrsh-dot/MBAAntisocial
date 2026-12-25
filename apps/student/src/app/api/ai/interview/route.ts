@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { streamText, generateObject } from 'ai';
 import { route, ok } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
-import { requireModel, streamAsText } from '@/lib/ai';
+import { modelFor, streamAsText } from '@/lib/ai';
 import { aiMeter } from '@campus/core/ai-usage/meter';
 import { award } from '@/lib/gamification';
 import InterviewQuestion from '@campus/core/models/InterviewQuestion';
@@ -86,9 +86,10 @@ async function loadGrounding(campus: string, company: string) {
 }
 
 export const POST = route({ body: bodySchema, rateLimit: 'ai' }, async ({ actor, body }) => {
-  const model = requireModel();
+  const model = await modelFor(actor);
   const trackLabel = ROLE_TRACK_META[body.track].label;
-  const candidate = `${actor.name}, a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campusName ?? actor.campus}`;
+  // Not by name: the interviewer is another company’s, and does not need it.
+  const candidate = `a ${actor.year === 2 ? 'second' : 'first'}-year MBA at ${actor.campusName ?? actor.campus}`;
   const target = body.company ? `a ${trackLabel} role at ${body.company}` : `a ${trackLabel} role`;
 
   if (body.mode === 'debrief') {

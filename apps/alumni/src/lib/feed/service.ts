@@ -7,6 +7,7 @@ import AlumniPost, { POST_MAX, REPLY_MAX, type IAlumniPost } from '@campus/core/
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import Chapter from '@campus/core/models/Chapter';
 import User from '@campus/core/models/User';
+import { apartFrom } from '@campus/core/safety/blocks';
 import type { Member } from '../member';
 import { audienceLabel, audiencesOf, mayWriteTo, parseAudience, readableBy, type Reader } from '@campus/core/alumni/audiences';
 
@@ -30,7 +31,11 @@ const readerOf = (member: Member): Reader => ({
   isOffice: Boolean(member.actor.isAlumniOffice),
 });
 const mine = (member: Member) => new Types.ObjectId(member.actor.id);
-const readable = (member: Member) => readableBy(member.actor.campus, readerOf(member), mine(member));
+/** What someone can read: their groups, less whoever there is a block between. What the college says is for everyone. */
+const readable = async (member: Member) => {
+  const apart = await apartFrom(member.actor.id);
+  return { $and: [readableBy(member.actor.campus, readerOf(member), mine(member)), ...(apart.length ? [{ $or: [{ official: true }, { author: { $nin: apart } }] }] : [])] };
+};
 
 async function chapterNames(campus: string): Promise<(id: string) => string> {
   const names = new Map((await Chapter.find({ campus }).select('name').lean()).map(({ _id, name }) => [String(_id), name]));
@@ -57,7 +62,8 @@ async function bylines(campus: string, ids: Types.ObjectId[]) {
 
 async function present(member: Member, posts: IAlumniPost[]) {
   const { id: me, campus, campusName, isAlumniOffice } = member.actor;
-  const [chapterName, byline] = await Promise.all([
+  const [apart, chapterName, byline] = await Promise.all([
+    apartFrom(me).then((ids) => new Set(ids.map(String))),
     chapterNames(campus),
     bylines(campus, posts.flatMap((post) => [post.author, ...post.replies.map((reply) => reply.author)])),
   ]);
@@ -67,7 +73,7 @@ async function present(member: Member, posts: IAlumniPost[]) {
     audience: audienceLabel(post.audience, chapterName),
     likes: post.likes.length, liked: post.likes.some((id) => String(id) === me),
     mine: String(post.author) === me, canRemove: String(post.author) === me || Boolean(post.official && isAlumniOffice),
-    replies: post.replies.map((reply) => ({
+    replies: post.replies.filter((reply) => !apart.has(String(reply.author))).map((reply) => ({
       id: String(reply._id), text: reply.text, at: reply.createdAt, author: byline(reply.author), mine: String(reply.author) === me,
     })),
   }));
@@ -76,7 +82,7 @@ export type FeedPost = Awaited<ReturnType<typeof present>>[number];
 
 /** Newest first. `before` is the time of the last post already shown. */
 export async function readFeed(member: Member, { audience, before }: { audience?: string; before?: Date }) {
-  const rows = await AlumniPost.find({ ...readable(member), ...(audience ? { audience } : {}), ...(before ? { createdAt: { $lt: before } } : {}) })
+  const rows = await AlumniPost.find({ ...(await readable(member)), ...(audience ? { audience } : {}), ...(before ? { createdAt: { $lt: before } } : {}) })
     .sort({ createdAt: -1 }).limit(PAGE + 1).lean<IAlumniPost[]>();
   return { posts: await present(member, rows.slice(0, PAGE)), hasMore: rows.length > PAGE };
 }
@@ -109,7 +115,7 @@ export async function createPost(member: Member, input: z.infer<typeof postSchem
 }
 
 async function act(member: Member, id: string, update: Record<string, unknown>, also: Record<string, unknown> = {}): Promise<IAlumniPost> {
-  const post = await AlumniPost.findOneAndUpdate({ $and: [readable(member), { _id: id, ...also }] }, update, { returnDocument: 'after', runValidators: true }).lean<IAlumniPost>();
+  const post = await AlumniPost.findOneAndUpdate({ $and: [await readable(member), { _id: id, ...also }] }, update, { returnDocument: 'after', runValidators: true }).lean<IAlumniPost>();
   if (!post) throw ApiError.notFound('That post is no longer here.');
   return post;
 }
@@ -132,7 +138,7 @@ export async function removePost(member: Member, id: string): Promise<void> {
 export async function reportPost(member: Member, id: string, reason: string): Promise<void> {
   const by = mine(member);
   const post = await AlumniPost.findOneAndUpdate(
-    { $and: [readable(member), { _id: id, 'reports.by': { $ne: by }, author: { $ne: by } }] },
+    { $and: [await readable(member), { _id: id, 'reports.by': { $ne: by }, author: { $ne: by } }] },
     { $push: { reports: { by, reason, at: new Date() } } },
     { returnDocument: 'after' }
   ).lean<IAlumniPost>();

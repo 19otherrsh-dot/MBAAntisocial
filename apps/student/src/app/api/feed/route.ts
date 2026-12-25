@@ -6,6 +6,7 @@ import { createPostSchema, postActionSchema, feedQuerySchema } from '@/lib/valid
 import { award } from '@/lib/gamification';
 import { notify } from '@campus/core/notifications';
 import Post from '@campus/core/models/Post';
+import { apartFrom } from '@campus/core/safety/blocks';
 import { REACTION_KINDS, type ReactionKind } from '@campus/core/constants';
 import type { QueryFilter } from 'mongoose';
 import type { IPost } from '@campus/core/models/Post';
@@ -23,8 +24,10 @@ const AUTHOR_FIELDS = 'name image year batch role campus memberships';
 export const GET = route({ query: feedQuerySchema }, async ({ actor, query }) => {
   const { skip, limit } = paginate(query);
 
+  const apart = await apartFrom(actor.id);
   const filter: QueryFilter<IPost> = {
     hiddenAt: { $exists: false },
+    author: { $nin: apart },
   };
   /*
    * The all-campus view shows only posts whose author chose that audience. It
@@ -49,7 +52,7 @@ export const GET = route({ query: feedQuerySchema }, async ({ actor, query }) =>
   const named = await withCollegeNames();
 
   return ok({
-    posts: posts.map((post) => serialisePost(named(seenFrom(post.campus, post)), actor.id)),
+    posts: posts.map((post) => serialisePost(named(seenFrom(post.campus, withoutThem(post, apart))), actor.id)),
     pagination: pageMeta(query, total),
   });
 });
@@ -74,10 +77,12 @@ export const POST = route({ body: createPostSchema, rateLimit: 'post' }, async (
 });
 
 export const PATCH = route({ body: postActionSchema, rateLimit: 'write' }, async ({ actor, body }) => {
+  const apart = await apartFrom(actor.id);
   // Readable means actionable: the caller's own campus, or a post opened to everyone.
   const post = await Post.findOne({
     _id: body.postId,
     $or: [{ campus: actor.campus }, { audience: 'everyone' }],
+    author: { $nin: apart },
     hiddenAt: { $exists: false },
   });
   if (!post) throw ApiError.notFound('That post is not available.');
@@ -129,7 +134,7 @@ export const PATCH = route({ body: postActionSchema, rateLimit: 'write' }, async
         .lean();
 
       const named = await withCollegeNames();
-      return ok({ post: serialisePost(named(seenFrom(populated!.campus, populated!)), actor.id) });
+      return ok({ post: serialisePost(named(seenFrom(populated!.campus, withoutThem(populated!, apart))), actor.id) });
     }
 
     case 'mark_useful': {
@@ -179,6 +184,13 @@ export const PATCH = route({ body: postActionSchema, rateLimit: 'write' }, async
     }
   }
 });
+
+/** A post without what people there is a block between have said under it. */
+function withoutThem<T extends { comments?: unknown[]; commentCount?: number }>(post: T, apart: readonly unknown[]): T {
+  const gone = new Set(apart.map(String));
+  const comments = (post.comments ?? []).filter((comment) => !gone.has(String((comment as { author?: { _id?: unknown } | null }).author?._id)));
+  return { ...post, comments, commentCount: (post.commentCount ?? 0) - ((post.comments?.length ?? 0) - comments.length) };
+}
 
 /** Lean post with reference and Map fields widened to cover populated documents. */
 type LeanPost = Omit<IPost, 'author' | 'reactions' | 'comments'> & {

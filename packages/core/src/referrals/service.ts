@@ -9,6 +9,7 @@ import AlumniProfile from '../models/AlumniProfile';
 import { CvFile, ReferralOpening, ReferralRequest, type IReferralOpening, type IReferralRequest } from '../models/Referral';
 import User from '../models/User';
 import { notify } from '../notifications';
+import { apartFrom } from '../safety/blocks';
 import { helpGivenBy } from '../reputation/help';
 import { httpsLink } from '../routes/schemas';
 import { releaseCopy } from './cvs';
@@ -94,7 +95,7 @@ export async function board(student: Who, search: { q?: string; track?: RoleTrac
   const limit = 20;
   const pattern = search.q ? new RegExp(search.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
   const filter = {
-    campus: student.campus, ...isOpen(), ...(search.track ? { track: search.track } : {}),
+    campus: student.campus, author: { $nin: await apartFrom(student.id) }, ...isOpen(), ...(search.track ? { track: search.track } : {}),
     ...(pattern ? { $or: [{ title: pattern }, { company: pattern }, { location: pattern }] } : {}),
   };
   const [rows, total] = await Promise.all([
@@ -123,12 +124,13 @@ export async function askForReferral(student: Who, openingId: string, input: { n
   if (await ReferralRequest.exists({ opening: openingId, student: student.id })) throw ApiError.conflict('You have already asked about this one.');
 
   // Takes a place and finds the opening in one go, so it can never have more requests than it allows.
+  const apart = await apartFrom(student.id);
   const opening = await ReferralOpening.findOneAndUpdate(
-    { _id: openingId, campus: student.campus, author: { $ne: student.id }, ...isOpen(), $expr: { $lt: ['$asked', '$limit'] } },
+    { _id: openingId, campus: student.campus, author: { $nin: [student.id, ...apart] }, ...isOpen(), $expr: { $lt: ['$asked', '$limit'] } },
     { $inc: { asked: 1 } }
   ).lean<IReferralOpening>();
   if (!opening) {
-    if (await ReferralOpening.exists({ _id: openingId, campus: student.campus, ...isOpen() })) throw ApiError.conflict('This one has all the requests it can take.');
+    if (await ReferralOpening.exists({ _id: openingId, campus: student.campus, author: { $nin: apart }, ...isOpen() })) throw ApiError.conflict('This one has all the requests it can take.');
     throw ApiError.notFound('That opening has closed.');
   }
   try {

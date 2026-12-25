@@ -10,6 +10,7 @@ import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner } from '@campus/ui/Display';
 import { Checkbox, Input, Select, Switch, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
+import BlockedPeople from '@campus/ui/security/BlockedPeople';
 import SecuritySettings from '@campus/ui/security/SecuritySettings';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
@@ -42,6 +43,7 @@ export default function Me() {
         {data && <Details profile={data} />}
         {data && <Privacy profile={data} onChanged={refetch} />}
         <Emails />
+        <BlockedPeople />
         <SecuritySettings leave={leave} />
         <LeaveOrExport onDeleted={() => leave('/')} />
       </div>

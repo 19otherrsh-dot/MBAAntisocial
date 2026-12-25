@@ -6,7 +6,7 @@ import { aiMeter } from '@campus/core/ai-usage/meter';
 import { wordsOf } from '@campus/core/cv/content';
 import { versionOf } from '@campus/core/cv/service';
 import { objectId } from '@campus/core/routes/schemas';
-import { requireModel, streamAsText } from '@/lib/ai';
+import { modelFor, streamAsText } from '@/lib/ai';
 
 const body = z.object({ version: objectId, advert: z.string().trim().max(8_000, 'Paste just the job description, up to 8,000 characters.').default('') });
 
@@ -23,7 +23,7 @@ Rules:
  * address in it, and neither it nor the advice is kept.
  */
 export const POST = route({ body, rateLimit: 'ai' }, async ({ actor, body }) => {
-  const model = requireModel();
+  const model = await modelFor(actor);
   const { content } = await versionOf(actor, body.version);
   if (content.entries.length === 0) throw ApiError.unprocessable('Write something in your CV first.');
   return aiMeter.run(actor, 'cv_advice', (reportTokens) =>

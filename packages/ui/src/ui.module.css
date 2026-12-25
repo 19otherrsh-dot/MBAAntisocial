@@ -630,6 +630,12 @@
 .bannerIcon { flex-shrink: 0; margin-top: 2px; }
 .bannerTitle { font-weight: 580; }
 .bannerAction { margin-left: auto; flex-shrink: 0; }
+/* Beside a button there is no room left for the words on a phone, so it goes under them. */
+@media (max-width: 560px) {
+  .banner:has(> .bannerAction) { flex-wrap: wrap; }
+  .banner:has(> .bannerAction) > :global(.grow) { flex-basis: 70%; }
+  .banner > .bannerAction { margin-left: 0; }
+}
 
 .bannerInfo { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 25%, transparent); color: var(--accent-text); }
 .bannerWarning { background: var(--amber-soft); border-color: color-mix(in srgb, var(--amber) 28%, transparent); color: var(--amber-text); }
@@ -646,3 +652,9 @@
 .checkInput:focus-visible { outline: none; box-shadow: var(--shadow-focus); border-radius: 4px; }
 .checkLabel { font-size: var(--t-base); line-height: 1.45; cursor: pointer; }
 .checkLabel a { color: var(--accent-text); text-decoration: underline; }
+
+/* ───────────────────────── Language ───────────────────────── */
+
+.languages { display: inline-flex; margin-left: auto; border: 1px solid var(--line-strong); border-radius: var(--r-full); padding: 2px; }
+.languages button { min-height: 28px; padding: 0 var(--s-3); border-radius: var(--r-full); font-size: var(--t-sm); color: var(--text-secondary); }
+.languages button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 580; }

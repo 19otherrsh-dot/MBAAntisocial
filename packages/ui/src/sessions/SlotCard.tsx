@@ -6,6 +6,7 @@ import { CANCELLATION_NOTICE_HOURS, rubricFor, SESSION_TYPE_META, type SlotStatu
 import { cn, formatDayLabel, formatDuration, formatTimeRange, hostnameOf } from '@campus/core/utils';
 import Button from '../Button';
 import ButtonLink from '../ButtonLink';
+import BlockPerson from '../security/BlockPerson';
 import { Avatar, Chip } from '../Display';
 import { useNow } from '../client/hooks';
 import type { Person, SessionView, Slot } from './types';
@@ -35,9 +36,10 @@ interface SlotCardProps {
   onAction: (action: SlotAction, slot: Slot) => void;
   /** Where to write to the other person, if this app has messages. */
   messageHref?: (person: Person) => string;
+  onBlocked: () => void;
 }
 
-export default function SlotCard({ slot, view, busy, onAction, messageHref }: SlotCardProps) {
+export default function SlotCard({ slot, view, busy, onAction, messageHref, onBlocked }: SlotCardProps) {
   const now = useNow();
   const meta = SESSION_TYPE_META[slot.sessionType];
   const start = new Date(slot.startAt);
@@ -159,6 +161,7 @@ export default function SlotCard({ slot, view, busy, onAction, messageHref }: Sl
           {slot.status === 'completed' && person && !officeHours && messageHref && (
             <ButtonLink href={messageHref(person)} size="sm" variant="secondary" icon={<MessageCircle size={14} />}>Message {person.name.split(' ')[0]}</ButtonLink>
           )}
+          {view !== 'open' && person && slot.status !== 'available' && !live && <BlockPerson person={{ id: person._id, name: person.name }} onBlocked={onBlocked} />}
           {mine && <span className={cn(styles.fact, 'dim')}><Star size={13} aria-hidden /> Feedback submitted</span>}
         </div>
       </div>

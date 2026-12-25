@@ -9,6 +9,7 @@ import { Input } from '../Field';
 import { Banner } from '../Display';
 import { api, ApiClientError, errorMessage } from '../client/api';
 import styles from './auth.module.css';
+import { rich, useSay } from '../Words';
 
 export default function ResetPasswordPage() {
   return (
@@ -19,6 +20,7 @@ export default function ResetPasswordPage() {
 }
 
 function ResetForm() {
+  const say = useSay();
   const router = useRouter();
   const token = useSearchParams().get('token') ?? '';
   const [password, setPassword] = useState('');
@@ -47,9 +49,9 @@ function ResetForm() {
   if (!token) {
     return (
       <div className={styles.formBody}>
-        <h1 className={styles.title}>That link is incomplete</h1>
+        <h1 className={styles.title}>{say('That link is incomplete')}</h1>
         <p className={styles.subtitle}>
-          Open the link from the email again, or <Link href="/forgot-password">ask for a new one</Link>.
+          {rich(say('Open the link from the email again, or <again>ask for a new one</again>.'), { again: (words) => <Link href="/forgot-password">{words}</Link> })}
         </p>
       </div>
     );
@@ -57,9 +59,9 @@ function ResetForm() {
 
   return (
     <div className={styles.formBody}>
-      <h1 className={styles.title}>Choose a new password</h1>
+      <h1 className={styles.title}>{say('Choose a new password')}</h1>
       <p className={styles.subtitle}>
-        At least ten characters. Saving it signs you out everywhere else.
+        {say('At least ten characters. Saving it signs you out everywhere else.')}
       </p>
 
       {/*
@@ -70,15 +72,15 @@ function ResetForm() {
       <form className={styles.form} onSubmit={handleSubmit} method="post" noValidate>
         {error && (
           <Banner variant="danger" icon={<AlertCircle size={16} />}>
-            {error} <Link href="/forgot-password">Get a new link</Link>
+            {say(error)} <Link href="/forgot-password">{say('Get a new link')}</Link>
           </Banner>
         )}
         <Input
-          label="New password"
+          label={say('New password')}
           type="password"
           name="password"
           autoComplete="new-password"
-          placeholder="Ten characters or more"
+          placeholder={say('At least 10 characters')}
           icon={<KeyRound size={15} />}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -87,7 +89,7 @@ function ResetForm() {
           autoFocus
         />
         <Button type="submit" size="lg" fullWidth loading={pending}>
-          Save password
+          {say('Save password')}
         </Button>
       </form>
     </div>

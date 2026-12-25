@@ -245,6 +245,8 @@ test('a version from the CV studio goes with a request, and is gone when the ans
   expect((await cv.body()).subarray(0, 5).toString()).toBe('%PDF-');
   await request.getByRole('button', { name: 'Not this time' }).click();
   await host.getByRole('button', { name: 'Confirm' }).click();
+  // The button says the same as the answer, so wait for it to go.
+  await expect(request.getByRole('button', { name: 'Not this time' })).toHaveCount(0);
   await expect(request.getByText('Not this time', { exact: true })).toBeVisible();
   expect((await host.request.get(cv.url())).status()).toBe(404);
 });

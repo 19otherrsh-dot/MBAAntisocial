@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { CAMPUSES } from './constants';
+import { languagesOn } from './i18n/languages';
+import type { AppId } from './models/Institute';
 
 /** An address on this machine. */
 const standIn = z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d+$/).optional();
@@ -34,6 +36,21 @@ const envSchema = z.object({
 
   /** Public origin, used to build absolute meeting/callback URLs. */
   APP_URL: z.string().url().default('http://localhost:3000'),
+
+  /**
+   * Languages people can choose, such as `en,hi`. Leave out any whose words a
+   * native reader has not checked. See `src/i18n/`.
+   */
+  LANGUAGES: z.string().default('en'),
+
+  /**
+   * The apps in the stores that belong to these sites, one for each side:
+   * `alumni=com.example.alumni/AB:CD:…`, several separated by commas, and
+   * several fingerprints by `+`. Proves to a phone that app and site are ours.
+   */
+  ANDROID_APPS: z.string().regex(/^(student|alumni)=[\w.]+\/[0-9A-F:+]+(,(student|alumni)=[\w.]+\/[0-9A-F:+]+)*$/, 'ANDROID_APPS must look like alumni=com.example.alumni/AB:CD:…').optional(),
+  /** The same for iPhone: `alumni=TEAMID1234.com.example.alumni`. */
+  APPLE_APPS: z.string().regex(/^(student|alumni)=[A-Z0-9]{10}\.[\w.-]+(,(student|alumni)=[A-Z0-9]{10}\.[\w.-]+)*$/, 'APPLE_APPS must look like alumni=TEAMID1234.com.example.alumni').optional(),
 
   /** The platform's own address, for questions about privacy and reports of security problems. Shown publicly. */
   SUPPORT_EMAIL: z.email().optional(),
@@ -175,6 +192,9 @@ const campusDomains = parseCampusDomains(raw.CAMPUS_EMAIL_DOMAINS);
 /** Push services want a contact address; the app's own address is a valid one once it is on https. */
 const vapidSubject = raw.VAPID_SUBJECT ?? (raw.APP_URL.startsWith('https://') ? raw.APP_URL : undefined);
 
+/** `student=…,alumni=…`, taken apart. */
+const eachApp = (setting = ''): Array<[string, string]> => setting.split(',').filter(Boolean).map((entry) => [entry.slice(0, entry.indexOf('=')), entry.slice(entry.indexOf('=') + 1)]);
+
 export const env = {
   ...raw,
   VAPID_SUBJECT: vapidSubject ?? '',
@@ -188,6 +208,9 @@ export const env = {
   calendarSync: raw.CALENDAR_SYNC.split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean),
   isStaging: raw.APP_ENV === 'staging',
   stagingEmailAllow: raw.STAGING_EMAIL_ALLOW.split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean),
+  languages: languagesOn(raw.LANGUAGES),
+  androidApps: Object.fromEntries(eachApp(raw.ANDROID_APPS).map(([app, value]) => { const [id, prints] = value.split('/'); return [app, { id, fingerprints: prints.split('+') }]; })) as Partial<Record<AppId, { id: string; fingerprints: string[] }>>,
+  appleApps: Object.fromEntries(eachApp(raw.APPLE_APPS)) as Partial<Record<AppId, string>>,
   emailConfigured: Boolean(raw.RESEND_API_KEY),
   requireEmailVerification:
     raw.REQUIRE_EMAIL_VERIFICATION !== undefined

@@ -1,6 +1,7 @@
 import { route, ok } from '@campus/core/api/handler';
 import { carryName } from '@campus/core/account/rename';
 import { ApiError } from '@campus/core/api/errors';
+import { aiConfigured } from '@/lib/ai';
 import { updateProfileSchema } from '@/lib/validation';
 import { recordCheckIn } from '@/lib/gamification';
 import { unreadCount } from '@campus/core/notifications';
@@ -32,7 +33,7 @@ export const GET = route({}, async ({ actor }) => {
         'name email image campus batch year role memberships bio specializations mentorProfile ' +
           'points karma streak longestStreak badges mentorRating menteeRating ' +
           'sessionsHosted sessionsAttended leaderboardOptIn notificationPrefs ' +
-          'honorCodeAcceptedAt onboardedAt createdAt analyticsOptOut'
+          'honorCodeAcceptedAt aiAllowedAt onboardedAt createdAt analyticsOptOut'
       )
       .lean(),
     unreadCount(actor.id),
@@ -80,6 +81,8 @@ export const GET = route({}, async ({ actor }) => {
       leaderboardOptIn: user.leaderboardOptIn,
       notificationPrefs: user.notificationPrefs,
       honorCodeAcceptedAt: user.honorCodeAcceptedAt ?? null,
+      aiAllowed: Boolean(user.aiAllowedAt),
+      aiAvailable: aiConfigured,
       onboardedAt: user.onboardedAt ?? null,
       joinedAt: user.createdAt,
     },

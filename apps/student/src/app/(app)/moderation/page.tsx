@@ -44,7 +44,7 @@ interface CampusStats {
 }
 
 const TARGET_LABEL: Record<ReportTarget, string> = {
-  post: 'post', comment: 'comment', resource: 'resource', user: 'person', whisper: 'whisper', practice: 'practice topic', practice_note: 'practice feedback', deck: 'flashcard deck',
+  post: 'post', comment: 'comment', resource: 'resource', user: 'person', whisper: 'whisper', practice: 'practice topic', practice_note: 'practice feedback', deck: 'flashcard deck', ai: 'AI answer',
 };
 
 interface Report {
@@ -190,6 +190,8 @@ function Moderation() {
                     >
                       Suspend account
                     </Button>
+                  ) : report.targetType === 'ai' ? (
+                    <span className="dim" style={{ fontSize: 'var(--t-sm)' }}>Only they saw it. If it is serious, tell the people who run the app.</span>
                   ) : (
                     <Button
                       size="sm"

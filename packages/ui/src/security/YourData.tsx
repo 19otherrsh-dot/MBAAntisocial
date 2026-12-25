@@ -57,7 +57,7 @@ export default function YourData({ body, whatGoes, onDeleted, askColleges }: You
         }
       >
         {remove.error && !remove.fieldErrors.password && <Banner variant="danger">{remove.error}</Banner>}
-        <Input label="Password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} error={remove.fieldErrors.password} />
+        <Input label="Password" type="password" autoComplete="current-password" hint="If you only ever sign in with Google or Microsoft, set one first with “Forgot password?” on the sign-in page." value={password} onChange={(event) => setPassword(event.target.value)} error={remove.fieldErrors.password} />
         <Input label='Type "DELETE" to confirm' value={word} onChange={(event) => setWord(event.target.value)} autoComplete="off" />
         {askColleges && <Checkbox checked={ask} onChange={setAsk} label={askColleges.label} hint={askColleges.hint} />}
       </Dialog>

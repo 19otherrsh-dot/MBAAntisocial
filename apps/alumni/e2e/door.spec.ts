@@ -45,7 +45,8 @@ test('checking people in carries on with no signal, survives a reload, and is se
   const other = await (await browser.newContext(as('lakshmi'))).newPage();
   await other.goto(door);
   await other.getByRole('button', { name: 'Let in Lakshmi Menon' }).click();
-  await expect(other.getByText('1 of 3 are in')).toBeVisible();
+  // Not counted: a check-in can reach the college while its answer never comes back. The first phone keeps it, and sends it again.
+  await expect(answer(other)).toContainText('Lakshmi Menon is in');
 
   await page.context().setOffline(false);
   await expect(page.getByText('3 of 3 are in')).toBeVisible();

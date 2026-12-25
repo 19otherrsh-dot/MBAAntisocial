@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@campus/core/utils';
+import { useLanguage, useSay } from './Words';
 import styles from './ui.module.css';
 
 interface DialogProps {
@@ -33,6 +34,8 @@ export default function Dialog({ open, ...rest }: DialogProps) {
 
 /** Exists only while the dialog is open. */
 function Panel({ onClose, title, description, children, footer, wide }: Omit<DialogProps, 'open'>) {
+  const say = useSay();
+  const language = useLanguage();
   const panelRef = useRef<HTMLDivElement>(null);
   // Where to go back to. Noted before anything inside is on the page, since a
   // field with `autoFocus` has already taken the focus by the time effects run.
@@ -104,6 +107,7 @@ function Panel({ onClose, title, description, children, footer, wide }: Omit<Dia
         className={cn(styles.dialog, wide && styles.dialogWide)}
         role="dialog"
         aria-modal="true"
+        lang={language}
         aria-labelledby="dialog-title"
         aria-describedby={description ? 'dialog-description' : undefined}
         tabIndex={-1}
@@ -119,7 +123,7 @@ function Panel({ onClose, title, description, children, footer, wide }: Omit<Dia
               </p>
             )}
           </div>
-          <button className={styles.dialogClose} onClick={onClose} aria-label="Close">
+          <button className={styles.dialogClose} onClick={onClose} aria-label={say('Close')}>
             <X size={17} />
           </button>
         </div>

@@ -86,6 +86,8 @@ const settled = (page: Page) => page.waitForTimeout(350);
 /** The page in every way it is commonly seen: light, dark, and very narrow. Loaded once, since only the looks change. */
 export async function barriersEverywhere(page: Page): Promise<string[]> {
   const wide = page.viewportSize()!;
+  // Without gliding, so that everything is where it is going to be.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const found = (await barriers(page)).map((line) => `light: ${line}`);
   found.push(...(await keyboardBarriers(page)).map((line) => `keyboard: ${line}`));
   await page.emulateMedia({ colorScheme: 'dark' });

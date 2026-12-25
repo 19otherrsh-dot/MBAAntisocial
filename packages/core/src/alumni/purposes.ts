@@ -1,5 +1,5 @@
 /** `always` to have an account at all, `joining` as a choice from the start, or where the thing it is for is switched on. */
-type Asked = 'always' | 'joining' | 'mentoring';
+type Asked = 'always' | 'joining' | 'mentoring' | 'ai';
 
 /**
  * What people are asked to agree to, in the words they see. Changing the words
@@ -29,6 +29,12 @@ export const PURPOSES = {
     asked: 'mentoring',
     label: 'Let students find me and ask for help',
     detail: 'Students of your college see your name, batch, and what you write here. Never your email, phone, or anything else on your profile.',
+  },
+  ai: {
+    version: '2026-12',
+    asked: 'ai',
+    label: 'Let the AI read what I give it and answer',
+    detail: 'The answers come from Gemini, which is run by Google. What you type or upload on the AI screens is sent to Google to write them, so leave out anything you would not want to share. Your name and contact details are not added to it. You can change your mind in your profile.',
   },
 } as const satisfies Record<string, { version: string; asked: Asked; label: string; detail: string }>;
 export type Purpose = keyof typeof PURPOSES;

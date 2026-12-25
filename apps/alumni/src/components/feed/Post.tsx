@@ -6,6 +6,7 @@ import { Flag, Heart, MessageCircle, Trash2 } from 'lucide-react';
 import { hostnameOf, pluralise, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
+import BlockPerson from '@campus/ui/security/BlockPerson';
 import { Avatar, Banner, Chip } from '@campus/ui/Display';
 import { Input, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
@@ -66,6 +67,7 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
         </Button>
         {post.canRemove && <Button size="sm" variant="ghost" icon={<Trash2 size={15} />} onClick={remove}>Delete</Button>}
         {!post.mine && !post.official && <Button size="sm" variant="ghost" icon={<Flag size={15} />} onClick={() => setReporting(true)}>Report</Button>}
+        {!post.mine && !post.official && <BlockPerson person={post.author} onBlocked={() => onRemoved(post.id)} />}
       </div>
 
       {open && (

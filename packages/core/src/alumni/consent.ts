@@ -2,6 +2,7 @@ import AlumniProfile from '../models/AlumniProfile';
 import ConsentRecord, { type IConsentRecord } from '../models/ConsentRecord';
 import { MailSuppression } from '../models/Campaign';
 import User from '../models/User';
+import { WRITTEN_IN, type Language } from '../i18n/languages';
 import { CHOICE_IDS, PURPOSES, type Choice, type Purpose } from './purposes';
 
 /** The profile switch each choice controls. */
@@ -10,14 +11,14 @@ const SWITCH: Record<Choice, 'listed' | 'collegeEmail'> = { directory: 'listed',
 type Source = IConsentRecord['source'];
 export type Choices = Record<Choice, boolean>;
 
-const entry = (user: string, campus: string, purpose: Purpose, granted: boolean, source: Source) => ({
-  user, campus, purpose, granted, source, version: PURPOSES[purpose].version,
+const entry = (user: string, campus: string, purpose: Purpose, granted: boolean, source: Source, language: Language = WRITTEN_IN) => ({
+  user, campus, purpose, granted, source, language, version: PURPOSES[purpose].version,
 });
 
 /** What someone agreed to on joining, including what they were offered and left off. */
-export async function recordJoining(user: string, campus: string, choices: Choices): Promise<void> {
+export async function recordJoining(user: string, campus: string, choices: Choices, language: Language): Promise<void> {
   await ConsentRecord.insertMany(
-    [entry(user, campus, 'terms', true, 'join'), ...CHOICE_IDS.map((id) => entry(user, campus, id, choices[id], 'join'))]
+    [entry(user, campus, 'terms', true, 'join', language), ...CHOICE_IDS.map((id) => entry(user, campus, id, choices[id], 'join', language))]
   );
   await AlumniProfile.updateOne({ user, campus }, { $set: switches(choices) });
   if (choices.college_email) await welcomeBack(user, campus);
@@ -49,5 +50,5 @@ export async function choose(user: string, campus: string, choice: Choice, grant
 
 export async function consentHistory(user: string, campus: string) {
   const rows = await ConsentRecord.find({ user, campus }).sort({ createdAt: -1 }).limit(100).lean();
-  return rows.map(({ purpose, version, granted, source, createdAt }) => ({ purpose, label: PURPOSES[purpose].label, version, granted, source, at: createdAt }));
+  return rows.map(({ purpose, version, language, granted, source, createdAt }) => ({ purpose, label: PURPOSES[purpose].label, version, language, granted, source, at: createdAt }));
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, errorMessage } from '../client/api';
 import styles from './auth.module.css';
+import { rich, useSay } from '../Words';
 
 export default function VerifyEmailPage() {
   return (
@@ -15,6 +16,7 @@ export default function VerifyEmailPage() {
 }
 
 function Verify() {
+  const say = useSay();
   const router = useRouter();
   const token = useSearchParams().get('token') ?? '';
   const [error, setError] = useState<string | null>(null);
@@ -40,10 +42,10 @@ function Verify() {
   if (failure) {
     return (
       <div className={styles.formBody}>
-        <h1 className={styles.title}>We could not confirm that</h1>
-        <p className={styles.subtitle}>{failure}</p>
+        <h1 className={styles.title}>{say('We could not confirm that')}</h1>
+        <p className={styles.subtitle}>{say(failure)}</p>
         <p className={styles.footerNote}>
-          <Link href="/login">Sign in</Link> and we will offer to send a fresh link.
+          {rich(say('<login>Sign in</login> and we will offer to send a fresh link.'), { login: (words) => <Link href="/login">{words}</Link> })}
         </p>
       </div>
     );
@@ -51,8 +53,8 @@ function Verify() {
 
   return (
     <div className={styles.formBody}>
-      <h1 className={styles.title}>Confirming your email…</h1>
-      <p className={styles.subtitle}>One moment.</p>
+      <h1 className={styles.title}>{say('Confirming your email…')}</h1>
+      <p className={styles.subtitle}>{say('One moment.')}</p>
     </div>
   );
 }

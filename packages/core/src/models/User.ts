@@ -102,6 +102,8 @@ export interface IUser {
 
   /** §6.5 — recorded before a user can contribute or download resources. */
   honorCodeAcceptedAt?: Date;
+  /** Set while they are happy for what they give the AI to go to the company that runs it. */
+  aiAllowedAt?: Date;
   onboardedAt?: Date;
   /**
    * When staff confirmed this person really graduated from here. Ticking
@@ -248,6 +250,7 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
     },
 
     honorCodeAcceptedAt: { type: Date },
+    aiAllowedAt: { type: Date },
     onboardedAt: { type: Date },
     alumniConfirmedAt: { type: Date },
     alumniConfirmedBy: { type: Schema.Types.ObjectId, ref: 'User' },

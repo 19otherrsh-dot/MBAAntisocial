@@ -1,7 +1,7 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 import { REPORT_REASONS, type ReportReason } from '../constants';
 
-export const REPORT_TARGET_TYPES = ['post', 'comment', 'resource', 'user', 'whisper', 'practice', 'practice_note', 'deck'] as const;
+export const REPORT_TARGET_TYPES = ['post', 'comment', 'resource', 'user', 'whisper', 'practice', 'practice_note', 'deck', 'ai'] as const;
 export type ReportTarget = (typeof REPORT_TARGET_TYPES)[number];
 
 /**
@@ -23,6 +23,8 @@ export interface IReport {
 
   reason: ReportReason;
   detail: string;
+  /** The thing itself, for what is kept nowhere else: an answer from the AI. */
+  excerpt?: string;
 
   status: 'open' | 'actioned' | 'dismissed';
   resolvedBy?: Types.ObjectId;
@@ -46,6 +48,7 @@ const ReportSchema = new Schema<IReport, ReportModel>(
 
     reason: { type: String, enum: REPORT_REASONS, required: true },
     detail: { type: String, default: '', maxlength: 1000 },
+    excerpt: { type: String, maxlength: 4000 },
 
     status: { type: String, enum: ['open', 'actioned', 'dismissed'], default: 'open' },
     resolvedBy: { type: Schema.Types.ObjectId, ref: 'User' },

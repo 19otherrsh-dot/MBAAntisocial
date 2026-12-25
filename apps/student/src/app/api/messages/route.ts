@@ -8,6 +8,7 @@ import Message from '@campus/core/models/Message';
 import User from '@campus/core/models/User';
 import { publish } from '@campus/core/pusherServer';
 import { userChannel } from '@campus/core/realtime';
+import { apartFrom } from '@campus/core/safety/blocks';
 
 /**
  * Direct messages, gated by `lib/connections.ts`.
@@ -39,8 +40,9 @@ interface PopulatedMessage {
 
 export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   if (!query.peerId) {
+    const apart = await apartFrom(actor.id);
     const messages = await Message.find({
-      $or: [{ sender: actor.id }, { receiver: actor.id }],
+      $or: [{ sender: actor.id, receiver: { $nin: apart } }, { receiver: actor.id, sender: { $nin: apart } }],
     })
       .sort({ createdAt: -1 })
       .limit(300)

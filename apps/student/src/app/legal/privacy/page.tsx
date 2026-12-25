@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ReachUs } from '@campus/ui/legal/ReachUs';
 import styles from '../../(app)/app.module.css';
 
@@ -97,9 +98,10 @@ export default function PrivacyPage() {
         </li>
         <li><strong>Pusher</strong> — delivers messages and notifications in real time.</li>
         <li>
-          <strong>Google Gemini</strong> — generates AI interview replies and resume feedback from
-          what you type or upload there, and advice on a CV version, without your name or contact details.
-          Resumes you upload for that are not stored by us.
+          <strong>Google Gemini</strong>, only once you have said yes — writes the AI interviewer’s
+          replies, resume feedback and CV advice from what you type or upload on those screens. We add no
+          name or contact details, but a resume you upload has your own on it. We do not keep it. You can
+          say no again under Profile, The AI. If you report an answer, your moderators see that answer.
         </li>
         <li>
           <strong>PostHog</strong>, where your institute has it switched on — counts which screens and
@@ -127,7 +129,12 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Delete your account.</strong> Profile → Your data → Delete account removes your
-          records. Interview questions you logged stay in the campus bank without your name.
+          records. Interview questions you logged stay in the campus bank without your name.{' '}
+          <Link href="/legal/delete-account">What goes, what stays, and what to do if you cannot sign in</Link>.
+        </li>
+        <li>
+          <strong>Block someone.</strong> From a message, a post or a past session. You then see nothing
+          of each other and cannot write to or book each other. Only you know; the list is under Profile.
         </li>
         <li>
           You can delete individual posts and uploads at any time. Content hidden by a moderator is

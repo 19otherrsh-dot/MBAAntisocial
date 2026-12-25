@@ -1,7 +1,9 @@
+import mongoose from 'mongoose';
 import type { CvFormat } from '../cv/format';
 import InstituteModel, { type AppId, type IInstitute, type Pilot, type Programme } from '../models/Institute';
 import { CAMPUSES } from '../constants';
 import { env } from '../env';
+import connectDB from '../mongodb';
 
 /** A college, as the rest of the code sees it. Plain data. */
 export interface Institute {
@@ -128,6 +130,8 @@ export class MongoInstituteDirectory implements InstituteDirectory {
   }
 
   private async load(): Promise<Institute[]> {
+    // Whoever asks first after the server wakes is often a page about a college, before anyone has signed in.
+    if (mongoose.connection.readyState !== mongoose.ConnectionStates.connected) await connectDB();
     const docs = await InstituteModel.find().sort({ name: 1 }).lean<IInstitute[]>();
     // Before the migration has run there are no records; the built-in list still works.
     const institutes = docs.length ? docs.map(toInstitute) : CAMPUSES.map(defaultInstitute);

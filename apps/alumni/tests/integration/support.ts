@@ -66,6 +66,7 @@ export const load = async () => ({
   usage: await import('@campus/core/plans/usage'),
   uploads: await import('@campus/core/uploads/service'),
   store: await import('@campus/core/uploads/store'),
+  blocks: await import('@campus/core/safety/blocks'),
 });
 export type Lib = Awaited<ReturnType<typeof load>>;
 

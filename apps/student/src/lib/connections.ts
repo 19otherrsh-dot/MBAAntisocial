@@ -4,6 +4,7 @@ import Message from '@campus/core/models/Message';
 import Job from '@campus/core/models/Job';
 import User from '@campus/core/models/User';
 import { ApiError } from '@campus/core/api/errors';
+import { areApart } from '@campus/core/safety/blocks';
 import { MODERATOR_ROLES } from '@campus/core/constants';
 
 /**
@@ -24,6 +25,8 @@ import { MODERATOR_ROLES } from '@campus/core/constants';
  *  3. One of them posted an opportunity inviting contact — posting a referral
  *     offer *is* the opt-in, so honouring it is not a loophole.
  *  4. A moderator is involved — moderation needs to be able to reach people.
+ *
+ * A block between two people closes it again, whatever has happened between them.
  *
  * Everything else is a cold DM, which is the behaviour this product sells
  * against.
@@ -70,6 +73,8 @@ export async function checkConnection(
   ) {
     return { allowed: true, reason: 'moderator' };
   }
+
+  if (await areApart(actorId, peerId)) return { allowed: false };
 
   const [sharedSession, priorMessage, openOffer] = await Promise.all([
     InterviewSlot.exists({

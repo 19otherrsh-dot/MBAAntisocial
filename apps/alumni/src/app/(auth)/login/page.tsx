@@ -1,6 +1,8 @@
+import type { Metadata } from 'next';
+import { wordsHere } from '@campus/core/i18n/server';
 import LoginForm from '@campus/ui/auth/LoginForm';
 
-export const metadata = { title: 'Sign in' };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await wordsHere()).say('Sign in') });
 
 /** No sign-up link: people join through their college. One account works for both apps. */
 export default function LoginPage() {

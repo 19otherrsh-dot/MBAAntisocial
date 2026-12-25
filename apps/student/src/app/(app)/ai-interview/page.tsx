@@ -8,6 +8,8 @@ import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import AiAllowance from '@/components/ai/AiAllowance';
+import AiPermission from '@/components/ai/AiPermission';
+import FlagAnswer from '@/components/ai/FlagAnswer';
 import Markdown from '@campus/ui/Markdown';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { api, errorMessage, isLimitReached, notifyMutation } from '@campus/ui/client/api';
@@ -229,11 +231,12 @@ function Interview() {
             options={ROLE_TRACKS.map((value) => ({ value, label: ROLE_TRACK_META[value].label }))}
           />
 
-          <Button size="lg" fullWidth onClick={start}>
-            Start the interview
-          </Button>
-
-          <AiAllowance />
+          <AiPermission>
+            <Button size="lg" fullWidth onClick={start}>
+              Start the interview
+            </Button>
+            <AiAllowance />
+          </AiPermission>
 
           <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>
             It will not hand you answers, and it will say when one was weak. Answer three or more
@@ -282,6 +285,7 @@ function Interview() {
                   message.content
                 )}
               </div>
+              {message.role === 'assistant' && !(busy && index === messages.length - 1) && <FlagAnswer answer={message.content} />}
             </div>
           ))}
 

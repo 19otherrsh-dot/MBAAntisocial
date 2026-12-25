@@ -3,4 +3,5 @@
 .prose { display: flex; flex-direction: column; gap: var(--s-4); max-width: 68ch; margin: 0 auto; padding: var(--s-7) var(--s-5) var(--s-8); line-height: 1.7; }
 .prose h1 { font-size: var(--t-2xl); letter-spacing: -0.025em; }
 .prose h2 { margin-top: var(--s-4); font-size: var(--t-lg); }
-.prose ul { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding-left: var(--s-5); list-style: disc; }
+.prose ul, .prose ol { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding-left: var(--s-5); list-style: disc; }
+.prose ol { list-style: decimal; }

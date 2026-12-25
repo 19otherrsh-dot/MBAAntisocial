@@ -11,6 +11,8 @@ import { api, errorMessage } from '@campus/ui/client/api';
 import { userChannel } from '@campus/core/realtime';
 import { Avatar } from '@campus/ui/Display';
 import Button from '@campus/ui/Button';
+import BlockPerson from '@campus/ui/security/BlockPerson';
+import ReportButton from '@/components/report/ReportButton';
 import { cn, timeAgo } from '@campus/core/utils';
 import chat from '../chat.module.css';
 
@@ -211,6 +213,10 @@ function Messages() {
                   <div>
                     <div className={chat.threadTitle}>{peer.name}</div>
                     <div className={chat.threadSub}>{REASON_LABEL[thread.data!.reason]}</div>
+                  </div>
+                  <div className={chat.threadHeadPush}>
+                    <ReportButton type="user" target={peer._id} what={peer.name} />
+                    <BlockPerson iconOnly person={{ id: peer._id, name: peer.name }} onBlocked={() => { open(null); refetchList(); }} />
                   </div>
                 </>
               ) : (

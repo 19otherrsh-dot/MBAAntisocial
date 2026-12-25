@@ -4,6 +4,7 @@ import { recordJoining, type Choices } from '@campus/core/alumni/consent';
 import { ApiError } from '@campus/core/api/errors';
 import { sendVerificationEmail } from '@campus/core/email';
 import { env } from '@campus/core/env';
+import type { Language } from '@campus/core/i18n/languages';
 import { membershipAt } from '@campus/core/membership/access';
 import AlumniRecord from '@campus/core/models/AlumniRecord';
 import { MailSuppression } from '@campus/core/models/Campaign';
@@ -27,7 +28,7 @@ export async function previewClaim(token: string) {
   };
 }
 
-export async function claimAsNewcomer(token: string, input: { name: string; email: string; password: string; corrections: Corrections; choices: Choices }) {
+export async function claimAsNewcomer(token: string, input: { name: string; email: string; password: string; corrections: Corrections; choices: Choices; language: Language }) {
   const { record, handed, institute } = await openClaim(token);
   const proven = handed === 'email' && Boolean(record.email);
   const email = proven ? record.email : input.email;
@@ -47,16 +48,16 @@ export async function claimAsNewcomer(token: string, input: { name: string; emai
       });
     }
   );
-  await recordJoining(String(_id), institute.key, input.choices);
+  await recordJoining(String(_id), institute.key, input.choices, input.language);
   if (verification) await sendVerificationEmail(email, input.name, verification.raw);
   return { email, verificationRequired: Boolean(verification) };
 }
 
 /** Someone who already has an account: at another college, or as a student here who has since graduated. */
-export async function claimAsMember(token: string, userId: string, input: { corrections: Corrections; choices: Choices }) {
+export async function claimAsMember(token: string, userId: string, input: { corrections: Corrections; choices: Choices; language: Language }) {
   const { record, institute } = await openClaim(token);
   await acceptAlum({ campus: institute.key, userId, via: 'link', record: { id: String(record._id) }, corrections: input.corrections });
-  await recordJoining(userId, institute.key, input.choices);
+  await recordJoining(userId, institute.key, input.choices, input.language);
   const fresh = await User.findById(userId).select('campus batch year role memberships').lean();
   return { membershipId: String(membershipAt(fresh!, institute.key)!._id) };
 }

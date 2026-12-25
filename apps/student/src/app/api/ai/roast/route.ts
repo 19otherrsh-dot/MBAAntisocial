@@ -2,7 +2,7 @@ import { streamText } from 'ai';
 import { PDFParse } from 'pdf-parse';
 import { route } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
-import { requireModel, streamAsText } from '@/lib/ai';
+import { modelFor, streamAsText } from '@/lib/ai';
 import { aiMeter } from '@campus/core/ai-usage/meter';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
 
@@ -27,7 +27,7 @@ type Intensity = keyof typeof INTENSITY;
  * is stored now, so there is nothing to leak and no URL to validate.
  */
 export const POST = route({ rateLimit: 'ai' }, async ({ request, actor }) => {
-  const model = requireModel();
+  const model = await modelFor(actor);
 
   let form: FormData;
   try {

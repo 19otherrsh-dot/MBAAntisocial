@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { firstVisit } from '@campus/core/testing/cold-start';
 import { another, fitsTheScreen } from './support';
 
 /** Each project joins as someone else, because a link works once. */
@@ -72,4 +73,9 @@ test('batchmates are asked whether they know someone', async ({ browser }, info)
   await expect(card.getByText('vivek@example.com')).toHaveCount(0);
   await card.getByRole('button', { name: 'Yes, I know them' }).click();
   await expect(card).toHaveCount(0);
+});
+
+test('the page behind the QR code opens even when it is what wakes the server', async ({ baseURL }, { project }) => {
+  test.skip(project.name === 'mobile');
+  expect(await firstVisit(Number(new URL(baseURL!).port) + 90, '/join/iim-ahmedabad')).toBe(200);
 });

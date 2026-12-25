@@ -369,11 +369,13 @@ export const questionActionSchema = z.discriminatedUnion('action', [
 
 export const createReportSchema = z.object({
   targetType: z.enum(REPORT_TARGET_TYPES),
-  target: objectId,
+  /** Left out only for an answer from the AI, which is sent along instead because it is kept nowhere. */
+  target: objectId.optional(),
+  excerpt: trimmed(4000).optional(),
   parent: objectId.optional(),
   reason: z.enum(REPORT_REASONS),
   detail: trimmed(1000).default(''),
-});
+}).refine(({ targetType, target, excerpt }) => (targetType === 'ai' ? excerpt : target), { message: 'Say what this is about.', path: ['target'] });
 
 export const resolveReportSchema = z.object({
   reportId: objectId,

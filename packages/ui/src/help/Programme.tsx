@@ -14,6 +14,7 @@ import { useToast } from '../Toast';
 import { api, errorMessage } from '../client/api';
 import { useAction, useApiQuery } from '../client/hooks';
 import SessionList, { type Slot } from '../sessions/SessionList';
+import BlockPerson from '../security/BlockPerson';
 import { useConfirm } from '../useConfirm';
 import TimePicker from './TimePicker';
 import styles from './help.module.css';
@@ -70,6 +71,7 @@ export default function Programme({ id, back }: { id: string; back: { href: stri
         </div>
         <p className={styles.words}>{programme.message}</p>
         <Moves programme={programme} act={act} />
+        {status !== 'active' && <div><BlockPerson person={{ id: programme.with._id, name: programme.with.name }} onBlocked={refetch} /></div>}
       </section>
 
       {status === 'ended' && <Review programme={programme} act={act} />}
