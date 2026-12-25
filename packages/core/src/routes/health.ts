@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
+import { databaseTrouble } from '../database-trouble';
+import { env } from '../env';
 import connectDB from '../mongodb';
 
 /**
@@ -17,9 +19,10 @@ export async function GET() {
       { status: 'ok', db: 'ok', latencyMs: Date.now() - started, uptimeSeconds: Math.round(process.uptime()) },
       { headers: { 'Cache-Control': 'no-store' } }
     );
-  } catch {
+  } catch (error) {
     return NextResponse.json(
-      { status: 'degraded', db: 'unreachable' },
+      // On the rehearsal site, what to do about it. The live one keeps that to its own log.
+      { status: 'degraded', db: 'unreachable', ...(env.isStaging ? { fix: databaseTrouble(error) } : {}) },
       { status: 503, headers: { 'Cache-Control': 'no-store' } }
     );
   }

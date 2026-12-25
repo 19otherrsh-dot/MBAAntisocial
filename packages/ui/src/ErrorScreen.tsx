@@ -34,6 +34,7 @@ export default function ErrorScreen({ error, reset, logo, homeLabel }: ErrorScre
       <ButtonLink href="/home" variant="secondary" icon={<Home size={16} />}>
           {homeLabel}
         </ButtonLink>
+      {process.env.NEXT_PUBLIC_STAGING === '1' && <ButtonLink plain href="/api/health" variant="ghost">Is it the database?</ButtonLink>}
     </Notice>
   );
 }

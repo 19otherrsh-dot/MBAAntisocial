@@ -15,6 +15,6 @@ export const config = {
      * fetches them without a session, and answering with a login redirect
      * makes the app uninstallable and the worker fail to register.
      */
-    '/((?!api/|\\.well-known/|_next/static|_next/image|favicon.ico|icon.svg|icon-\\d+x\\d+\\.png|apple-icon.png|manifest.webmanifest|sw.js|robots.txt|sitemap.xml).*)',
+    '/((?!api/|\\.well-known/|_next/static|_next/image|favicon.ico|icon.svg|icon-(?:maskable-)?\\d+x\\d+\\.png|apple-icon.png|manifest.webmanifest|sw.js|robots.txt|sitemap.xml).*)',
   ],
 };
