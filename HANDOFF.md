@@ -364,7 +364,7 @@ which fails with a readable message.
 | `CAMPUS_EMAIL_DOMAINS` | Older way | `iima.ac.in=IIM Ahmedabad,…`. Still works for the original colleges; set domains on `/platform` instead. A college needs one for single sign-on |
 | `ALLOWED_EMAIL_DOMAINS` | Recommended | Who may register at all |
 | `APP_TIME_ZONE` | Recommended | Default `Asia/Kolkata`; when "today" rolls over |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Recommended | Email; turns on address confirmation |
+| `RESEND_API_KEY`, `EMAIL_FROM` | **Set before anyone real joins** | Email; turns on address confirmation. Without it nobody has to prove an address is theirs, so anyone could sign up with a made-up address at a college's domain |
 | `RESEND_WEBHOOK_SECRET` | With the alumni app | Proves bounce reports come from Resend |
 | `MAIL_DAILY_LIMIT_PER_COLLEGE` | Optional | Bulk emails a college may send in 24 hours. Default 2,000 |
 | `CRON_SECRET` | Recommended | Authenticates the digest and reminder jobs |

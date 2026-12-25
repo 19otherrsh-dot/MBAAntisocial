@@ -106,12 +106,20 @@ STUDENT_APP_URL=https://YOURNAME-staging-student.vercel.app
 ALUMNI_APP_URL=https://YOURNAME-staging-alumni.vercel.app
 APP_URL=https://YOURNAME-staging-student.vercel.app
 STAGING_EMAIL_ALLOW=your own email address
-ALLOWED_EMAIL_DOMAINS=example.com
+ALLOWED_EMAIL_DOMAINS=A-WORD-ONLY-YOU-KNOW.invalid
 APP_TIME_ZONE=Asia/Kolkata
+LANGUAGES=en,hi
 ```
 
-`YOURNAME` is anything unusual, such as `mbaas`. `ALLOWED_EMAIL_DOMAINS=example.com` keeps strangers from
-signing up. `STAGING_EMAIL_ALLOW` means that nobody but you can ever be emailed from here.
+`YOURNAME` is anything unusual, such as `mbaas`. `STAGING_EMAIL_ALLOW` means that nobody but you can
+ever be emailed from here.
+
+**`ALLOWED_EMAIL_DOMAINS` is what keeps strangers out,** because addresses are not confirmed until email is set
+up. Make up a word of your own, with `.invalid` after it, and tell nobody: this guide can be read by anyone. The
+invented people are not affected.
+
+`LANGUAGES=en,hi` shows a choice of Hindi on the alumni site's way in, so that whoever checks the Hindi can see it in
+place. Leave it out on the live site until they have.
 
 ## 4. The student website
 
@@ -141,9 +149,11 @@ If any address changed, correct it in **both** projects. Then in each one: **Dep
 - [ ] Every page says **Staging** at the top
 - [ ] Student site: `sneha@iima.ac.in` gets in with your staging demo password
 - [ ] Student site: `seedpassword123` does **not** work
+- [ ] Student site: signing up as `someone@example.com` is refused
 - [ ] Student site: `devansh@iima.ac.in` opens `/platform`, sets up two-step verification, and sees the colleges
 - [ ] Alumni site: `nandini@example.com` sees the news
 - [ ] Alumni site: `alumni@iima.ac.in` opens **Office**, sets up two-step verification, and sees **Insights**
+- [ ] Alumni site: the sign-in page offers हिन्दी
 - [ ] Both open on your phone, and **Add to Home Screen** works
 
 Two-step verification needs an authenticator app, such as Google Authenticator, on your phone. Set it up
