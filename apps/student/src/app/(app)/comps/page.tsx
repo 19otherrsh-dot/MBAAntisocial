@@ -111,13 +111,15 @@ function CompsView() {
     }
   };
 
+  const narrowed = category !== 'all';
+
   return (
     <>
       <div className={styles.pageHead}>
         <div>
           <h2 className={styles.pageTitle}>{portal.words.contests}</h2>
           <p className={styles.pageSubtitle}>
-            {pluralise(comps.length, 'live listing')}. Track one and its deadline lands in your task list.
+            {comps.length > 0 && `${pluralise(comps.length, 'live listing')}. `}Track one and its deadline lands in your task list.
           </p>
         </div>
       </div>
@@ -133,17 +135,19 @@ function CompsView() {
           ]}
         />
 
-        <div className={styles.toolbarPush}>
-          <Select
-            aria-label="Filter by category"
-            value={category}
-            onChange={(event) => setCategory(event.target.value as CompCategory | 'all')}
-            options={[
-              { value: 'all', label: 'All categories' },
-              ...offered(portal.contests, COMP_CATEGORY_META, category === 'all' ? undefined : category),
-            ]}
-          />
-        </div>
+        {(loading || comps.length > 0 || narrowed) && (
+          <div className={styles.toolbarPush}>
+            <Select
+              aria-label="Filter by category"
+              value={category}
+              onChange={(event) => setCategory(event.target.value as CompCategory | 'all')}
+              options={[
+                { value: 'all', label: 'All categories' },
+                ...offered(portal.contests, COMP_CATEGORY_META, category === 'all' ? undefined : category),
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       {error && <div className={styles.errorBox}>{error}</div>}
@@ -157,9 +161,11 @@ function CompsView() {
       ) : comps.length === 0 ? (
         <EmptyState
           art={<Swords size={40} strokeWidth={1.4} />}
-          title={savedOnly ? 'Nothing saved yet' : 'No open competitions listed'}
+          title={narrowed ? 'Nothing matches that' : savedOnly ? 'Nothing saved yet' : 'No open competitions listed'}
           body={
-            savedOnly
+            narrowed
+              ? 'Try another category.'
+              : savedOnly
               ? 'Save a competition and it shows up here — plus on your home screen until the deadline passes.'
               : 'The calendar is curated by campus moderators. Nothing is open right now, which happens between seasons.'
           }

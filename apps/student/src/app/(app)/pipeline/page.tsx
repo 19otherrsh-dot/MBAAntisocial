@@ -429,7 +429,7 @@ function AddApplicationDialog({
         onChange={(event) => setCompany(event.target.value)}
         maxLength={120}
         autoFocus
-        hint="Spelling variations are matched automatically, so intel still aggregates."
+        hint="Spelling does not matter much. We match it to the company."
       />
 
       <Input

@@ -159,6 +159,10 @@ function Resources({ asked }: { asked: string }) {
 
   const needsHonorCode = me !== null && me.honorCodeAcceptedAt === null;
 
+  const narrowed = Boolean(search.trim() || debouncedSearch.trim() || course || kind);
+  // Nothing to look through yet, so nothing to look through it with.
+  const bare = !loading && resources.length === 0 && !narrowed;
+
   return (
     <>
       <div className={styles.pageHead}>
@@ -193,48 +197,50 @@ function Resources({ asked }: { asked: string }) {
         options={[{ value: 'mine', label: portal.short }, { value: 'all', label: 'Every field' }]}
       />
 
-      <div className={styles.toolbar}>
-        <div className={styles.searchBox}>
-          <Input
-            aria-label="Search resources"
-            placeholder="Search by title, course, or tag"
-            icon={<Search size={15} />}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+      {!bare && (
+        <div className={styles.toolbar}>
+          <div className={styles.searchBox}>
+            <Input
+              aria-label="Search resources"
+              placeholder="Search by title, course, or tag"
+              icon={<Search size={15} />}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+
+          <Select
+            aria-label="Filter by course"
+            value={course}
+            onChange={(event) => setCourse(event.target.value)}
+            options={[
+              { value: '', label: 'All courses' },
+              ...courses.map((name) => ({ value: name, label: name })),
+            ]}
+          />
+
+          <Select
+            aria-label="Filter by kind"
+            value={kind}
+            onChange={(event) => setKind(event.target.value as ResourceKind | '')}
+            options={[
+              { value: '', label: 'All kinds' },
+              ...RESOURCE_KINDS.map((value) => ({ value, label: RESOURCE_KIND_META[value].label })),
+            ]}
+          />
+
+          <Select
+            aria-label="Sort"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as typeof sort)}
+            options={[
+              { value: 'newest', label: 'Newest' },
+              { value: 'upvotes', label: 'Most useful' },
+              { value: 'downloads', label: 'Most downloaded' },
+            ]}
           />
         </div>
-
-        <Select
-          aria-label="Filter by course"
-          value={course}
-          onChange={(event) => setCourse(event.target.value)}
-          options={[
-            { value: '', label: 'All courses' },
-            ...courses.map((name) => ({ value: name, label: name })),
-          ]}
-        />
-
-        <Select
-          aria-label="Filter by kind"
-          value={kind}
-          onChange={(event) => setKind(event.target.value as ResourceKind | '')}
-          options={[
-            { value: '', label: 'All kinds' },
-            ...RESOURCE_KINDS.map((value) => ({ value, label: RESOURCE_KIND_META[value].label })),
-          ]}
-        />
-
-        <Select
-          aria-label="Sort"
-          value={sort}
-          onChange={(event) => setSort(event.target.value as typeof sort)}
-          options={[
-            { value: 'newest', label: 'Newest' },
-            { value: 'upvotes', label: 'Most useful' },
-            { value: 'downloads', label: 'Most downloaded' },
-          ]}
-        />
-      </div>
+      )}
 
       {error && <div className={styles.errorBox}>{error}</div>}
 
@@ -247,14 +253,14 @@ function Resources({ asked }: { asked: string }) {
       ) : resources.length === 0 ? (
         <EmptyState
           art={<Library size={40} strokeWidth={1.4} />}
-          title={search ? 'Nothing matched that' : 'The library is empty'}
+          title={narrowed ? 'Nothing matches that' : 'The library is empty'}
           body={
-            search
+            narrowed
               ? 'Try a course code, a professor’s name, or a broader term.'
               : 'Somebody has to go first. Upload one set of notes and the whole batch stops asking in the group chat.'
           }
           action={
-            !search && (
+            !narrowed && (
               <Button onClick={() => setUploadOpen(true)}>Share the first set</Button>
             )
           }

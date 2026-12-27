@@ -23,6 +23,16 @@ test('a new account confirms its year in onboarding, then lands on Today and sta
   await page.getByRole('button', { name: 'Finish setup' }).click();
   await page.waitForURL('**/home');
 
+  // Someone who can host is asked to first, and each thing ticks itself when it is done.
+  const start = page.getByRole('region', { name: 'Start here' });
+  await expect(start.getByRole('listitem')).toHaveCount(4);
+  await expect(start.getByText('0 of 4 done')).toBeVisible();
+  await expect(start.getByRole('link', { name: 'Publish a slot' })).toBeVisible();
+  await page.request.post('/api/feed', { data: { content: 'Hello from a new arrival.', category: 'ask' } });
+  await page.reload();
+  await expect(start.getByText('1 of 4 done')).toBeVisible();
+  await expect(start.getByRole('link', { name: 'Write a post' })).toBeHidden();
+
   // The words are a lawyer’s from the first page on.
   await page.goto('/companies');
   await expect(page.getByRole('heading', { name: 'Firms and chambers' }).last()).toBeVisible();

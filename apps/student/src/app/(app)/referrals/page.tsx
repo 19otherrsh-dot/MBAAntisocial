@@ -70,10 +70,13 @@ function OpenBoard({ onAsked }: { onAsked: () => void }) {
   });
   return (
     <>
-      <div className={styles.toolbar} role="search">
-        <div className={styles.searchBox}><Input aria-label="Search openings" type="search" icon={<Search size={15} />} placeholder="Role, company, place" value={q} onChange={(event) => { setPage(1); setQ(event.target.value); }} /></div>
-        <Select aria-label="Role" value={track} onChange={(event) => { setPage(1); setTrack(event.target.value); }} options={[{ value: '', label: 'Any role' }, ...offered(portal.tracks, ROLE_TRACK_META)]} />
-      </div>
+      {(q || query.q || track || data?.openings.length !== 0) && (
+        <div className={styles.toolbar} role="search">
+          <div className={styles.searchBox}><Input aria-label="Search openings" type="search" icon={<Search size={15} />} placeholder="Role, company, place" value={q} onChange={(event) => { setPage(1); setQ(event.target.value); }} /></div>
+          <Select aria-label="Role" value={track} onChange={(event) => { setPage(1); setTrack(event.target.value); }} options={[{ value: '', label: 'Any role' }, ...offered(portal.tracks, ROLE_TRACK_META)]} />
+        </div>
+      )}
+
       {error && <Banner variant="danger">{error}</Banner>}
       {!data && !error && <div className={styles.cardList}>{[0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 170 }} />)}</div>}
       {data?.openings.length === 0 && (

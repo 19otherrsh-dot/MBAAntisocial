@@ -71,3 +71,14 @@ test('what the older pages say and do still holds', async ({ page }) => {
   await sure.getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByText(name)).toHaveCount(0);
 });
+
+test('a search that finds nothing says so, and the box stays put when it is cleared', async ({ page }) => {
+  await open(page, '/intel');
+  const box = page.getByLabel('Search questions');
+  await box.fill('zzqxv');
+  await expect(page.getByRole('heading', { name: 'Nothing matches that' })).toBeVisible();
+  await expect(page.getByText('The bank is empty')).toHaveCount(0);
+  await box.fill('');
+  await expect(page.getByRole('heading', { name: 'Nothing matches that' })).toHaveCount(0);
+  await expect(box).toBeFocused();
+});

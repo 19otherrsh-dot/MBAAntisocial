@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import { Switch, Textarea } from '@campus/ui/Field';
-import { Banner, Chip } from '@campus/ui/Display';
+import { Banner } from '@campus/ui/Display';
 import { useAction } from '@campus/ui/client/hooks';
 import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
-import { ROLE_TRACK_META, SESSION_TYPE_META, type SessionType } from '@campus/core/constants';
+import { SESSION_TYPE_META, type SessionType } from '@campus/core/constants';
 import { cn } from '@campus/core/utils';
+import Aims from '@/components/profile/Aims';
 import styles from '../app.module.css';
 import { portalOf } from '@campus/core/portals';
 import { isSenior, type Studies } from '@campus/core/portals/studies';
@@ -78,7 +79,7 @@ export default function OnboardingPage() {
       <div>
         <h2 className={styles.pageTitle}>One minute, then you are in</h2>
         <p className={styles.pageSubtitle}>
-          All of this is editable later, and all of it is optional.
+          Say what you study. The rest can wait, and is in your profile whenever you want it.
         </p>
       </div>
 
@@ -88,7 +89,7 @@ export default function OnboardingPage() {
         <div>
           <h3 className={styles.settingsTitle}>What you study</h3>
           <p className={styles.settingsHint}>
-            This decides which tools and words you get, and whether you can host sessions for juniors. It is fixed once you finish setup.
+            This decides which tools and words you get, and whether you can host sessions for juniors. It is fixed once you finish.
           </p>
         </div>
         <StudiesFields value={studies} onChange={setStudies} errors={finish.fieldErrors} finished={me.role === 'alumni'} />
@@ -102,26 +103,7 @@ export default function OnboardingPage() {
           </p>
         </div>
 
-        <div className={styles.checkGrid}>
-          {portal.tracks.map((track) => ROLE_TRACK_META[track].label).map((tag) => {
-            const selected = interests.includes(tag);
-            return (
-              <button
-                key={tag}
-                type="button"
-                aria-pressed={selected}
-                className={cn(styles.checkTile, selected && styles.checkTileActive)}
-                onClick={() =>
-                  setInterests((current) =>
-                    selected ? current.filter((value) => value !== tag) : [...current, tag]
-                  )
-                }
-              >
-                {tag}
-              </button>
-            );
-          })}
-        </div>
+        <Aims portal={portal} value={interests} onChange={setInterests} />
 
         <Textarea
           label="A line about you"
@@ -214,7 +196,6 @@ export default function OnboardingPage() {
         <Button size="lg" variant="ghost" onClick={() => skip.run()} loading={skip.pending}>
           Skip for now
         </Button>
-        <Chip outline>Everything here is editable in your profile</Chip>
       </div>
     </>
   );

@@ -443,24 +443,15 @@ function ComposeDialog({
         autoFocus
       />
 
-      <div className={styles.checkGrid}>
-        <button
-          type="button"
-          className={cn(styles.checkTile, !recurring && styles.checkTileActive)}
-          onClick={() => setRecurring(false)}
-        >
-          <CalendarDays size={15} />
-          One-off, with a deadline
-        </button>
-        <button
-          type="button"
-          className={cn(styles.checkTile, recurring && styles.checkTileActive)}
-          onClick={() => setRecurring(true)}
-        >
-          <Repeat size={15} />
-          Repeats on a schedule
-        </button>
-      </div>
+      <Segmented
+        ariaLabel="How often"
+        value={recurring ? 'repeats' : 'once'}
+        onChange={(how) => setRecurring(how === 'repeats')}
+        options={[
+          { value: 'once' as const, label: 'Once', icon: <CalendarDays size={14} /> },
+          { value: 'repeats' as const, label: 'Repeats', icon: <Repeat size={14} /> },
+        ]}
+      />
 
       {recurring ? (
         <Select

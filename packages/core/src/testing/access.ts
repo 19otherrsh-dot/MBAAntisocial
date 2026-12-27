@@ -32,10 +32,17 @@ export function rounds<Who extends string | undefined>(pages: string[], visitorO
   });
 }
 
+/** What a page says when it was given something it does not know how to say. */
+const NONSENSE = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date/g;
+
 /** What is wrong with a page as it stands, one line for each kind of thing. */
 export async function barriers(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(STANDARD).analyze();
-  return violations.map(({ id, help, nodes }) => `${id}: ${help} (${nodes.length}) ${nodes.slice(0, 3).map(({ target, any }) => `${String(target)}${any[0]?.data?.contrastRatio ? ` (${any[0].data.fgColor} on ${any[0].data.bgColor} is ${any[0].data.contrastRatio})` : ''}`).join(' | ')}`);
+  const garbled = (await page.locator('body').innerText()).match(NONSENSE) ?? [];
+  return [
+    ...garbled.map((word) => `it says "${word}"`),
+    ...violations.map(({ id, help, nodes }) => `${id}: ${help} (${nodes.length}) ${nodes.slice(0, 3).map(({ target, any }) => `${String(target)}${any[0]?.data?.contrastRatio ? ` (${any[0].data.fgColor} on ${any[0].data.bgColor} is ${any[0].data.contrastRatio})` : ''}`).join(' | ')}`),
+  ];
 }
 
 const MOST_STOPS = 60;

@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ROLE_TRACK_META, ROLE_TRACKS } from '@campus/core/constants';
+import { ROLE_TRACK_META, ROLE_TRACKS, type RoleTrack } from '@campus/core/constants';
+import { PORTALS } from '@campus/core/portals';
 import { FORMAT_IDS, FORMATS } from '@campus/core/mentoring/formats';
 import type { OfferInput } from '@campus/core/mentoring/offers';
 import Button from '@campus/ui/Button';
@@ -36,6 +37,9 @@ function Form({ own }: { own: OwnOffer }) {
     await api.patch('/api/offer', { ...form, monthlyLimit: Number(limit), companies: companies.split(',').map((name) => name.trim()).filter(Boolean) });
     toast.success('Saved', form.active ? 'Students at your college can see you.' : 'Students cannot see you.');
   });
+  // Their own field's, and whatever they picked before. Thirty at once is a wall.
+  const [near] = useState(() => ROLE_TRACKS.filter((track) => PORTALS[own.field].tracks.includes(track) || own.offer.tracks.includes(track)));
+  const role = (track: RoleTrack) => <Checkbox key={track} label={ROLE_TRACK_META[track].label} checked={form.tracks.includes(track)} onChange={(on) => set('tracks', toggled(form.tracks, track, on))} />;
   const wrong = (field: string) => save.fieldErrors[field] ?? Object.entries(save.fieldErrors).find(([path]) => path.startsWith(`${field}.`))?.[1];
 
   return (
@@ -54,7 +58,11 @@ function Form({ own }: { own: OwnOffer }) {
         <Input label="City" optional maxLength={80} value={form.city} onChange={(event) => set('city', event.target.value)} />
       </div>
       <Choices legend="Roles you know" hint="Up to four. Students looking for these see you first." error={wrong('tracks')} columns>
-        {ROLE_TRACKS.map((track) => <Checkbox key={track} label={ROLE_TRACK_META[track].label} checked={form.tracks.includes(track)} onChange={(on) => set('tracks', toggled(form.tracks, track, on))} />)}
+        {near.map(role)}
+        <details className={styles.others}>
+          <summary>Roles in other fields</summary>
+          <div className={styles.ticks}>{ROLE_TRACKS.filter((track) => !near.includes(track)).map(role)}</div>
+        </details>
       </Choices>
       <Choices legend="How you want to help" error={wrong('formats')}>
         {FORMAT_IDS.map((format) => <Checkbox key={format} label={FORMATS[format].label} hint={FORMATS[format].detail} checked={form.formats.includes(format)} onChange={(on) => set('formats', toggled(form.formats, format, on))} />)}
@@ -77,7 +85,7 @@ function Choices({ legend, hint, error, columns, children }: { legend: string; h
     <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <legend style={{ fontSize: 'var(--t-sm)', fontWeight: 560 }}>{legend}</legend>
       {hint && <p className={styles.hint} style={{ fontSize: 'var(--t-xs)' }}>{hint}</p>}
-      <div className={columns ? styles.two : styles.stack} style={{ gap: 'var(--s-3)', marginTop: 'var(--s-3)' }}>{children}</div>
+      <div className={columns ? styles.ticks : styles.stack} style={{ gap: 'var(--s-3)', marginTop: 'var(--s-3)' }}>{children}</div>
       {error && <p role="alert" style={{ marginTop: 'var(--s-2)', color: 'var(--danger)', fontSize: 'var(--t-xs)' }}>{error}</p>}
     </fieldset>
   );

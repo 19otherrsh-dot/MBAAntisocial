@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShieldCheck, Check } from 'lucide-react';
 import Dialog from '@campus/ui/Dialog';
 import Button from '@campus/ui/Button';
+import FilePick from '@campus/ui/FilePick';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { Banner, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -230,34 +231,15 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
         />
 
         {source === 'file' ? (
-          <>
-            <input
-              id="resource-file"
-              type="file"
-              aria-label="File"
-              accept={formats.map((ext) => `.${ext}`).join(',')}
-              onChange={(e) => {
-                setFile(e.target.files?.[0] || null);
-                setFieldErrors({});
-              }}
-              style={{
-                padding: 'var(--s-3)',
-                border: '1px dashed var(--line-strong)',
-                borderRadius: 'var(--r-md)',
-                background: 'var(--bg-sunken)',
-                color: 'var(--text-secondary)',
-                fontSize: 'var(--t-sm)',
-                width: '100%',
-              }}
-            />
-            <span className="dim" style={{ fontSize: 'var(--t-xs)' }}>
-              Up to {maxMb} MB · {formats.join(', ')}
-              {file ? ` · ${file.name}` : ''}. Bigger than that? Share a link.
-            </span>
-          </>
+          <FilePick
+            label="File" prompt="Choose a file" accept={formats.map((ext) => `.${ext}`).join(',')} file={file} error={fieldErrors.file}
+            hint={`Up to ${maxMb} MB: ${formats.join(', ')}. Bigger than that? Share a link.`}
+            onPick={(next) => { setFile(next); setFieldErrors({}); }}
+          />
         ) : (
           <Input
             label="Link"
+            error={fieldErrors.file}
             type="url"
             inputMode="url"
             placeholder="https://drive.google.com/…"
@@ -268,11 +250,6 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
               setFieldErrors({});
             }}
           />
-        )}
-        {fieldErrors.file && (
-          <span style={{ color: 'var(--danger)', fontSize: 'var(--t-xs)' }}>
-            {fieldErrors.file}
-          </span>
         )}
       </div>
 

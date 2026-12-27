@@ -162,6 +162,10 @@ function IntelView({ asked }: { asked: string }) {
     }
   };
 
+  const narrowed = Boolean(search.trim() || debouncedSearch.trim() || roundType || track);
+  // Nothing to look through yet, so nothing to look through it with.
+  const bare = !loading && questions.length === 0 && !narrowed && !company;
+
   return (
     <>
       <div className={styles.pageHead}>
@@ -202,47 +206,49 @@ function IntelView({ asked }: { asked: string }) {
         </div>
       )}
 
-      <div className={styles.toolbar}>
-        <div className={styles.searchBox}>
-          <Input
-            aria-label="Search questions"
-            placeholder="Search questions, companies, or tags"
-            icon={<Search size={15} />}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+      {!bare && (
+        <div className={styles.toolbar}>
+          <div className={styles.searchBox}>
+            <Input
+              aria-label="Search questions"
+              placeholder="Search questions, companies, or tags"
+              icon={<Search size={15} />}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+
+          <Select
+            aria-label="Filter by round"
+            value={roundType}
+            onChange={(event) => setRoundType(event.target.value as RoundType | '')}
+            options={[
+              { value: '', label: 'All rounds' },
+              ...offered(portal.rounds, ROUND_TYPE_META),
+            ]}
+          />
+
+          <Select
+            aria-label="Filter by track"
+            value={track}
+            onChange={(event) => setTrack(event.target.value as RoleTrack | '')}
+            options={[
+              { value: '', label: 'All tracks' },
+              ...offered(portal.tracks, ROLE_TRACK_META),
+            ]}
+          />
+
+          <Select
+            aria-label="Sort"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as typeof sort)}
+            options={[
+              { value: 'recent', label: 'Most recent' },
+              { value: 'useful', label: 'Most useful' },
+            ]}
           />
         </div>
-
-        <Select
-          aria-label="Filter by round"
-          value={roundType}
-          onChange={(event) => setRoundType(event.target.value as RoundType | '')}
-          options={[
-            { value: '', label: 'All rounds' },
-            ...offered(portal.rounds, ROUND_TYPE_META),
-          ]}
-        />
-
-        <Select
-          aria-label="Filter by track"
-          value={track}
-          onChange={(event) => setTrack(event.target.value as RoleTrack | '')}
-          options={[
-            { value: '', label: 'All tracks' },
-            ...offered(portal.tracks, ROLE_TRACK_META),
-          ]}
-        />
-
-        <Select
-          aria-label="Sort"
-          value={sort}
-          onChange={(event) => setSort(event.target.value as typeof sort)}
-          options={[
-            { value: 'recent', label: 'Most recent' },
-            { value: 'useful', label: 'Most useful' },
-          ]}
-        />
-      </div>
+      )}
 
       {error && <div className={styles.errorBox}>{error}</div>}
 
@@ -255,13 +261,15 @@ function IntelView({ asked }: { asked: string }) {
       ) : questions.length === 0 ? (
         <EmptyState
           art={<BookOpen size={40} strokeWidth={1.4} />}
-          title={company ? `Nothing logged for ${company} yet` : 'The bank is empty'}
+          title={narrowed ? 'Nothing matches that' : company ? `Nothing logged for ${company} yet` : 'The bank is empty'}
           body={
-            company
+            narrowed
+              ? 'Try a broader term, or another round.'
+              : company
               ? 'Somebody from your campus will sit that process eventually. If it was you, this is the moment to write down what they asked.'
               : 'This fills up one debrief at a time. The first entry is the hardest and the most valuable.'
           }
-          action={<Button onClick={() => setAddOpen(true)}>Log the first one</Button>}
+          action={!narrowed && <Button onClick={() => setAddOpen(true)}>Log the first one</Button>}
         />
       ) : (
         <div className={styles.cardList}>

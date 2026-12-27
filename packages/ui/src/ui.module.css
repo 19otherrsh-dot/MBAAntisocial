@@ -662,6 +662,17 @@
 }
 .control[type='file']::file-selector-button:hover { background: var(--surface-active); }
 
+/* ───────────────────────── Checklist ───────────────────────── */
+
+.checklist { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.checklistTitle { font-size: var(--t-md); font-weight: 640; }
+.checklistNote { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.5; }
+.checklistItems { display: flex; flex-direction: column; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.checklistItems li { display: flex; align-items: flex-start; gap: var(--s-3); }
+.checklistItems li > svg { flex-shrink: 0; margin-top: 2px; }
+.checklistItems strong { font-weight: 580; }
+@media (max-width: 560px) { .checklist { padding: var(--s-4); } }
+
 /* ───────────────────────── Menu ───────────────────────── */
 
 .menuButton { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: var(--text-muted); }
@@ -723,3 +734,23 @@
 .languages { display: inline-flex; margin-left: auto; border: 1px solid var(--line-strong); border-radius: var(--r-full); padding: 2px; }
 .languages button { min-height: 28px; padding: 0 var(--s-3); border-radius: var(--r-full); font-size: var(--t-sm); color: var(--text-secondary); }
 .languages button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 580; }
+
+/* ───────────────────────── Choosing a file ───────────────────────── */
+
+.filePick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.filePick:hover, .filePickOver { border-color: var(--accent); background: var(--accent-soft); }
+.filePick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.filePickText { display: flex; flex-direction: column; min-width: 0; font-size: var(--t-xs); }
+.filePickText strong { font-size: var(--t-sm); font-weight: 560; color: var(--text); overflow-wrap: anywhere; }

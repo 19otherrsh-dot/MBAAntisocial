@@ -1,7 +1,7 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 import { REPORT_REASONS, type ReportReason } from '../constants';
 
-export const REPORT_TARGET_TYPES = ['post', 'comment', 'resource', 'user', 'whisper', 'practice', 'practice_note', 'deck', 'ai'] as const;
+export const REPORT_TARGET_TYPES = ['post', 'comment', 'resource', 'user', 'whisper', 'practice', 'practice_note', 'deck', 'split', 'ai'] as const;
 export type ReportTarget = (typeof REPORT_TARGET_TYPES)[number];
 
 /**

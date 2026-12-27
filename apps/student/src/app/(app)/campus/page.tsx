@@ -12,44 +12,11 @@ import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState, Explain, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
-import { STAFF_ROLES, APPLICATION_STAGE_META, type ApplicationStage } from '@campus/core/constants';
+import { STAFF_ROLES, APPLICATION_STAGE_META } from '@campus/core/constants';
 import { cn, formatDateTime, pluralise } from '@campus/core/utils';
 import Readiness from './Readiness';
+import type { CampusReport, FunnelStage } from '@/lib/report';
 import styles from '../app.module.css';
-
-interface FunnelStage {
-  stage: ApplicationStage;
-  label: string;
-  /** Null when it is more than none and fewer than the floor. */
-  count: number | null;
-}
-
-interface CampusReport {
-  campus: string;
-  generatedAt: string;
-  cohort: { firstYears: number; secondYears: number; total: number; active30d: number };
-  readiness: {
-    studentsWithSession: number | null;
-    readinessShare: number | null;
-    completedSessions: number;
-    noShows: number | null;
-    openSlots: number;
-    slotsNextFortnight: number;
-  };
-  supply: {
-    hostingMentors: number;
-    eligibleMentors: number;
-    mentorShare: number;
-    medianSessionsPerHost: number;
-  };
-  library: { resources: number; coursesCovered: number; questions: number; companiesCovered: number };
-  funnel: FunnelStage[];
-  byTrack: Array<{ track: string; label: string; students: number; offers: number | null }>;
-  weeklySessions: Array<{ label: string; value: number }>;
-  gaps: Array<{ label: string; detail: string; severity: 'high' | 'medium' }>;
-  suppressedAny: boolean;
-  minCohort: number;
-}
 
 /**
  * The placement-cell view.
@@ -144,7 +111,7 @@ export default function CampusReportPage() {
             <Stat
               value={report.readiness.readinessShare === null ? `Under ${report.minCohort}` : `${report.readiness.readinessShare}%`}
               label="Juniors mock-ready"
-              meta={report.readiness.studentsWithSession === null ? 'people so far' : `${report.readiness.studentsWithSession} of ${report.cohort.firstYears}`}
+              meta={report.readiness.studentsWithSession === null ? 'people so far' : `${report.readiness.studentsWithSession} of ${report.cohort.juniors}`}
               tone={(report.readiness.readinessShare ?? 0) >= 50 ? 'teal' : 'amber'}
             />
             <Stat

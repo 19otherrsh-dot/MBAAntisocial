@@ -7,7 +7,7 @@ import Institute from '../models/Institute';
 import { CV_LIMITS, tailor, type CvContent, type CvVersionInput } from './content';
 import { DEFAULT_FORMAT, type CvFormat } from './format';
 
-type Owner = Pick<Actor, 'id' | 'name' | 'email' | 'campus' | 'batch'>;
+type Owner = Pick<Actor, 'id' | 'name' | 'email' | 'campus' | 'batch' | 'course'>;
 const own = (owner: Pick<Owner, 'id' | 'campus'>) => ({ user: owner.id, campus: owner.campus });
 
 const shape = (cv: ICv) => ({
@@ -24,7 +24,7 @@ export async function myCv(owner: Owner): Promise<CvView> {
   const cv = await Cv.findOne(own(owner)).lean<ICv>();
   if (cv) return shape(cv);
   return {
-    content: { contact: { name: owner.name, programme: owner.batch, phone: '', email: owner.email, place: '', link: '' }, entries: [] },
+    content: { contact: { name: owner.name, programme: [owner.course, owner.batch].filter(Boolean).join(', '), phone: '', email: owner.email, place: '', link: '' }, entries: [] },
     revision: 0, updatedAt: new Date(0), versions: [],
   };
 }

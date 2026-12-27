@@ -13,9 +13,12 @@ import styles from '@/app/(app)/app.module.css';
 import type { Choice } from './Feed';
 
 const MAX = 3000;
+const ONE_LINE = { minHeight: 0, height: 40, padding: '8px var(--s-3)', resize: 'none', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' } as const;
 
+/** One line until someone means to write, so that the news is what the page opens on. */
 export default function Composer({ choices, onPosted }: { choices: Choice[]; onPosted: (post: FeedPost) => void }) {
   const viewer = useViewer();
+  const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
   const [link, setLink] = useState('');
   const [linking, setLinking] = useState(false);
@@ -27,22 +30,28 @@ export default function Composer({ choices, onPosted }: { choices: Choice[]; onP
     setText('');
     setLink('');
     setLinking(false);
+    setWriting(false);
     onPosted(created);
   });
 
   return (
     <form className={styles.card} onSubmit={(event) => { event.preventDefault(); void post.run(); }}>
       {post.error && Object.keys(post.fieldErrors).length === 0 && <Banner variant="danger">{post.error}</Banner>}
-      <Textarea label="Share something" placeholder="A job opening, a city you have moved to, someone you are looking for" rows={3} maxLength={MAX} showCount={text.length > MAX - 300} value={text} onChange={(event) => setText(event.target.value)} error={post.fieldErrors.text} />
-      {linking && <Input label="Link" type="url" placeholder="https://" value={link} onChange={(event) => setLink(event.target.value)} error={post.fieldErrors.link} />}
-      <div className="row gap-3 wrap" style={{ alignItems: 'flex-end' }}>
+      <Textarea
+        label="Share something" placeholder="A job opening, a city you have moved to, someone you are looking for"
+        rows={writing ? 4 : 1} style={writing ? undefined : ONE_LINE} onFocus={() => setWriting(true)}
+        maxLength={MAX} showCount={text.length > MAX - 300} value={text} onChange={(event) => setText(event.target.value)} error={post.fieldErrors.text}
+      />
+      {writing && linking && <Input label="Link" type="url" placeholder="https://" value={link} onChange={(event) => setLink(event.target.value)} error={post.fieldErrors.link} />}
+      {writing && <div className="row gap-3 wrap" style={{ alignItems: 'flex-end' }}>
         <div style={{ flex: '1 1 240px' }}>
           <Select label="Who can see it" value={audience} onChange={(event) => setAudience(event.target.value)} options={choices.map(({ value, label }) => ({ value, label: value === 'college' ? 'Everyone in the college' : label }))} />
         </div>
         {!linking && <Button variant="ghost" icon={<Link2 size={16} />} onClick={() => setLinking(true)}>Add a link</Button>}
+        {!text && <Button variant="ghost" onClick={() => setWriting(false)}>Cancel</Button>}
         <Button type="submit" loading={post.pending} disabled={!text.trim() || text.length > MAX}>Post</Button>
-      </div>
-      {viewer.isOffice && <Switch checked={official} onChange={setOfficial} label={`Post as ${viewer.college}`} hint="Your own name is not shown." />}
+      </div>}
+      {writing && viewer.isOffice && <Switch checked={official} onChange={setOfficial} label={`Post as ${viewer.college}`} hint="Your own name is not shown." />}
     </form>
   );
 }

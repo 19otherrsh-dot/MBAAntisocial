@@ -47,11 +47,9 @@ export default function PracticePage() {
       {data && (
         <>
           {current.length > 0 && <Section title="Yours">{current.map((row) => <Group key={row._id} row={row} />)}</Section>}
-          <Section title="You can join">
-            {data.open.length === 0
+          {data.open.length === 0
               ? <EmptyState art={<Speech size={40} strokeWidth={1.4} />} title="Nothing to join right now" body="Pick a time this evening, and whoever is free will find it." action={<Button onClick={() => setCreating(true)}>Set one up</Button>} />
-              : data.open.map((row) => <Group key={row._id} row={row} />)}
-          </Section>
+              : <Section title="You can join">{data.open.map((row) => <Group key={row._id} row={row} />)}</Section>}
           {data.progress.length > 0 && (
             <section className={styles.section} aria-label="How you are doing">
               <h3 className={styles.sectionHead}>How you are doing</h3>

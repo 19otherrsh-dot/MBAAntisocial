@@ -1,14 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Handshake, Plus, CheckCircle2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Ban, CheckCircle2, Flag, Handshake, LogOut, MessageCircle, Plus } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
+import Menu, { type MenuItem } from '@campus/ui/Menu';
+import { useConfirm } from '@campus/ui/useConfirm';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { EmptyState, Chip, Avatar, Banner } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useApiQuery, useAction } from '@campus/ui/client/hooks';
 import { useButtonAction } from '@campus/ui/client/useButtonAction';
+import ReportDialog from '@/components/feed/ReportDialog';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import { pluralise, timeAgo } from '@campus/core/utils';
@@ -38,15 +42,40 @@ const CATEGORY = { subscription: 'Subscription', travel: 'Travel', event: 'Event
 
 export default function SyndicatePage() {
   const { me } = useMe();
+  const router = useRouter();
   const [showAdd, setShowAdd] = useState(false);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
   const { data, loading, error, refetch } = useApiQuery<{ bounties: Bounty[] }>('/api/bounties');
   const toast = useToast();
 
   const claimAction = useButtonAction(async (bountyId: string) => {
     await api.patch('/api/bounties', { bountyId });
-    toast.success('You are in', 'Settle up with whoever proposed it.');
+    toast.success('You are in', 'When every place is taken, you can message each other to settle up.');
     refetch();
   });
+  const undo = useButtonAction(async (bounty: Bounty, mine: boolean) => {
+    if (mine) await api.delete(`/api/bounties?id=${bounty._id}`);
+    else await api.patch('/api/bounties', { bountyId: bounty._id, action: 'give_back' });
+    toast.success(mine ? 'Called off' : 'You are out');
+    refetch();
+  });
+
+  const choices = (bounty: Bounty, mine: boolean, isIn: boolean): MenuItem[] => {
+    const others = bounty.slotsFilled.filter((person) => person._id !== me?.id);
+    const leave = async () => {
+      const sure = await confirm(mine
+        ? { title: 'Call off this split?', body: others.length ? `It is taken down, and ${pluralise(others.length, 'person', 'people')} who took a place will hear about it.` : 'It is taken down.', confirmLabel: 'Call it off', cancelLabel: 'Keep it', destructive: true }
+        : { title: 'Give up your place?', body: `It opens up for someone else, and ${bounty.owner.name} will hear about it.`, confirmLabel: 'Give it up', cancelLabel: 'Stay in' });
+      if (sure) await undo.run(bounty, mine);
+    };
+    return [
+      ...(isIn && bounty.status === 'filled' ? others.map((person) => ({ label: `Message ${person.name}`, icon: <MessageCircle size={15} />, onSelect: () => router.push(`/messages?peer=${person._id}`) })) : []),
+      ...(mine ? [{ label: 'Call it off', icon: <Ban size={15} />, danger: true, onSelect: () => void leave() }] : []),
+      ...(isIn && !mine ? [{ label: 'Give up my place', icon: <LogOut size={15} />, onSelect: () => void leave() }] : []),
+      ...(mine ? [] : [{ label: 'Report', icon: <Flag size={15} />, onSelect: () => setReporting(bounty._id) }]),
+    ];
+  };
 
   return (
     <>
@@ -86,7 +115,10 @@ export default function SyndicatePage() {
               <article key={bounty._id} className={styles.resourceCard}>
                 <div className={styles.resourceTop}>
                   <Chip outline>{CATEGORY[bounty.category]}</Chip>
-                  <span className={styles.slotRole}>{timeAgo(bounty.createdAt)}</span>
+                  <div className="row gap-1">
+                    <span className={styles.slotRole}>{timeAgo(bounty.createdAt)}</span>
+                    <Menu label={`More for ${bounty.title}`} items={choices(bounty, mine, isIn)} />
+                  </div>
                 </div>
 
                 <div>
@@ -129,6 +161,10 @@ export default function SyndicatePage() {
       {showAdd && (
         <CreateBountyDialog onClose={() => setShowAdd(false)} onDone={() => { setShowAdd(false); refetch(); }} />
       )}
+      {reporting && (
+        <ReportDialog target={{ type: 'split', id: reporting }} onClose={() => setReporting(null)} onDone={() => { setReporting(null); toast.success('Reported', 'A moderator will look at it.'); }} />
+      )}
+      {dialog}
     </>
   );
 }
@@ -160,7 +196,7 @@ function CreateBountyDialog({ onClose, onDone }: { onClose: () => void; onDone: 
       open
       onClose={onClose}
       title="Propose a split"
-      description="You automatically take the first slot. Once it fills, settle up over UPI — nothing is charged here."
+      description="You have the first place. When all are taken, message each other to settle up. Nothing is charged here."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={submit.pending}>Cancel</Button>

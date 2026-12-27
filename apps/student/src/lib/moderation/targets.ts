@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 import { membersOf, membershipAt } from '@campus/core/membership/access';
 import { Deck } from '@campus/core/models/Flashcard';
+import Bounty from '@campus/core/models/Bounty';
 import Post from '@campus/core/models/Post';
 import { PracticeGroup, PracticeRating } from '@campus/core/models/Practice';
 import type { ReportTarget } from '@campus/core/models/Report';
@@ -117,6 +118,13 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return deck && { subject: nameOf(deck.owner), text: [deck.title, deck.about].filter(Boolean).join(': '), available: !deck.hiddenAt };
     },
     hide: (report, { hiddenAt }) => Deck.updateOne(at(report), { $set: { hiddenAt } }),
+  },
+  split: {
+    async preview(report) {
+      const split = await Bounty.findOne(at(report)).select('title description owner hiddenAt').populate('owner', 'name').lean();
+      return split && { subject: nameOf(split.owner), text: [split.title, split.description].filter(Boolean).join(': '), available: !split.hiddenAt };
+    },
+    hide: (report, { hiddenAt }) => Bounty.updateOne(at(report), { $set: { hiddenAt } }),
   },
   ai: {
     preview: async ({ excerpt }) => ({ subject: 'An answer from the AI', text: excerpt ?? '', available: true }),

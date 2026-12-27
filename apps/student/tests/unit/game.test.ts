@@ -53,6 +53,18 @@ test('quests: mentors never get student-only quests and vice versa', () => {
   }
 });
 
+test('quests: nothing is asked for that an empty college cannot give, and there are still three', () => {
+  const nothing = new Set(QUEST_POOL.flatMap((quest) => (quest.needs ? [quest.needs] : [])));
+  assert.equal(nothing.size, 5);
+  for (let day = 10; day < 28; day += 1) {
+    for (const mentor of [true, false]) {
+      const quests = questsFor('user-a', `2026-03-${day}`, mentor, nothing);
+      assert.equal(quests.length, QUESTS_PER_DAY);
+      assert.ok(quests.every((quest) => !quest.needs));
+    }
+  }
+});
+
 test('every quest counts actions that exist in the ledger rules', () => {
   for (const quest of QUEST_POOL) {
     for (const action of quest.actions) assert.ok(action in POINT_RULES, `${quest.key}: ${action}`);

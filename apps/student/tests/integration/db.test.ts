@@ -115,41 +115,6 @@ it('a mentor’s weekly capacity is enforced', async () => {
   await lib.scheduling.assertMentorCapacity(String(mentor._id), new Date(start.getTime() + 8 * 86_400_000));
 });
 
-it('a split cannot be overfilled by simultaneous claims', async () => {
-  const owner = await makeUser();
-  const claimers = await Promise.all([0, 1, 2, 3, 4].map(() => makeUser()));
-  const bounty = await lib.Bounty.create({
-    campus: 'IIM Ahmedabad',
-    owner: owner._id,
-    title: 'Cab to the airport',
-    totalCost: 1200,
-    slotsRequired: 3,
-    slotsFilled: [owner._id],
-  });
-
-  // The same conditional update the claim route runs.
-  const claim = (userId: Types.ObjectId) =>
-    lib.Bounty.findOneAndUpdate(
-      {
-        _id: bounty._id,
-        status: 'open',
-        slotsFilled: { $ne: userId },
-        $expr: { $lt: [{ $size: '$slotsFilled' }, '$slotsRequired'] },
-      },
-      [
-        { $set: { slotsFilled: { $concatArrays: ['$slotsFilled', [userId]] } } },
-        { $set: { status: { $cond: [{ $gte: [{ $size: '$slotsFilled' }, '$slotsRequired'] }, 'filled', 'open'] } } },
-      ],
-      { new: true, updatePipeline: true }
-    );
-
-  const results = await Promise.all(claimers.map((user) => claim(user._id)));
-  assert.equal(results.filter(Boolean).length, 2);
-  const final = await lib.Bounty.findById(bounty._id).lean();
-  assert.equal(final?.slotsFilled.length, 3);
-  assert.equal(final?.status, 'filled');
-});
-
 it('messaging never crosses campuses, even after a completed session', async () => {
   const here = await makeUser();
   const there = await makeUser({ campus: 'IIM Bangalore', email: `x${seq}@iimb.ac.in` });

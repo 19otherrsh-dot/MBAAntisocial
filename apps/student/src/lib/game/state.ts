@@ -9,6 +9,7 @@ import { levelProgress, DEFAULT_DAILY_GOAL, type LevelProgress } from './levels'
 import { questsFor, CHEST_XP, type QuestDefinition } from './quests';
 import { evaluateAchievements, type AchievementState } from './achievements';
 import { pathFor, type PathCounts } from './path';
+import { lackingAt } from './needs';
 
 export interface QuestState {
   key: string;
@@ -57,7 +58,7 @@ export const pathEntity = (userId: string, key: string) => stableId(`path:${user
  * rows, achievements are lifetime counts, the path is derived from both. Only
  * which celebrations have been *seen* is stored.
  */
-export async function loadGameState(userId: string): Promise<GameState> {
+export async function loadGameState(userId: string, campus: string): Promise<GameState> {
   const me = new Types.ObjectId(userId);
   const day = dayKey();
 
@@ -67,7 +68,7 @@ export async function loadGameState(userId: string): Promise<GameState> {
   if (!user) throw new Error(`User ${userId} not found`);
 
   const isMentor = MENTOR_ROLES.includes(user.role);
-  const quests = questsFor(userId, day, isMentor);
+  const quests = questsFor(userId, day, isMentor, await lackingAt(campus, day));
 
   const [todayRows, weekRows, lifetime, applications] = await Promise.all([
     LedgerEntry.aggregate<{ _id: string; count: number; xp: number }>([

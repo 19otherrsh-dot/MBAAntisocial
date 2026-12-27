@@ -21,6 +21,7 @@ export const PUSH_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKin
   'round_upcoming',
   'company_visit',
   'post_reply',
+  'split',
   'moderation_action',
 ]);
 

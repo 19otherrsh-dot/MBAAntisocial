@@ -26,6 +26,7 @@ import {
   type SessionType,
 } from '@campus/core/constants';
 import { cn, formatDate } from '@campus/core/utils';
+import Aims from '@/components/profile/Aims';
 import styles from '../app.module.css';
 import { studiesLine } from '@campus/core/portals/studies';
 import { usePortal } from '@/lib/client/portal';
@@ -58,6 +59,7 @@ function ProfileEditor({ me }: { me: Me }) {
     bio: me.bio,
     leaderboardOptIn: me.leaderboardOptIn,
     analyticsOptOut: me.analyticsOptOut,
+    specializations: me.specializations,
     notificationPrefs: { ...me.notificationPrefs },
     mentorProfile: { ...me.mentorProfile },
   }));
@@ -160,7 +162,7 @@ function ProfileEditor({ me }: { me: Me }) {
         <div>
           <h3 className={styles.settingsTitle}>Your profile</h3>
           <p className={styles.settingsHint}>
-            What juniors see when they are deciding whose slot to book.
+            {me.senior ? 'What juniors see when they are deciding whose slot to book.' : 'What seniors see when you book them, so that they know what to prepare.'}
           </p>
         </div>
 
@@ -183,8 +185,13 @@ function ProfileEditor({ me }: { me: Me }) {
         />
 
         <div>
+          <div className={styles.fieldName}>What are you aiming at?</div>
+          <Aims portal={portal} value={draft.specializations ?? []} onChange={(specializations) => setDraft({ ...draft, specializations })} />
+        </div>
+
+        <div>
           <Button
-            onClick={() => save.run({ name: draft.name, bio: draft.bio })}
+            onClick={() => save.run({ name: draft.name, bio: draft.bio, specializations: draft.specializations })}
             loading={save.pending}
             disabled={!draft.name?.trim()}
           >

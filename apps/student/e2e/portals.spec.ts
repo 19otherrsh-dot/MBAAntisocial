@@ -23,6 +23,9 @@ test('an engineer gets an engineer’s lists from the first draw', async ({ brow
   await open(page, '/cards');
   await expect(page.getByText('Code: how long will it take?')).toBeVisible();
   await expect(page.getByText('Law: reading and arguing')).toHaveCount(0);
+  // What the field is about comes before what it only touches.
+  const offers = await page.getByRole('main').innerText();
+  expect(offers.indexOf('Code: how long will it take?')).toBeLessThan(offers.indexOf('Consulting: the toolkit'));
   await open(page, '/resources');
   await expect(page.getByText('Data structures: every tree on two pages')).toBeVisible();
   await expect(page.getByText('Contract law: the cases you will be asked about')).toHaveCount(0);

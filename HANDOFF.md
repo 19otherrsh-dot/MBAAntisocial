@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 27 December 2026 · **Version:** 0.14.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 27 December 2026 · **Version:** 0.15.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -35,7 +35,7 @@ own campus. The alumni app is the same for every field. The main areas:
 | **Placements** | Season mode: countdown, company visits, and a short plan for today; a page per company with everything the campus knows about it; track applications and interview rounds (Pipeline); share and read interview questions by company (Interview intel); compare anonymous offers (Offer intel); keep a contact book (Black book); browse opportunities |
 | **Alumni help** | Find a mentor by role, company and city; book a 15-minute chat or ask for a programme with goals and check-ins; ask for a referral with a CV and follow it to the result. Needs the college's alumni app switched on |
 | **Prep** | Write a CV once and make a version for each kind of job, checked, compared with a job description, and printed in the college's format; practise with classmates against a clock, and mark each other: discussions, business cases, whiteboard problems, clinical cases, moots or debates, by field; revise flashcards that come back just before they are forgotten; book seniors for mocks, vivas, moots and exam advice, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; competitions |
-| **Campus** | Feed and Q&A, direct messages (opened by a completed session), study rooms, a resource library, by field or for all, anonymous whispers, a syndicate for splitting costs, standings |
+| **Campus** | Feed and Q&A, direct messages (opened by a completed session, an opportunity that asks for them, or a full cost split), study rooms, a resource library, by field or for all, anonymous whispers, a syndicate for splitting costs, standings |
 | **Institute** | Campus report for the placement office, with how ready the batch is as group figures only; the college's CV format; moderation queue; the admin console |
 | **Game layer** | XP, levels, a daily goal, three daily quests and a chest, streaks with shields, achievements, a season path, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
 
@@ -69,8 +69,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 208 student, 133 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 62 student, 106 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 213 student, 133 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 64 student, 106 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -260,7 +260,7 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
 Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
 **Version 0.11.0 changes data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live.
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
-**Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday.
+**Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -569,12 +569,24 @@ The rules that keep it so, for whoever adds the next page:
   it changes. Each server remembers for itself, so two may differ by those few minutes.
 - **Anything done for everyone is done in batches,** can stop part-way, and carries on at the next run.
 
+### The first day, at a college with nothing in it
+
+Someone who signs up is shown onboarding on its own, with no menu around it. Today then opens with a short list of what to do first: `apps/student/src/lib/start/steps.ts` has one list each for a junior, a senior, the placement office and an admin. Each step finds out from the data whether it has happened, and a new step is a new entry. A student sees the list for 30 days at most, and staff until all of it is done. Panels with nothing to say are left out until there is something.
+
+Staff have a Today of their own (`components/today/StaffToday.tsx`). The daily quests leave out what a college has none of yet, such as reacting to posts where nobody has posted: a quest says so with `needs` in `lib/game/quests.ts`, and `lib/game/needs.ts` looks it up once for each college and day.
+
+### Splitting a cost
+
+`lib/splits/service.ts` has all of it. Whoever took a place can give it back and whoever proposed it can call it off, and the others are told. Once every place is taken, the people in it can message each other to settle up. No money passes through the app. A split can be reported like a post, and a moderator can take it down.
+
 ### Making another page look like the rest
 
 - A list of like things is `Rows` and `Row` (`apps/student/src/components/rows`), with a `Figure` or a button at the end.
 - What is seldom done to a card goes behind three dots: `Menu` in `packages/ui`.
 - Something worth knowing once is an `Explain`. A `Banner` is for what must be read before acting.
 - A button with no form around it uses `useButtonAction`, so that a failure is said and not swallowed.
+- One file to choose is a `FilePick`, and first things to do are a `Checklist`. Both are in `packages/ui`.
+- An empty page hides its filters until there is something to filter. When a filter is what emptied it, the page says that nothing matches, not that nothing is there.
 - Names of pages, buttons and labels have one capital letter, at the start. A page's heading is its name in the menu.
 
 ## 7. Security model

@@ -117,17 +117,19 @@ function SessionsView() {
       <div className={styles.toolbar}>
         <Segmented options={VIEWS} value={view} onChange={setView} ariaLabel="Session view" />
 
-        <div className={styles.toolbarPush}>
-          <Select
-            aria-label="Filter by session type"
-            value={typeFilter}
-            onChange={(event) => setTypeFilter(event.target.value as SessionType | '')}
-            options={[
-              { value: '', label: 'All types' },
-              ...offered([...portal.sessions, 'career_chat', 'check_in'], SESSION_TYPE_META, typeFilter || undefined),
-            ]}
-          />
-        </div>
+        {(loading || slots.length > 0 || typeFilter) && (
+          <div className={styles.toolbarPush}>
+            <Select
+              aria-label="Filter by session type"
+              value={typeFilter}
+              onChange={(event) => setTypeFilter(event.target.value as SessionType | '')}
+              options={[
+                { value: '', label: 'All types' },
+                ...offered([...portal.sessions, 'career_chat', 'check_in'], SESSION_TYPE_META, typeFilter || undefined),
+              ]}
+            />
+          </div>
+        )}
       </div>
 
       {view === 'bookings' && activeBookings >= MAX_ACTIVE_BOOKINGS_PER_MENTEE && (
@@ -390,7 +392,6 @@ function BookDialog({
     >
       <div className="row gap-2 wrap">
         <Chip tone={meta.tone}>{meta.label}</Chip>
-        <Chip outline>{formatDateTime(slot.startAt)}</Chip>
       </div>
 
       {slot.notes && <p className={styles.slotNote}>{slot.notes}</p>}

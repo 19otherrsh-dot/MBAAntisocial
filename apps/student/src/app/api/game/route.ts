@@ -4,13 +4,13 @@ import { ApiError } from '@campus/core/api/errors';
 import { award } from '@/lib/gamification';
 import { dayKey } from '@campus/core/time';
 import { loadGameState, questEntity, chestEntity, pathEntity } from '@/lib/game/state';
-import { questsFor, CHEST_XP } from '@/lib/game/quests';
+import { CHEST_XP } from '@/lib/game/quests';
 import { pathFor } from '@/lib/game/path';
 import { DAILY_GOALS } from '@/lib/game/levels';
 import User from '@campus/core/models/User';
 
 /** The whole game layer for the caller: level, today, quests, path, unseen celebrations. */
-export const GET = route({}, async ({ actor }) => ok(await loadGameState(actor.id)));
+export const GET = route({}, async ({ actor }) => ok(await loadGameState(actor.id, actor.campus)));
 
 const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('claim_quest'), key: z.string().max(40) }),
@@ -37,7 +37,7 @@ export const POST = route({ body: actionSchema, rateLimit: 'write' }, async ({ a
 
   if (body.action === 'set_goal') {
     await User.updateOne({ _id: actor.id }, { $set: { dailyGoal: body.goal } });
-    return ok(await loadGameState(actor.id));
+    return ok(await loadGameState(actor.id, actor.campus));
   }
 
   if (body.action === 'ack') {
@@ -48,19 +48,18 @@ export const POST = route({ body: actionSchema, rateLimit: 'write' }, async ({ a
     return ok({ acknowledged: true });
   }
 
-  const state = await loadGameState(actor.id);
+  const state = await loadGameState(actor.id, actor.campus);
 
   if (body.action === 'claim_quest') {
-    const quest = questsFor(actor.id, day, actor.canMentor).find((entry) => entry.key === body.key);
-    const progress = state.quests.find((entry) => entry.key === body.key);
-    if (!quest || !progress) throw ApiError.notFound('That is not one of today’s quests.');
-    if (progress.progress < quest.target) throw ApiError.conflict('Not finished yet.');
+    const quest = state.quests.find((entry) => entry.key === body.key);
+    if (!quest) throw ApiError.notFound('That is not one of today’s quests.');
+    if (quest.progress < quest.target) throw ApiError.conflict('Not finished yet.');
     const result = await award(actor.id, 'quest_reward', {
       entityType: 'quest',
       entity: questEntity(actor.id, day, quest.key),
       amount: quest.xp,
     });
-    return ok({ awarded: result.awarded ? result.amount : 0, state: await loadGameState(actor.id) });
+    return ok({ awarded: result.awarded ? result.amount : 0, state: await loadGameState(actor.id, actor.campus) });
   }
 
   if (body.action === 'claim_chest') {
@@ -70,7 +69,7 @@ export const POST = route({ body: actionSchema, rateLimit: 'write' }, async ({ a
       entity: chestEntity(actor.id, day),
       amount: CHEST_XP,
     });
-    return ok({ awarded: result.awarded ? result.amount : 0, state: await loadGameState(actor.id) });
+    return ok({ awarded: result.awarded ? result.amount : 0, state: await loadGameState(actor.id, actor.campus) });
   }
 
   // claim_path
@@ -83,5 +82,5 @@ export const POST = route({ body: actionSchema, rateLimit: 'write' }, async ({ a
     entity: pathEntity(actor.id, step.key),
     amount: step.xp,
   });
-  return ok({ awarded: result.awarded ? result.amount : 0, state: await loadGameState(actor.id) });
+  return ok({ awarded: result.awarded ? result.amount : 0, state: await loadGameState(actor.id, actor.campus) });
 });

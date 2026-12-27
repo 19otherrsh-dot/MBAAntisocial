@@ -55,12 +55,12 @@ export default function Feed() {
             <Composer choices={choices.writes} onPosted={(post) => { if (!audience) mutate((page) => ({ ...page, posts: [post, ...page.posts] })); else setAudience(''); }} />
           )}
           {choices && choices.reads.length > 1 && (
-            <Select
+            <div className={styles.fits}><Select
               aria-label="Show posts for"
               value={audience}
               onChange={(event) => setAudience(event.target.value)}
               options={[{ value: '', label: 'All posts' }, ...choices.reads.map(({ value, label }) => ({ value, label: value === 'college' ? 'Whole college' : label }))]}
-            />
+            /></div>
           )}
           {error && <Banner variant="danger">{error}</Banner>}
           {!data && !error && [0, 1].map((row) => <div key={row} className="skeleton" style={{ height: 150 }} />)}

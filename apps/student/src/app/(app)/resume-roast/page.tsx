@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarClock, FileText, Flame, RotateCcw, Square } from 'lucide-react';
 import Button from '@campus/ui/Button';
+import FilePick from '@campus/ui/FilePick';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Segmented } from '@campus/ui/Display';
 import Markdown from '@campus/ui/Markdown';
@@ -112,28 +113,10 @@ export default function ResumeRoastPage() {
           <AiPermission>
           <AiAllowance />
 
-          <div className="stack gap-2">
-            <input
-              id="resume-file"
-              type="file"
-              accept="application/pdf,.pdf"
-              aria-label="Resume PDF"
-              onChange={(event) => pick(event.target.files?.[0] ?? null)}
-              style={{
-                padding: 'var(--s-5)',
-                border: '2px dashed var(--line-strong)',
-                borderRadius: 'var(--r-md)',
-                background: 'var(--bg-sunken)',
-                color: 'var(--text)',
-                fontSize: 'var(--t-sm)',
-                width: '100%',
-                cursor: 'pointer',
-              }}
-            />
-            <span className="dim" style={{ fontSize: 'var(--t-xs)' }}>
-              PDF, up to {MAX_MB} MB. Exported from a document, not a scan.
-            </span>
-          </div>
+          <FilePick
+            label="Resume PDF" prompt="Choose a PDF" accept="application/pdf,.pdf" file={file} onPick={pick}
+            hint={`Up to ${MAX_MB} MB. Exported from a document, not a scan.`}
+          />
 
           <div className="stack gap-2">
             <span style={{ fontSize: 'var(--t-sm)', fontWeight: 560 }}>How hard?</span>

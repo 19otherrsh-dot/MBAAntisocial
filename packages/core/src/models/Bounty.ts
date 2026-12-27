@@ -13,6 +13,7 @@ export interface IBounty {
   slotsFilled: Types.ObjectId[];
   category: BountyCategory;
   status: BountyStatus;
+  hiddenAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +31,8 @@ const BountySchema = new Schema<IBountyDocument>(
     slotsFilled: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     category: { type: String, enum: ['subscription', 'travel', 'event', 'other'], default: 'other' },
     status: { type: String, enum: ['open', 'filled'], default: 'open' },
+    /** Taken down by a moderator. */
+    hiddenAt: { type: Date },
   },
   { timestamps: true }
 );

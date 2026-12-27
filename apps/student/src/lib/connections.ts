@@ -1,6 +1,7 @@
 import { membershipAt, sharedCampuses } from '@campus/core/membership/access';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Message from '@campus/core/models/Message';
+import Bounty from '@campus/core/models/Bounty';
 import Job from '@campus/core/models/Job';
 import User from '@campus/core/models/User';
 import { ApiError } from '@campus/core/api/errors';
@@ -24,7 +25,8 @@ import { MODERATOR_ROLES } from '@campus/core/constants';
  *     feature is a trap.
  *  3. One of them posted an opportunity inviting contact — posting a referral
  *     offer *is* the opt-in, so honouring it is not a loophole.
- *  4. A moderator is involved — moderation needs to be able to reach people.
+ *  4. They are in the same cost split and it is full: they have money to settle.
+ *  5. A moderator is involved — moderation needs to be able to reach people.
  *
  * A block between two people closes it again, whatever has happened between them.
  *
@@ -36,6 +38,7 @@ export type ConnectionReason =
   | 'completed_session'
   | 'existing_thread'
   | 'open_to_contact'
+  | 'same_split'
   | 'moderator';
 
 export interface ConnectionCheck {
@@ -76,7 +79,7 @@ export async function checkConnection(
 
   if (await areApart(actorId, peerId)) return { allowed: false };
 
-  const [sharedSession, priorMessage, openOffer] = await Promise.all([
+  const [sharedSession, priorMessage, openOffer, split] = await Promise.all([
     InterviewSlot.exists({
       status: 'completed',
       $or: [
@@ -88,11 +91,13 @@ export async function checkConnection(
     // cannot be its own justification, or the gate opens itself.
     Message.exists({ sender: peerId, receiver: actorId }),
     Job.exists({ author: peerId, isActive: true, invitesContact: true }),
+    Bounty.exists({ slotsFilled: { $all: [actorId, peerId] }, status: 'filled', hiddenAt: { $exists: false } }),
   ]);
 
   if (sharedSession) return { allowed: true, reason: 'completed_session' };
   if (priorMessage) return { allowed: true, reason: 'existing_thread' };
   if (openOffer) return { allowed: true, reason: 'open_to_contact' };
+  if (split) return { allowed: true, reason: 'same_split' };
 
   return { allowed: false };
 }
@@ -107,7 +112,7 @@ export async function assertCanMessage(
 
   if (!result.allowed) {
     throw ApiError.forbidden(
-      'You can message someone once you have completed a session together, or if they have posted an opportunity inviting contact. Book a slot with them instead of a cold message.'
+      'You can message someone once you have completed a session together, if they have posted an opportunity inviting contact, or if you are in the same full cost split. Book a slot with them instead of a cold message.'
     );
   }
 

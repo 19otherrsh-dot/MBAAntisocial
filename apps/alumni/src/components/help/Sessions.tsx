@@ -1,6 +1,7 @@
 'use client';
 
 import { CalendarClock } from 'lucide-react';
+import type { PortalId } from '@campus/core/portals';
 import type { OfferInput } from '@campus/core/mentoring/offers';
 import { formatDate, pluralise } from '@campus/core/utils';
 import ButtonLink from '@campus/ui/ButtonLink';
@@ -14,6 +15,7 @@ export interface OwnOffer {
   offer: OfferInput;
   isNew: boolean;
   usedThisMonth: number;
+  field: PortalId;
 }
 
 const settle = (label: string) => <ButtonLink href="/help/settings" size="sm">{label}</ButtonLink>;

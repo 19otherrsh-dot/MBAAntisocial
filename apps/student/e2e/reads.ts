@@ -19,6 +19,7 @@ export const READ_ENDPOINTS = [
   '/api/whispers',
   '/api/leaderboard',
   '/api/bounties',
+  '/api/start',
   '/api/campus/pulse',
   '/api/comps',
   '/api/jobs',

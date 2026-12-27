@@ -486,8 +486,9 @@ export const createBountySchema = z.object({
   category: z.enum(['subscription', 'travel', 'event', 'other']).default('other'),
 });
 
-export const claimBountySchema = z.object({
+export const splitPlaceSchema = z.object({
   bountyId: objectId,
+  action: z.enum(['take', 'give_back']).default('take'),
 });
 
 export { objectId };

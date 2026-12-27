@@ -153,7 +153,9 @@ export async function overview(who: Who & Pick<Actor, 'portal'>, now = new Date(
     decks: mine.map((deck) => ({ ...shape(deck), ...states.get(String(deck._id))! })),
     // A suspended person's decks go with them.
     library: shared.filter((deck) => !studied.has(String(deck._id)) && names.has(String(deck.owner))).map(shape),
-    starters: STARTER_DECKS.filter((starter) => tracks.includes(starter.track) && !mine.some((deck) => deck.title === starter.title)).map(({ id, title, about, track, cards }) => ({ id, title, about, track, count: cards.length })),
+    starters: STARTER_DECKS.filter((starter) => tracks.includes(starter.track) && !mine.some((deck) => deck.title === starter.title))
+      // What the reader's own field is about first.
+      .sort((a, b) => tracks.indexOf(a.track) - tracks.indexOf(b.track)).map(({ id, title, about, track, cards }) => ({ id, title, about, track, count: cards.length })),
   };
 }
 export type CardsOverview = Awaited<ReturnType<typeof overview>>;

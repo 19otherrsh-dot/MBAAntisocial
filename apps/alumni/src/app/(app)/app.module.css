@@ -9,6 +9,12 @@
 .cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
 .hint { font-size: var(--t-sm); line-height: 1.55; color: var(--text-secondary); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--s-4); align-items: start; }
+/* Short things to tick, two to a row even on a phone. */
+.ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-3); }
+.others { grid-column: 1 / -1; font-size: var(--t-sm); }
+.others > summary { width: fit-content; padding: var(--s-1) 0; color: var(--accent-text); font-weight: 550; cursor: pointer; }
+.others > .ticks { margin-top: var(--s-3); }
+.fits { width: fit-content; max-width: 100%; }
 .stack { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 
 /* Filters above a list */
@@ -78,10 +84,6 @@
 }
 
 /* A list of things to do, ticked off as they happen. */
-.steps { display: flex; flex-direction: column; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
-.steps li { display: flex; align-items: flex-start; gap: var(--s-3); }
-.steps li > svg { flex-shrink: 0; margin-top: 2px; }
-
 .guide { max-width: 760px; }
 .guide section { scroll-margin-top: var(--s-6); }
 .guide ol, .guide ul { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding-left: var(--s-5); line-height: 1.6; }

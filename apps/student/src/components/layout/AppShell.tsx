@@ -63,6 +63,19 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
 
   const toggle = useCallback(() => setCollapsed(!collapsed), [collapsed, setCollapsed]);
 
+  // Thirty places to go would only get in the way of the one question being asked.
+  if (pathname === '/onboarding') {
+    return (
+      <div className={styles.settingUp}>
+        <LogoMark size={28} />
+        <main id="content" className={styles.settingUpBody} tabIndex={-1}>
+          <h1 className="sr-only">{titleForPath(pathname, portal)}</h1>
+          {children}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className={cn(styles.shell, collapsed && styles.shellCollapsed)}>
       <a href="#content" className="skip-link">Skip to content</a>

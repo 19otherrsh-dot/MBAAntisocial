@@ -73,12 +73,15 @@ function Find() {
 
   return (
     <>
-      <div className={own.filters} role="search">
-        <Input label="Search" type="search" icon={<Search size={15} />} placeholder="Name, company, what they do" value={q} onChange={(event) => { setPage(1); setQ(event.target.value); }} />
-        <Select label="Role you want" value={filters.track} onChange={set('track')} options={[{ value: '', label: 'Any role' }, ...offered(portal.tracks, ROLE_TRACK_META)]} />
-        <Input label="City" value={filters.city} onChange={set('city')} placeholder="Any" />
-        <Select label="Kind of help" value={filters.format} onChange={set('format')} options={[{ value: '', label: 'Either' }, ...Object.entries(FORMATS).map(([value, { label }]) => ({ value, label }))]} />
-      </div>
+      {(filtered || data?.mentors.length !== 0) && (
+        <div className={own.filters} role="search">
+          <Input label="Search" type="search" icon={<Search size={15} />} placeholder="Name, company, what they do" value={q} onChange={(event) => { setPage(1); setQ(event.target.value); }} />
+          <Select label="Role you want" value={filters.track} onChange={set('track')} options={[{ value: '', label: 'Any role' }, ...offered(portal.tracks, ROLE_TRACK_META)]} />
+          <Input label="City" value={filters.city} onChange={set('city')} placeholder="Any" />
+          <Select label="Kind of help" value={filters.format} onChange={set('format')} options={[{ value: '', label: 'Either' }, ...Object.entries(FORMATS).map(([value, { label }]) => ({ value, label }))]} />
+        </div>
+      )}
+
       {error && <Banner variant="danger">{error}</Banner>}
       <p className="sr-only" role="status">{data ? pluralise(data.total, 'mentor') : ''}</p>
       {!data && !error && <div className={styles.cardGrid}>{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 210 }} />)}</div>}

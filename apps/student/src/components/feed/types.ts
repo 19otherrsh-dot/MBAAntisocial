@@ -37,7 +37,7 @@ export interface FeedPost {
   createdAt: string;
 }
 export interface ReportTarget {
-  type: 'post' | 'comment';
+  type: 'post' | 'comment' | 'split';
   id: string;
   parent?: string;
 }

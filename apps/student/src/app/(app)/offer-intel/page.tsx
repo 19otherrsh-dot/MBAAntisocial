@@ -103,7 +103,7 @@ function OfferIntel() {
         <div className="skeleton" style={{ height: 400 }} />
       ) : (
         <>
-          <section className={styles.section}>
+          {data!.totalReports > 0 && <section className={styles.section}>
             <h3 className={styles.sectionHead}>Benchmarks</h3>
             {data!.stats.length > 0 ? (
               <div className={styles.statStrip}>
@@ -123,10 +123,10 @@ function OfferIntel() {
                   : 'No offers reported yet.'}
               </p>
             )}
-          </section>
+          </section>}
 
           <section className={styles.section}>
-            <h3 className={styles.sectionHead}>Recent reports</h3>
+            {data!.recent.length > 0 && <h3 className={styles.sectionHead}>Recent reports</h3>}
             {data!.recent.length === 0 ? (
               <EmptyState
                 art={<Ghost size={40} strokeWidth={1.4} />}

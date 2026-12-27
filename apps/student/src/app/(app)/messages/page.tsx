@@ -40,7 +40,7 @@ interface Message {
 
 interface Thread {
   peer: { _id: string; name: string; image: string; year: number; role: string };
-  reason: 'completed_session' | 'existing_thread' | 'open_to_contact' | 'moderator';
+  reason: 'completed_session' | 'existing_thread' | 'open_to_contact' | 'same_split' | 'moderator';
   messages: Message[];
   hasEarlier: boolean;
 }
@@ -59,6 +59,7 @@ const REASON_LABEL: Record<Thread['reason'], string> = {
   completed_session: 'You completed a session together',
   existing_thread: 'They messaged you',
   open_to_contact: 'They posted an opportunity inviting contact',
+  same_split: 'You are splitting something',
   moderator: 'Moderator conversation',
 };
 
@@ -179,7 +180,7 @@ function Messages() {
         <EmptyState
           art={<MessageCircle size={40} strokeWidth={1.4} />}
           title="No conversations yet"
-          body="There are no cold messages here, on purpose. A thread opens once you have finished a session with someone, or when they post an opportunity and ask to be contacted."
+          body="There are no cold messages here, on purpose. A thread opens once you have finished a session with someone, when they post an opportunity and ask to be contacted, or when a cost you are splitting has everyone it needs."
           action={
             <div className="row gap-2 wrap" style={{ justifyContent: 'center' }}>
               <ButtonLink href="/sessions">Find a session</ButtonLink>

@@ -44,7 +44,7 @@ interface CampusStats {
 }
 
 const TARGET_LABEL: Record<ReportTarget, string> = {
-  post: 'Post', comment: 'Reply', resource: 'Resource', user: 'Person', whisper: 'Whisper', practice: 'Practice topic', practice_note: 'Practice feedback', deck: 'Flashcard deck', ai: 'AI answer',
+  post: 'Post', comment: 'Reply', resource: 'Resource', user: 'Person', whisper: 'Whisper', practice: 'Practice topic', practice_note: 'Practice feedback', deck: 'Flashcard deck', split: 'Cost split', ai: 'AI answer',
 };
 
 interface Report {
