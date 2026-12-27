@@ -6,6 +6,7 @@ import Resource from '@campus/core/models/Resource';
 import User from '@campus/core/models/User';
 import { portalOf, type PortalId } from '@campus/core/portals';
 import { place } from '@campus/core/portals/studies';
+import { addReply } from '@campus/core/feed/discussion';
 
 /**
  * A made-up university with someone in every field, so that each portal and the
@@ -90,10 +91,10 @@ export async function seedFields(password: string): Promise<void> {
     const junior = await add(pair.junior, { role: 'student', bio: examples.bio });
     const senior = await add(pair.senior, { role: 'mentor', bio: examples.seniorBio, mentorProfile: { acceptingBookings: true, offers: [...sessions], weeklyCapacity: 3, headline: pair.senior.headline, companies: [] } });
     const people = { junior, senior };
-    await Post.create(posts.map(({ by, reply, ...post }, n) => ({
-      ...post, campus: DEMO_UNIVERSITY, portal, author: people[by]._id, batch: people[by].batch, createdAt: new Date(Date.now() - (index * 3 + n * 7 + 5) * HOUR),
-      ...(reply ? { comments: [{ author: people[by === 'junior' ? 'senior' : 'junior']._id, content: reply, markedUseful: false }], commentCount: 1 } : {}),
-    })));
+    for (const [n, { by, reply, ...post }] of posts.entries()) {
+      const { _id, audience } = await Post.create({ ...post, campus: DEMO_UNIVERSITY, portal, author: people[by]._id, batch: people[by].batch, createdAt: new Date(Date.now() - (index * 3 + n * 7 + 5) * HOUR) });
+      if (reply) await addReply({ _id, campus: DEMO_UNIVERSITY, audience }, String(people[by === 'junior' ? 'senior' : 'junior']._id), reply);
+    }
     await Resource.create({ campus: DEMO_UNIVERSITY, portal, author: senior._id, title: notes.title, course: notes.course, term: terms[1], kind: 'class_notes', fileUrl: 'https://example.com/notes.pdf', fileName: 'notes.pdf', fileType: 'pdf', fileSize: 900_000, tags: [tracks[0]], honorCodeAffirmed: true });
     const startAt = new Date(Math.ceil(Date.now() / HOUR) * HOUR + (26 + index) * HOUR);
     await InterviewSlot.create({ campus: DEMO_UNIVERSITY, mentor: senior._id, startAt, endAt: new Date(startAt.getTime() + 45 * 60_000), sessionType: sessions[0], notes: examples.hostNote, meetingLink: 'https://meet.google.com/seed-demo-room', status: 'available' });

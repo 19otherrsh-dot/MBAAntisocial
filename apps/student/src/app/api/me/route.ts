@@ -4,7 +4,7 @@ import { ApiError } from '@campus/core/api/errors';
 import { aiConfigured } from '@/lib/ai';
 import { updateProfileSchema } from '@/lib/validation';
 import { recordCheckIn } from '@/lib/gamification';
-import { unreadCount } from '@campus/core/notifications';
+import { SHOWN_UNREAD, unreadCount } from '@campus/core/notifications';
 import { instituteFor } from '@campus/core/institutes/directory';
 import { mayAsk } from '@campus/core/mentoring/find';
 import { helpGivenBy } from '@campus/core/reputation/help';
@@ -14,6 +14,7 @@ import { analyticsEnabled, track } from '@campus/core/analytics/track';
 import { collegesOf } from '@campus/core/membership/colleges';
 import { changeMembership, type MembershipChange } from '@campus/core/membership/service';
 import { place } from '@campus/core/portals/studies';
+import { refreshPlace } from '@campus/core/league/week';
 
 /**
  * The live view of the signed-in user.
@@ -38,7 +39,7 @@ export const GET = route({}, async ({ actor }) => {
       )
       .lean(),
     unreadCount(actor.id),
-    Message.countDocuments({ receiver: actor.id, read: false }),
+    Message.countDocuments({ receiver: actor.id, read: false }, { limit: SHOWN_UNREAD }),
     instituteFor(actor.campus),
     helpGivenBy(actor.campus, [actor.id]),
   ]);
@@ -171,6 +172,7 @@ export const PATCH = route(
 
     if (!user) throw ApiError.notFound('Your account could not be loaded.');
     if (body.name !== undefined) await carryName(actor.id, body.name);
+    if (body.leaderboardOptIn !== undefined) await refreshPlace(actor.id);
     if (firstTime) await track(actor.id, { name: 'onboarding_finished', props: {} });
 
     return ok({ user });

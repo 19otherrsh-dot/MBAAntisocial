@@ -11,26 +11,25 @@ import { SESSION_TYPE_META, ROUND_TYPE_META, VISIT_KIND_META } from '@campus/cor
 import { companyHref } from '@campus/core/company';
 import { trackersOf } from '../season/manage';
 import { formatDateTime } from '@campus/core/utils';
+import { chunksOf } from '@campus/core/batches';
 
 /** The student app’s reminders. How they are sent, once each, is in `@campus/core/jobs/reminders`. */
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-/** Upper bound per rule per run, so one run cannot outlive a function timeout. */
-const BATCH = 500;
 
 const sessionRule = (label: '24h' | '1h', from: number, to: number): ReminderRule => ({
   name: `session_${label}`,
-  async collect(now) {
-    const slots = await InterviewSlot.find({
+  async *collect(now) {
+    const booked = InterviewSlot.find({
       status: 'booked',
       startAt: { $gt: new Date(now.getTime() + from), $lte: new Date(now.getTime() + to) },
     })
-      .limit(BATCH)
       .populate('mentor', 'name')
       .populate('bookedBy', 'name')
-      .lean();
+      .lean()
+      .cursor();
 
-    return slots.flatMap((slot) => {
+    for await (const slots of chunksOf(booked)) yield slots.flatMap((slot) => {
       const mentor = slot.mentor as unknown as { _id: unknown; name: string } | null;
       const mentee = slot.bookedBy as unknown as { _id: unknown; name: string } | null;
       if (!mentor || !mentee) return [];
@@ -69,19 +68,19 @@ const sessionRule = (label: '24h' | '1h', from: number, to: number): ReminderRul
 
 const taskRule: ReminderRule = {
   name: 'task_due',
-  async collect(now) {
+  async *collect(now) {
     // Daily habits are left out on purpose: a reminder every day for every
     // habit is exactly the nagging the product promises not to do.
-    const tasks = await Task.find({
+    const due = Task.find({
       status: { $ne: 'completed' },
       isTemplate: false,
       recurrenceParent: { $exists: false },
       dueAt: { $gt: now, $lte: new Date(now.getTime() + 24 * HOUR) },
     })
-      .limit(BATCH)
       .select('user title dueAt')
-      .lean();
-    return tasks.map((task) => ({
+      .lean()
+      .cursor();
+    for await (const tasks of chunksOf(due)) yield tasks.map((task) => ({
       key: `task:${String(task._id)}`,
       notification: {
         user: String(task.user),
@@ -97,16 +96,16 @@ const taskRule: ReminderRule = {
 
 const compRule: ReminderRule = {
   name: 'comp_deadline',
-  async collect(now) {
-    const comps = await CaseComp.find({
+  async *collect(now) {
+    const closing = CaseComp.find({
       archivedAt: { $exists: false },
       registrationDeadline: { $gt: now, $lte: new Date(now.getTime() + 48 * HOUR) },
       'savedBy.0': { $exists: true },
     })
-      .limit(BATCH)
       .select('title host registrationDeadline savedBy')
-      .lean();
-    return comps.flatMap((comp) =>
+      .lean()
+      .cursor();
+    for await (const comps of chunksOf(closing, 50)) yield comps.flatMap((comp) =>
       (comp.savedBy ?? []).map((userId) => ({
         key: `comp:${String(comp._id)}:${String(userId)}`,
         notification: {
@@ -125,15 +124,15 @@ const compRule: ReminderRule = {
 
 const roundRule: ReminderRule = {
   name: 'round_tomorrow',
-  async collect(now) {
+  async *collect(now) {
     const end = new Date(now.getTime() + 24 * HOUR);
-    const applications = await Application.find({
+    const waiting = Application.find({
       rounds: { $elemMatch: { outcome: 'pending', scheduledAt: { $gt: now, $lte: end } } },
     })
-      .limit(BATCH)
       .select('user company rounds')
-      .lean();
-    return applications.flatMap((application) =>
+      .lean()
+      .cursor();
+    for await (const applications of chunksOf(waiting)) yield applications.flatMap((application) =>
       application.rounds
         .filter((round) => round.outcome === 'pending' && round.scheduledAt && round.scheduledAt > now && round.scheduledAt <= end)
         .map((round) => ({
@@ -155,31 +154,29 @@ const roundRule: ReminderRule = {
 /** Only people tracking the company hear about its visit; everyone else has the calendar. */
 const visitRule: ReminderRule = {
   name: 'company_visit',
-  async collect(now) {
-    const visits = await CompanyVisit.find({
+  async *collect(now) {
+    const coming = CompanyVisit.find({
       cancelledAt: { $exists: false },
       startsAt: { $gt: now, $lte: new Date(now.getTime() + 24 * HOUR) },
     })
-      .limit(BATCH)
-      .lean();
-    const reminders = await Promise.all(
-      visits.map(async (visit) =>
-        (await trackersOf(visit)).map((user) => ({
-          // The time is part of the key, so a visit that moves is announced again.
-          key: `visit:${String(visit._id)}:${visit.startsAt.getTime()}:${user}`,
-          notification: {
-            user,
-            kind: 'company_visit' as const,
-            title: `${visit.company} ${VISIT_KIND_META[visit.kind].label.toLowerCase()}: ${formatDateTime(visit.startsAt)}`,
-            body: visit.venue,
-            href: companyHref(visit.company),
-            entityType: 'visit',
-            entity: String(visit._id),
-          },
-        }))
-      )
-    );
-    return reminders.flat();
+      .lean()
+      .cursor();
+    // One at a time: a well-known company can have most of a college following it.
+    for await (const visit of coming) {
+      yield (await trackersOf(visit)).map((user) => ({
+        // The time is part of the key, so a visit that moves is announced again.
+        key: `visit:${String(visit._id)}:${visit.startsAt.getTime()}:${user}`,
+        notification: {
+          user,
+          kind: 'company_visit' as const,
+          title: `${visit.company} ${VISIT_KIND_META[visit.kind].label.toLowerCase()}: ${formatDateTime(visit.startsAt)}`,
+          body: visit.venue,
+          href: companyHref(visit.company),
+          entityType: 'visit',
+          entity: String(visit._id),
+        },
+      }));
+    }
   },
 };
 

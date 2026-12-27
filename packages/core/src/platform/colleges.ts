@@ -6,6 +6,7 @@ import { env } from '../env';
 import { institutes, slugify, type Institute } from '../institutes/directory';
 import { usageOf } from '../plans/usage';
 import type { BrandingFields, CollegeFields } from './schemas';
+import { mapInParallel } from '../batches';
 
 /**
  * Creating and changing colleges. Every change is written to that college's
@@ -136,14 +137,13 @@ export async function setPilot(by: Operator, id: string, pilot: Pilot | null): P
 export async function listColleges() {
   institutes.forget();
   const all = await institutes.list();
-  return Promise.all(
-    all.map(async (institute) => ({
-      ...institute,
-      // Set in the server's settings, so they cannot be removed from the screen.
-      serverDomains: [...env.campusDomains].filter(([, key]) => key === institute.key).map(([domain]) => domain),
-      usage: await usageOf(institute),
-    }))
-  );
+  // A few at a time: with hundreds of colleges, all at once would leave nobody else a turn at the database.
+  return mapInParallel(all, 10, async (institute) => ({
+    ...institute,
+    // Set in the server's settings, so they cannot be removed from the screen.
+    serverDomains: [...env.campusDomains].filter(([, key]) => key === institute.key).map(([domain]) => domain),
+    usage: await usageOf(institute),
+  }));
 }
 
 export async function collegeKey(id: string): Promise<string> {

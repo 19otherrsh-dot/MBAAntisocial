@@ -3,6 +3,7 @@ import { ApiError } from '@campus/core/api/errors';
 import Whisper, { targetKeyOf } from '@campus/core/models/Whisper';
 import { createWhisperSchema } from '@/lib/validation';
 import { MIN_REPORTABLE_COHORT } from '@campus/core/constants';
+import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
 
 /**
  * Anonymous course and professor reviews.
@@ -20,7 +21,7 @@ import { MIN_REPORTABLE_COHORT } from '@campus/core/constants';
 const MIN_REVIEWS_TO_PUBLISH_AVERAGE = 3;
 
 export const GET = route({}, async ({ actor }) => {
-  const stats = await Whisper.aggregate([
+  const stats = await remember(`whispers:${actor.campus}`, FIVE_MINUTES, () => Whisper.aggregate([
     { $match: { campus: actor.campus, hiddenAt: { $exists: false } } },
     {
       $group: {
@@ -38,7 +39,8 @@ export const GET = route({}, async ({ actor }) => {
     },
     { $match: { count: { $gte: MIN_REVIEWS_TO_PUBLISH_AVERAGE } } },
     { $sort: { count: -1, avgRating: -1 } },
-  ]);
+    { $limit: 200 },
+  ]));
 
   const recent = await Whisper.find({ campus: actor.campus, hiddenAt: { $exists: false } })
     .sort({ createdAt: -1 })
@@ -93,6 +95,7 @@ export const POST = route(
         campus: actor.campus,
       });
 
+      forget(`whispers:${actor.campus}`);
       // The stored row is not echoed back — returning it in a response tied to
       // this session is the one link the feature exists to avoid making.
       return created({ recorded: true, id: String(whisper._id) });

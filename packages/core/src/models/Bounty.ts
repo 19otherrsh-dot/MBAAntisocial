@@ -21,7 +21,7 @@ export interface IBountyDocument extends IBounty, Document {}
 
 const BountySchema = new Schema<IBountyDocument>(
   {
-    campus: { type: String, required: true, index: true },
+    campus: { type: String, required: true },
     owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     title: { type: String, required: true, maxlength: 100 },
     description: { type: String, maxlength: 1000, default: '' },
@@ -33,6 +33,10 @@ const BountySchema = new Schema<IBountyDocument>(
   },
   { timestamps: true }
 );
+
+BountySchema.index({ campus: 1, createdAt: -1 });
+BountySchema.index({ owner: 1 });
+BountySchema.index({ slotsFilled: 1 });
 
 const Bounty: Model<IBountyDocument> =
   mongoose.models.Bounty || mongoose.model<IBountyDocument>('Bounty', BountySchema);

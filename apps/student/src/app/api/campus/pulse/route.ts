@@ -4,6 +4,7 @@ import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Resource from '@campus/core/models/Resource';
 import { seasonStart, seasonLabel, goalProgress } from '@/lib/season';
 import { DAY_MS } from '@campus/core/time';
+import { FIVE_MINUTES, remember } from '@campus/core/cache';
 
 /**
  * The campus working together, as one number going up.
@@ -13,10 +14,11 @@ import { DAY_MS } from '@campus/core/time';
  * question moves everyone's bar and nobody is placed above anyone else. It
  * reports totals only, never who contributed what.
  */
-export const GET = route({}, async ({ actor }) => {
+export const GET = route({}, async ({ actor }) => ok(await remember(`pulse:${actor.campus}`, FIVE_MINUTES, () => pulseOf(actor.campus))));
+
+async function pulseOf(campus: string) {
   const since = seasonStart();
   const weekAgo = new Date(Date.now() - 7 * DAY_MS);
-  const campus = actor.campus;
   const visible = { campus, hiddenAt: { $exists: false } };
 
   const [questions, questionsThisWeek, mocks, resources, questionPeople, mentorPeople, resourcePeople] =
@@ -32,7 +34,7 @@ export const GET = route({}, async ({ actor }) => {
 
   const contributors = new Set([...questionPeople, ...mentorPeople, ...resourcePeople].map(String));
 
-  return ok({
+  return {
     season: seasonLabel(),
     questions,
     questionsThisWeek,
@@ -40,5 +42,5 @@ export const GET = route({}, async ({ actor }) => {
     resources,
     contributors: contributors.size,
     goal: goalProgress(questions),
-  });
-});
+  };
+}

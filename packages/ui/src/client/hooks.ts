@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { api, ApiClientError, errorMessage } from './api';
+import { answerTo, askAgain, change, keyFor, NOTHING, read } from './answers';
+import { ApiClientError, errorMessage } from './api';
 
 interface QueryResult<T> {
   data: T | null;
@@ -12,26 +13,13 @@ interface QueryResult<T> {
   mutate: (updater: (current: T) => T) => void;
 }
 
-/** State keyed by the request it belongs to, so `loading` can be derived. */
-interface Settled<T> {
-  key: string;
-  data: T | null;
-  error: string | null;
-}
 
 /**
- * Fetches JSON from an API route and keeps the result in state.
+ * Reads JSON from an API route, and keeps the page up to date with it.
  *
- * Two things it does deliberately:
- *
- * - Requests are aborted when the key changes or the component unmounts, so a
- *   slow response for a filter the user has already moved past cannot land and
- *   overwrite the current one.
- * - `loading` is derived by comparing the settled result's key against the
- *   current one, rather than flipped by a `setState` at the top of the effect.
- *   Setting state synchronously inside an effect causes a second render pass
- *   before the browser paints; deriving it costs nothing and stays correct when
- *   several key changes queue up.
+ * What was last seen is shown at once and refreshed behind it: see `answers`.
+ * `loading` is only for when there is nothing to show yet, so asking again
+ * never empties the page.
  *
  * Passing `path: null` disables the query entirely — useful for a request that
  * only makes sense once some precondition holds.
@@ -40,47 +28,21 @@ export function useApiQuery<T>(
   path: string | null,
   query?: Record<string, string | number | boolean | undefined | null>
 ): QueryResult<T> {
-  const [settled, setSettled] = useState<Settled<T>>({ key: '', data: null, error: null });
-  const [nonce, setNonce] = useState(0);
-
-  // Serialised so the effect re-runs on value changes, not on a new object identity.
+  // Serialised so it is asked again when a value changes, not on a new object identity.
   const queryKey = useMemo(() => JSON.stringify(query ?? {}), [query]);
-  const key = path ? `${nonce}:${path}:${queryKey}` : '';
+  const key = path ? keyFor(path, queryKey) : '';
 
-  useEffect(() => {
-    if (!path) return;
+  const subscribe = useCallback((tell: () => void) => (path ? read(key, path, queryKey, tell) : () => {}), [key, path, queryKey]);
+  const answer = useSyncExternalStore(subscribe, () => answerTo(key), () => NOTHING);
 
-    const controller = new AbortController();
-
-    api
-      .get<T>(path, JSON.parse(queryKey), controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setSettled({ key, data, error: null });
-      })
-      .catch((caught: unknown) => {
-        if (!controller.signal.aborted) {
-          setSettled({ key, data: null, error: errorMessage(caught) });
-        }
-      });
-
-    return () => controller.abort();
-  }, [path, queryKey, key]);
-
-  const refetch = useCallback(() => setNonce((value) => value + 1), []);
-
-  const mutate = useCallback((updater: (current: T) => T) => {
-    setSettled((current) =>
-      current.data === null ? current : { ...current, data: updater(current.data) }
-    );
-  }, []);
-
-  const matches = settled.key === key;
+  const refetch = useCallback(() => askAgain(key), [key]);
+  const mutate = useCallback((updater: (current: T) => T) => change<T>(key, updater), [key]);
 
   return {
-    data: matches ? settled.data : null,
-    // A disabled query is never loading; an in-flight one has not settled yet.
-    loading: Boolean(path) && !matches,
-    error: matches ? settled.error : null,
+    data: answer.data as T | null,
+    // A disabled query is never loading; one in flight has not settled yet.
+    loading: Boolean(path) && answer === NOTHING,
+    error: answer.error,
     refetch,
     mutate,
   };

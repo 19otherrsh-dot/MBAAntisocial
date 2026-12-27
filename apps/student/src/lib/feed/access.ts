@@ -39,4 +39,4 @@ export async function feedFor(reader: Reader, scope: Scope = 'all'): Promise<Fee
 }
 
 /** The post someone wants to do something with, if they may read it. */
-export const readablePost = async (reader: Reader, id: string) => Post.findOne({ $and: [{ _id: id }, (await feedFor(reader)).filter] });
+export const readablePost = async (reader: Reader, id: string) => Post.findOne({ $and: [{ _id: id }, (await feedFor(reader)).filter] }).lean<IPost>();

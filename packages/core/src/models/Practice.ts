@@ -54,6 +54,8 @@ const PracticeGroupSchema = new Schema<IPracticeGroup>(
   { timestamps: true }
 );
 PracticeGroupSchema.index({ campus: 1, startsAt: 1 });
+PracticeGroupSchema.index({ startsAt: 1 });
+PracticeGroupSchema.index({ startedAt: 1 }, { sparse: true });
 PracticeGroupSchema.index({ 'members.user': 1, startsAt: -1 });
 
 /** What one person thought of another, after one practice. The other sees it without a name. */

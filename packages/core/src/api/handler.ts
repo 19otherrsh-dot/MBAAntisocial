@@ -324,6 +324,14 @@ export function paginate({ page, limit }: Pagination) {
   return { skip: (page - 1) * limit, limit };
 }
 
+/** Ask for this many to learn whether there is another page, without counting everything. */
+export const oneMore = ({ limit }: Pagination) => limit + 1;
+
+/** A page cut from rows found with `oneMore`. */
+export function pageFrom<T>({ page, limit }: Pagination, rows: T[]): { rows: T[]; pagination: { page: number; hasMore: boolean } } {
+  return { rows: rows.slice(0, limit), pagination: { page, hasMore: rows.length > limit } };
+}
+
 export function pageMeta({ page, limit }: Pagination, total: number) {
   return { page, limit, total, hasMore: page * limit < total };
 }

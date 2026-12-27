@@ -8,6 +8,7 @@ import LedgerEntry from '@campus/core/models/LedgerEntry';
 import { startOfWeek } from '@campus/core/time';
 import User, { type IUser } from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
+import { RANKS, weekBoard } from '@campus/core/league/week';
 
 const querySchema = z.object({
   track: z.enum(['karma', 'points', 'week']).default('karma'),
@@ -30,35 +31,21 @@ const querySchema = z.object({
  * which reward whoever arrived first.
  */
 async function weeklyLeague(campus: string | null, viewerId: string) {
-  const users = await User.find({
-    leaderboardOptIn: true,
-    ...(campus ? membersOf(campus, { active: true }) : activeAnywhere()),
-  })
-    .select('_id')
-    .lean();
-  const ids = users.map((user) => user._id);
-
-  const totals = await LedgerEntry.aggregate<{ _id: Types.ObjectId; xp: number }>([
-    { $match: { user: { $in: ids }, createdAt: { $gte: startOfWeek() } } },
-    { $group: { _id: '$user', xp: { $sum: '$amount' } } },
-    { $match: { xp: { $gt: 0 } } },
-    { $sort: { xp: -1 } },
-  ]);
-
-  const top = totals.slice(0, 25);
-  const people = await User.find({ _id: { $in: top.map((row) => row._id) } })
-    .select('name image year streak badges campus memberships points karma')
+  const { top, rank, xp, gapToNext } = await weekBoard(campus, viewerId);
+  const people = await User.find({ _id: { $in: top.map((row) => row.user) } })
+    .select('name image course year streak badges campus memberships points karma')
     .lean();
   const nameOf = await instituteNames();
   const byId = new Map(people.map((person) => [String(person._id), seenFrom(campus, person)]));
 
   const rows = top.flatMap((row) => {
-    const person = byId.get(String(row._id));
+    const person = byId.get(String(row.user));
     if (!person) return [];
     return [{
       _id: String(person._id),
       name: person.name,
       image: person.image ?? '',
+      course: person.course ?? '',
       year: person.year,
       points: person.points,
       karma: person.karma,
@@ -68,15 +55,7 @@ async function weeklyLeague(campus: string | null, viewerId: string) {
       weekXp: row.xp,
     }];
   });
-
-  const myIndex = totals.findIndex((row) => String(row._id) === viewerId);
-  return {
-    rows,
-    rank: myIndex === -1 ? null : myIndex + 1,
-    myXp: myIndex === -1 ? 0 : totals[myIndex].xp,
-    // How far behind the person one place ahead, for "12 XP to pass Priya".
-    gapToNext: myIndex > 0 ? totals[myIndex - 1].xp - totals[myIndex].xp + 1 : null,
-  };
+  return { rows, rank, myXp: xp, gapToNext };
 }
 
 export const GET = route({ query: querySchema }, async ({ actor, query }) => {
@@ -120,7 +99,8 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
       [query.track]: { $gt: me[query.track as 'karma' | 'points'] },
     };
 
-    const ahead = await User.countDocuments(aheadFilter);
+    // Far down the list the exact number stops mattering, and counting there costs the most.
+    const ahead = await User.countDocuments(aheadFilter, { limit: RANKS });
     myRank = ahead + 1;
   }
 

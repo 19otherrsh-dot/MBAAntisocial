@@ -115,6 +115,9 @@ export async function notifyMany(inputs: NotifyInput[]): Promise<void> {
 /** Only what this app can open. Records from before there were two apps are the student app's. */
 export const inThisApp = () => ({ app: CURRENT_APP === 'student' ? { $in: ['student' as const, null] } : CURRENT_APP });
 
+/** Past this the bell only says "99+", so there is no need to know. */
+export const SHOWN_UNREAD = 100;
+
 export async function unreadCount(userId: string): Promise<number> {
-  return Notification.countDocuments({ user: userId, readAt: { $exists: false }, ...inThisApp() });
+  return Notification.countDocuments({ user: userId, readAt: { $exists: false }, ...inThisApp() }, { limit: SHOWN_UNREAD });
 }

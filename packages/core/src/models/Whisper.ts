@@ -82,6 +82,7 @@ WhisperSchema.pre('validate', function normaliseTarget() {
 
 WhisperSchema.index({ campus: 1, targetKey: 1, hiddenAt: 1 });
 WhisperSchema.index({ campus: 1, createdAt: -1 });
+WhisperSchema.index({ author: 1 });
 
 /**
  * One review per person per target.

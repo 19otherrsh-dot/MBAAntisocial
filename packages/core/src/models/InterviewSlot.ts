@@ -138,6 +138,11 @@ InterviewSlotSchema.pre('validate', async function ensureOrdering() {
 InterviewSlotSchema.index({ campus: 1, status: 1, startAt: 1 });
 // "My slots" and mentor overlap checks.
 InterviewSlotSchema.index({ mentor: 1, startAt: 1 });
+// Reminders, which look across colleges.
+InterviewSlotSchema.index({ status: 1, startAt: 1 });
+InterviewSlotSchema.index({ origin: 1, status: 1, endAt: 1 });
+// Counting finished sessions this season.
+InterviewSlotSchema.index({ campus: 1, status: 1, completedAt: -1 });
 // "My bookings".
 InterviewSlotSchema.index({ bookedBy: 1, startAt: -1 });
 

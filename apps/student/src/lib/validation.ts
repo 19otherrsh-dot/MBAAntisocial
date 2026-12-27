@@ -263,7 +263,8 @@ export const postActionSchema = z.discriminatedUnion('action', [
 export const feedQuerySchema = z.object({
   category: z.union([z.enum(POST_CATEGORIES), z.literal('all')]).default('all'),
   scope: z.enum(['all', 'college', 'portal']).default('all'),
-  page: z.coerce.number().int().min(1).max(200).default(1),
+  /** The time of the last post already shown. */
+  before: z.coerce.date().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 

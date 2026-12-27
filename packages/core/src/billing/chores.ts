@@ -19,7 +19,7 @@ const MESSAGES: readonly Message[] = [
 
 export const collegePlans: ReminderRule = {
   name: 'college_plan',
-  async collect(now) {
+  async *collect(now) {
     const all = await allStandings(now);
     const due = all.flatMap(({ institute, standing }) => {
       const message = institute.status === 'active' ? MESSAGES.find(({ when }) => when(standing, now)) : undefined;
@@ -31,7 +31,7 @@ export const collegePlans: ReminderRule = {
         reminders.push({ key: `plan:${institute.id}:${standing.endsAt!.getTime()}:${message.id}:${String(notification.user)}`, notification });
       }
     }
-    return reminders;
+    yield reminders;
   },
 };
 

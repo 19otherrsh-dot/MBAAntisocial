@@ -1,5 +1,5 @@
 import { seenFrom } from '@campus/core/membership/access';
-import { route, ok, created, paginate, pageMeta, type Actor } from '@campus/core/api/handler';
+import { route, ok, created, oneMore, pageFrom, paginate, type Actor } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import {
   createResourceSchema,
@@ -15,8 +15,15 @@ import Resource from '@campus/core/models/Resource';
 import User from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
 import type { IResource } from '@campus/core/models/Resource';
+import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
+import type { PortalId } from '@campus/core/portals';
 
 const AUTHOR_FIELDS = 'name image year karma badges memberships';
+
+const shelfKey = (campus: string, shelf = '') => `courses:${campus}:${shelf}`;
+const MOST_COURSES = 400;
+const coursesOn = async (campus: string, portal: PortalId | null) =>
+  ((await Resource.distinct('course', { campus, ...(portal ? { portal } : {}), hiddenAt: { $exists: false } })) as string[]).sort((a, b) => a.localeCompare(b)).slice(0, MOST_COURSES);
 
 /** Browse and search the campus resource library. */
 export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }) => {
@@ -50,21 +57,23 @@ export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }
 
   const projection = query.search ? { score: { $meta: 'textScore' } } : {};
 
-  const [resources, total, courses] = await Promise.all([
+  const shelf = query.mine ? actor.portal : 'all';
+  const [found, courses] = await Promise.all([
     Resource.find(filter, projection)
       .sort(sort as never)
       .skip(skip)
-      .limit(limit)
+      .limit(oneMore(query))
       .populate('author', AUTHOR_FIELDS)
       .lean(),
-    Resource.countDocuments(filter),
-    Resource.distinct('course', filter),
+    // The whole shelf's, whatever is picked: a list that shrinks to the one chosen cannot be used to choose another.
+    remember(shelfKey(actor.campus, shelf), FIVE_MINUTES, () => coursesOn(actor.campus, query.mine ? actor.portal : null)),
   ]);
+  const { rows: resources, pagination } = pageFrom(query, found);
 
   return ok({
     resources: resources.map((resource) => serialiseResource(seenFrom(resource.campus, resource), actor.id)),
-    courses: (courses as string[]).sort(),
-    pagination: pageMeta(query, total),
+    courses,
+    pagination,
   });
 });
 
@@ -85,6 +94,7 @@ export const POST = route({ body: createResourceSchema, rateLimit: 'upload' }, a
     tags: [...new Set(body.tags.map((tag) => tag.toLowerCase()))],
   });
 
+  forget(shelfKey(actor.campus));
   await award(actor.id, 'resource_shared', { entityType: 'resource', entity: resource._id });
 
   const shared = await Resource.countDocuments({ author: actor.id, hiddenAt: { $exists: false } });

@@ -1,0 +1,112 @@
+import { api, ApiClientError, errorMessage } from './api';
+
+/**
+ * What the server last said, kept while the tab is open.
+ *
+ * A page someone has seen is drawn at once from here and refreshed behind the
+ * scenes, instead of starting from grey boxes on every visit. Two parts of a
+ * page asking the same thing share one request.
+ *
+ * Changing anything on the server drops every answer that is not on screen, so
+ * a form is never filled in from before the last save.
+ */
+export interface Answer {
+  data: unknown;
+  error: string | null;
+  /** When it arrived. */
+  at: number;
+}
+interface Entry {
+  answer: Answer;
+  readers: Set<() => void>;
+  asking: AbortController | null;
+  path: string;
+  query: Record<string, string>;
+}
+
+export const NOTHING: Answer = { data: null, error: null, at: 0 };
+/** Asked for twice within this, one request does for both. */
+const SAME_MOMENT_MS = 2_000;
+/** Older than this, an answer is not worth showing even for a moment. */
+const TOO_OLD_MS = 5 * 60_000;
+/** Coming back to a tab after this long refreshes what is on it. */
+const AWAY_MS = 60_000;
+const MOST = 80;
+
+const entries = new Map<string, Entry>();
+
+export const keyFor = (path: string, query: string): string => `${path} ${query}`;
+
+function entryFor(key: string, path: string, query: string): Entry {
+  let entry = entries.get(key);
+  if (!entry) {
+    entry = { answer: NOTHING, readers: new Set(), asking: null, path, query: JSON.parse(query) };
+    entries.set(key, entry);
+    if (entries.size > MOST) for (const [old, { readers }] of entries) if (readers.size === 0 && old !== key) { entries.delete(old); break; }
+  }
+  return entry;
+}
+
+function settle(entry: Entry, answer: Answer): void {
+  entry.answer = answer;
+  for (const tell of entry.readers) tell();
+}
+
+async function ask(entry: Entry): Promise<void> {
+  entry.asking?.abort();
+  const asking = new AbortController();
+  entry.asking = asking;
+  try {
+    const data = await api.get(entry.path, entry.query, asking.signal);
+    if (!asking.signal.aborted) settle(entry, { data, error: null, at: Date.now() });
+  } catch (caught) {
+    if (asking.signal.aborted) return;
+    // The server saying no is an answer. Not reaching it is not, so what is known stays on screen.
+    const refused = caught instanceof ApiClientError && caught.status >= 400 && caught.status < 500;
+    if (refused || entry.answer.data === null) settle(entry, { data: null, error: errorMessage(caught), at: Date.now() });
+  } finally {
+    if (entry.asking === asking) entry.asking = null;
+  }
+}
+
+export const answerTo = (key: string): Answer => entries.get(key)?.answer ?? NOTHING;
+
+/** Starts reading, asking the server unless it has only just been asked. Gives the way to stop. */
+export function read(key: string, path: string, query: string, tell: () => void): () => void {
+  const entry = entryFor(key, path, query);
+  const age = Date.now() - entry.answer.at;
+  if (entry.answer !== NOTHING && age > TOO_OLD_MS && entry.readers.size === 0) entry.answer = NOTHING;
+  entry.readers.add(tell);
+  if (!entry.asking && age > SAME_MOMENT_MS) void ask(entry);
+  return () => {
+    entry.readers.delete(tell);
+    if (entry.readers.size > 0) return;
+    // Nobody is waiting for it any more: a filter moved past, a page left.
+    entry.asking?.abort();
+    entry.asking = null;
+    if (entry.answer === NOTHING || entry.answer.error) entries.delete(key);
+  };
+}
+
+export function askAgain(key: string): void {
+  const entry = entries.get(key);
+  if (entry) void ask(entry);
+}
+
+/** Applies a change on screen without waiting for the server. */
+export function change<T>(key: string, updater: (current: T) => T): void {
+  const entry = entries.get(key);
+  if (entry && entry.answer.data !== null) settle(entry, { ...entry.answer, data: updater(entry.answer.data as T) });
+}
+
+export function dropUnread(): void {
+  for (const [key, { readers }] of entries) if (readers.size === 0) entries.delete(key);
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    for (const entry of entries.values()) if (entry.readers.size > 0 && !entry.asking && Date.now() - entry.answer.at > AWAY_MS) void ask(entry);
+  });
+  window.addEventListener('api:changed', dropUnread);
+}

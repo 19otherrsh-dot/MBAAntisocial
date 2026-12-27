@@ -2,6 +2,7 @@ import type { Chore } from '../jobs/chores';
 import User, { type Membership } from '../models/User';
 import { isSenior, LONGEST_COURSE, yearNow } from '../portals/studies';
 import { changeMembership, type MembershipChange } from './service';
+import { inParallel } from '../batches';
 
 /** Everyone on a course. Alumni and staff are in no year. */
 const STUDYING = ['student', 'mentor'] as const;
@@ -30,14 +31,14 @@ export async function moveUp(now = new Date()): Promise<number> {
   if (behind.length === 0) return 0;
   const people = await User.find({ $or: behind }).select('memberships').limit(AT_ONCE).lean();
   let moved = 0;
-  for (const person of people) {
+  await inParallel(people, 10, async (person) => {
     for (const membership of person.memberships) {
       const change = movedUp(membership, now);
       if (!change) continue;
       await changeMembership(String(person._id), membership.campus, change);
       moved += 1;
     }
-  }
+  });
   return moved;
 }
 

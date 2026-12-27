@@ -344,8 +344,12 @@ export function averageRating(summary?: RatingSummary): number | null {
 // Member lists, and one college's people by role.
 UserSchema.index({ 'memberships.campus': 1, 'memberships.role': 1 });
 // Leaderboard reads: campus + opted-in, sorted by a ledger.
-UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, karma: -1 });
-UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, points: -1 });
+UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, karma: -1, name: 1 });
+UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, points: -1, name: 1 });
+// The same across colleges, holding only the people who asked to be there.
+for (const track of ['karma', 'points']) UserSchema.index({ [track]: -1, name: 1 }, { partialFilterExpression: { leaderboardOptIn: true } });
+// A college's people, newest first.
+UserSchema.index({ 'memberships.campus': 1, createdAt: -1 });
 // One account per identity at each provider.
 UserSchema.index(
   { 'linkedAccounts.provider': 1, 'linkedAccounts.providerAccountId': 1 },

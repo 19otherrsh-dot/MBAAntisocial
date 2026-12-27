@@ -111,9 +111,13 @@ InterviewQuestionSchema.index({ campus: 1, companyKey: 1, askedAt: -1 });
 InterviewQuestionSchema.index({ campus: 1, track: 1, upvoteCount: -1 });
 // The contributor's own entries, and the count behind their badges.
 InterviewQuestionSchema.index({ contributor: 1, createdAt: -1 });
+// The whole bank, newest or most useful first.
+InterviewQuestionSchema.index({ campus: 1, askedAt: -1 });
+InterviewQuestionSchema.index({ campus: 1, upvoteCount: -1, askedAt: -1 });
+// The college comes first, so a search never reads another college's words.
 InterviewQuestionSchema.index(
-  { question: 'text', guidance: 'text', company: 'text', tags: 'text' },
-  { weights: { question: 10, company: 6, tags: 4, guidance: 1 }, name: 'question_search' }
+  { campus: 1, question: 'text', guidance: 'text', company: 'text', tags: 'text' },
+  { weights: { question: 10, company: 6, tags: 4, guidance: 1 }, name: 'question_search_by_college' }
 );
 
 const InterviewQuestion =

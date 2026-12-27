@@ -10,6 +10,8 @@ import Whisper from '@campus/core/models/Whisper';
 import { studiesLine } from '@campus/core/portals/studies';
 import type { Actor } from '@campus/core/api/handler';
 import { readablePost } from '@/lib/feed/access';
+import { recount } from '@campus/core/feed/discussion';
+import { PostReply } from '@campus/core/models/Discussion';
 
 /**
  * What can be reported: how a moderator sees it, and how it is taken down.
@@ -52,6 +54,12 @@ interface Target {
 const nameOf = (value: unknown): string => (value as { name?: string } | null)?.name ?? 'Unknown';
 const at = ({ target, campus }: Reported) => ({ _id: target, campus });
 
+/** The number shown under the post follows what can be read there. */
+async function changeReply(report: Reported, change: Record<string, unknown>): Promise<void> {
+  const reply = await PostReply.findOneAndUpdate(at(report), change).select('post').lean();
+  if (reply) await recount(reply.post);
+}
+
 export const REPORT_TARGETS: Record<ReportTarget, Target> = {
   post: {
     async preview(report) {
@@ -63,15 +71,13 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     hold: (report, held) => Post.updateOne(at(report), held ? { $set: { heldAt: new Date() } } : { $unset: { heldAt: 1 } }),
   },
   comment: {
-    async preview({ parent, target, campus }) {
-      const post = parent && (await Post.findOne({ _id: parent, campus }).select('comments').populate('comments.author', 'name').lean());
-      const comment = post?.comments.find((entry) => String(entry._id) === String(target));
-      return comment ? { subject: nameOf(comment.author), text: comment.content, available: !comment.hiddenAt, held: Boolean(comment.heldAt) } : null;
+    async preview(report) {
+      const reply = await PostReply.findOne(at(report)).select('content author heldAt hiddenAt').populate('author', 'name').lean();
+      return reply && { subject: nameOf(reply.author), text: reply.content, available: !reply.hiddenAt, held: Boolean(reply.heldAt) };
     },
-    hide: async ({ parent, target, campus }, { hiddenAt }) => parent && Post.updateOne({ _id: parent, campus, 'comments._id': target }, { $set: { 'comments.$.hiddenAt': hiddenAt } }),
+    hide: (report, { hiddenAt }) => changeReply(report, { $set: { hiddenAt } }),
     homeOf: async (reporter, _target, parent) => (parent && (await readablePost(reporter, parent))?.campus) || null,
-    hold: async ({ parent, target, campus }, held) =>
-      parent && Post.updateOne({ _id: parent, campus, 'comments._id': target }, held ? { $set: { 'comments.$.heldAt': new Date() } } : { $unset: { 'comments.$.heldAt': 1 } }),
+    hold: (report, held) => changeReply(report, held ? { $set: { heldAt: new Date() } } : { $unset: { heldAt: 1 } }),
   },
   resource: {
     async preview(report) {

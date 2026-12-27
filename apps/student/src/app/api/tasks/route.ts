@@ -8,6 +8,9 @@ import { endOfDay } from '@campus/core/time';
 import type { QueryFilter } from 'mongoose';
 import type { ITask } from '@campus/core/models/Task';
 
+const MOST_OPEN = 300;
+const RECENTLY_FINISHED = 60;
+
 /**
  * Lists the caller's tasks.
  *
@@ -18,24 +21,22 @@ import type { ITask } from '@campus/core/models/Task';
 export const GET = route({ query: taskQuerySchema }, async ({ actor, query }) => {
   await materialiseRecurringTasks(actor.id);
 
-  const filter: QueryFilter<ITask> = { user: actor.id, isTemplate: false };
-  if (query.type) filter.type = query.type;
-  if (!query.includeCompleted) filter.status = { $ne: 'completed' };
-
-  const [tasks, templates] = await Promise.all([
-    Task.find(filter)
-      // Undated tasks sort last rather than jumping to the top as nulls.
-      .sort({ status: 1, dueAt: 1, createdAt: -1 })
-      .limit(300)
-      .lean(),
-    Task.find({ user: actor.id, isTemplate: true }).sort({ createdAt: -1 }).lean(),
+  const own: QueryFilter<ITask> = { user: actor.id, isTemplate: false, ...(query.type ? { type: query.type } : {}) };
+  const [open, finished, templates, everFinished] = await Promise.all([
+    // Asked for apart from finished ones, which pile up for years and must never crowd these out.
+    Task.find({ ...own, status: { $ne: 'completed' } }).sort({ dueAt: 1, createdAt: -1 }).limit(MOST_OPEN).lean(),
+    query.includeCompleted ? Task.find({ ...own, status: 'completed' }).sort({ completedAt: -1 }).limit(RECENTLY_FINISHED).lean() : [],
+    Task.find({ user: actor.id, isTemplate: true }).sort({ createdAt: -1 }).limit(100).lean(),
+    Task.countDocuments({ ...own, status: 'completed' }),
   ]);
+  // Undated tasks go last rather than jumping to the top as nulls.
+  const tasks = [...open.filter(({ dueAt }) => dueAt), ...open.filter(({ dueAt }) => !dueAt), ...finished];
 
   return ok({
     tasks: tasks.map(serialiseTask),
     /** Recurring habits, shown separately from one-off to-dos. */
     habits: templates.map(serialiseTask),
-    summary: summarise(tasks),
+    summary: { ...summarise(open), completed: everFinished },
   });
 });
 
@@ -137,20 +138,15 @@ function serialiseTask(task: Omit<ITask, '_id'> & { _id: unknown }) {
   return { ...task, _id: String(task._id) };
 }
 
-function summarise(tasks: Array<{ status: string; dueAt?: Date | null }>) {
+function summarise(tasks: Array<{ dueAt?: Date | null }>) {
   const now = Date.now();
   let pending = 0;
-  let completed = 0;
   let overdue = 0;
   let dueToday = 0;
 
   const endOfToday = endOfDay();
 
   for (const task of tasks) {
-    if (task.status === 'completed') {
-      completed += 1;
-      continue;
-    }
     pending += 1;
     if (!task.dueAt) continue;
     const due = new Date(task.dueAt).getTime();
@@ -158,5 +154,5 @@ function summarise(tasks: Array<{ status: string; dueAt?: Date | null }>) {
     else if (due <= endOfToday.getTime()) dueToday += 1;
   }
 
-  return { pending, completed, overdue, dueToday };
+  return { pending, overdue, dueToday };
 }

@@ -119,7 +119,7 @@ export async function sendEmail(message: OutgoingEmail): Promise<boolean> {
 
   try {
     const resend = new Resend(env.RESEND_API_KEY);
-    const { error } = await resend.emails.send({
+    const send = () => resend.emails.send({
       ...toProvider(message),
       ...(message.attachments?.length
         ? {
@@ -131,6 +131,12 @@ export async function sendEmail(message: OutgoingEmail): Promise<boolean> {
           }
         : {}),
     });
+    let { error } = await send();
+    // The provider takes a few a second. A busy moment is worth waiting out.
+    for (let tries = 1; error?.name === 'rate_limit_exceeded' && tries <= 4; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, tries * 600));
+      ({ error } = await send());
+    }
     if (error) {
       console.error('[email] provider rejected the message:', error);
       return false;

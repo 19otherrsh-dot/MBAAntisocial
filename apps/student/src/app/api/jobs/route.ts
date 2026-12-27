@@ -1,5 +1,5 @@
 import { seenFrom } from '@campus/core/membership/access';
-import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
+import { route, ok, created, oneMore, pageFrom, paginate } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createJobSchema, jobQuerySchema, objectId } from '@/lib/validation';
 import { instituteFor } from '@campus/core/institutes/directory';
@@ -31,15 +31,7 @@ export const GET = route({ query: jobQuerySchema }, async ({ actor, query }) => 
   // remember to take it down. Filtered in the query so page counts stay true.
   filter.$or = [{ closesAt: { $exists: false } }, { closesAt: null }, { closesAt: { $gte: new Date() } }];
 
-  const [jobs, total] = await Promise.all([
-    Job.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .populate('author', AUTHOR_FIELDS)
-      .lean(),
-    Job.countDocuments(filter),
-  ]);
+  const { rows: jobs, pagination } = pageFrom(query, await Job.find(filter).sort({ createdAt: -1 }).skip(skip).limit(oneMore(query)).populate('author', AUTHOR_FIELDS).lean());
 
   return ok({
     jobs: jobs.map((job) => ({
@@ -47,7 +39,7 @@ export const GET = route({ query: jobQuerySchema }, async ({ actor, query }) => 
       _id: String(job._id),
       isOwn: String((job.author as { _id?: unknown })?._id ?? job.author) === actor.id,
     })),
-    pagination: pageMeta(query, total),
+    pagination,
   });
 });
 

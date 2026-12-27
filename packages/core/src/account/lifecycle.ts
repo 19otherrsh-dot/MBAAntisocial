@@ -6,7 +6,6 @@ import Contact from '../models/Contact';
 import LedgerEntry from '../models/LedgerEntry';
 import Notification from '../models/Notification';
 import Message from '../models/Message';
-import Post from '../models/Post';
 import RoomMessage from '../models/RoomMessage';
 import StudyRoom from '../models/StudyRoom';
 import Job from '../models/Job';
@@ -33,6 +32,9 @@ import { PAYMENT_DATA } from '../payments/personal-data';
 import { UPLOAD_DATA } from '../uploads/personal-data';
 import { BLOCK_DATA } from '../safety/personal-data';
 import type { EraseOptions, PersonalData } from './personal-data';
+import { FEED_DATA } from '../feed/personal-data';
+import Conversation from '../models/Conversation';
+import WeekScore from '../models/WeekScore';
 
 /**
  * Account export and deletion — the data-subject rights a commercial product
@@ -40,7 +42,7 @@ import type { EraseOptions, PersonalData } from './personal-data';
  */
 
 /** Areas that look after their own part. Add a new one here. Giving goes first: if someone's bank cannot be told to stop, nothing is deleted. Bookings go before payments, which their refunds come from, and files last. */
-const AREAS: readonly PersonalData[] = [GIVING_DATA, ALUMNI_DATA, CV_DATA, PRACTICE_DATA, CARD_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, BLOCK_DATA, UPLOAD_DATA];
+const AREAS: readonly PersonalData[] = [GIVING_DATA, FEED_DATA, ALUMNI_DATA, CV_DATA, PRACTICE_DATA, CARD_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, BLOCK_DATA, UPLOAD_DATA];
 
 /** Everything stored about one person, as plain JSON. Secrets are excluded. */
 export async function exportAccount(userId: string) {
@@ -53,7 +55,6 @@ export async function exportAccount(userId: string) {
     ledger,
     notifications,
     messages,
-    posts,
     questions,
     resources,
     whispers,
@@ -71,7 +72,6 @@ export async function exportAccount(userId: string) {
     LedgerEntry.find({ user: id }).sort({ createdAt: 1 }).lean(),
     Notification.find({ user: id }).lean(),
     Message.find({ $or: [{ sender: id }, { receiver: id }] }).sort({ createdAt: 1 }).lean(),
-    Post.find({ author: id }).lean(),
     InterviewQuestion.find({ contributor: id }).lean(),
     Resource.find({ author: id }).lean(),
     Whisper.find({ author: id }).lean(),
@@ -98,7 +98,6 @@ export async function exportAccount(userId: string) {
     ledger,
     notifications,
     messages,
-    posts,
     interviewQuestions: questions,
     resources,
     courseReviews: whispers,
@@ -137,10 +136,10 @@ export async function deleteAccount(userId: string, options: EraseOptions = {}):
     AiUsage.deleteMany({ user: id }),
     PushSubscription.deleteMany({ user: id }),
     LedgerEntry.deleteMany({ user: id }),
+    WeekScore.deleteMany({ user: id }),
     Notification.deleteMany({ $or: [{ user: id }, { actor: id }] }),
     Message.deleteMany({ $or: [{ sender: id }, { receiver: id }] }),
-    Post.deleteMany({ author: id }),
-    Post.updateMany({ 'comments.author': id }, { $pull: { comments: { author: id } } }),
+    Conversation.deleteMany({ people: id }),
     RoomMessage.deleteMany({ author: id }),
     StudyRoom.deleteMany({ createdBy: id }),
     Job.deleteMany({ author: id }),

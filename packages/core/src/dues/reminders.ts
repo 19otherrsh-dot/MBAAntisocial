@@ -1,9 +1,9 @@
 import type { ReminderRule } from '../jobs/reminders';
 import { DuesMember } from '../models/Dues';
 import { formatDate } from '../utils';
+import { chunksOf } from '../batches';
 
 const DAY = 86_400_000;
-const BATCH = 1000;
 
 /** When people hear about a membership running out: how many days before it does, and for how long the message still makes sense. */
 const STEPS = [
@@ -14,15 +14,13 @@ const STEPS = [
 
 export const membershipEnding: ReminderRule = {
   name: 'membership_ending',
-  async collect(now) {
-    const found = await Promise.all(
-      STEPS.map(async ({ id, from, to, title, body }) =>
-        (await DuesMember.find({ lifetime: false, endsAt: { $gt: new Date(now.getTime() + from * DAY), $lte: new Date(now.getTime() + to * DAY) } }).limit(BATCH).select('user endsAt').lean()).map((member) => ({
-          key: `dues:${String(member._id)}:${member.endsAt!.getTime()}:${id}`,
-          notification: { user: member.user, kind: 'membership' as const, app: 'alumni' as const, href: '/membership', title: title(formatDate(member.endsAt!)), body, entityType: 'membership', entity: member._id },
-        }))
-      )
-    );
-    return found.flat();
+  async *collect(now) {
+    for (const { id, from, to, title, body } of STEPS) {
+      const ending = DuesMember.find({ lifetime: false, endsAt: { $gt: new Date(now.getTime() + from * DAY), $lte: new Date(now.getTime() + to * DAY) } }).select('user endsAt').lean().cursor();
+      for await (const members of chunksOf(ending)) yield members.map((member) => ({
+        key: `dues:${String(member._id)}:${member.endsAt!.getTime()}:${id}`,
+        notification: { user: member.user, kind: 'membership' as const, app: 'alumni' as const, href: '/membership', title: title(formatDate(member.endsAt!)), body, entityType: 'membership', entity: member._id },
+      }));
+    }
   },
 };

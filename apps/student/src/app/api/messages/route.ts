@@ -9,6 +9,7 @@ import User from '@campus/core/models/User';
 import { publish } from '@campus/core/pusherServer';
 import { userChannel } from '@campus/core/realtime';
 import { apartFrom } from '@campus/core/safety/blocks';
+import { conversationsOf, markRead, sendMessage } from '@campus/core/messaging/conversations';
 
 /**
  * Direct messages, gated by `lib/connections.ts`.
@@ -28,51 +29,10 @@ const sendSchema = z.object({
   content: z.string().trim().min(1, 'Write something first.').max(2000, 'That is too long.'),
 });
 
-/** A message with both parties populated, as the conversation list reads them. */
-interface PopulatedMessage {
-  _id: unknown;
-  content: string;
-  createdAt: Date;
-  read?: boolean;
-  sender: { _id: { toString(): string }; name: string; image?: string };
-  receiver: { _id: { toString(): string }; name: string; image?: string };
-}
-
 export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   if (!query.peerId) {
     const apart = await apartFrom(actor.id);
-    const messages = await Message.find({
-      $or: [{ sender: actor.id, receiver: { $nin: apart } }, { receiver: actor.id, sender: { $nin: apart } }],
-    })
-      .sort({ createdAt: -1 })
-      .limit(300)
-      .populate('sender', 'name image')
-      .populate('receiver', 'name image')
-      .lean();
-
-    // Collapse to one row per counterpart, newest first.
-    const peers = new Map<string, unknown>();
-    for (const msg of messages as unknown as PopulatedMessage[]) {
-      const isSender = msg.sender._id.toString() === actor.id;
-      const peer = isSender ? msg.receiver : msg.sender;
-      const key = peer._id.toString();
-      const unread = !isSender && !msg.read;
-      const existing = peers.get(key) as { unreadCount: number } | undefined;
-      if (existing) {
-        if (unread) existing.unreadCount += 1;
-        continue;
-      }
-
-      peers.set(key, {
-        user: peer,
-        lastMessage: msg.content,
-        time: msg.createdAt,
-        unread,
-        unreadCount: unread ? 1 : 0,
-      });
-    }
-
-    return ok({ conversations: Array.from(peers.values()) });
+    return ok({ conversations: await conversationsOf(actor.id, apart) });
   }
 
   // Reading a thread requires the same standing as writing one — otherwise the
@@ -93,10 +53,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   ]);
   if (!peer) throw ApiError.notFound('That person could not be found.');
 
-  await Message.updateMany(
-    { sender: query.peerId, receiver: actor.id, read: false },
-    { $set: { read: true } }
-  );
+  await markRead(actor.id, query.peerId);
 
   /*
    * The peer comes back with the thread so a conversation can be opened before
@@ -125,11 +82,7 @@ export const POST = route({ body: sendSchema, rateLimit: 'write' }, async ({ act
 
   await assertCanMessage(actor.id, actor.role, body.receiverId);
 
-  const message = await Message.create({
-    sender: actor.id,
-    receiver: body.receiverId,
-    content: body.content,
-  });
+  const message = await sendMessage(actor.id, body.receiverId, body.content);
 
   const populated = {
     _id: String(message._id),

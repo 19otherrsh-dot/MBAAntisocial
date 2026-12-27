@@ -15,6 +15,10 @@ const load = async () => ({
   directory: await import('@campus/core/institutes/directory'),
   reach: await import('@campus/core/feed/reach'),
   access: await import('@/lib/feed/access'),
+  service: await import('@/lib/feed/service'),
+  discussion: await import('@campus/core/feed/discussion'),
+  replies: await import('@campus/core/models/Discussion'),
+  lifecycle: await import('@campus/core/account/lifecycle'),
   reports: await import('@/lib/moderation/file'),
   targets: await import('@/lib/moderation/targets'),
   blocks: await import('@campus/core/safety/blocks'),
@@ -127,8 +131,7 @@ it('a report goes to the college it was posted from, and three of them put a pos
   assert.ok((await reads(readers[0])).includes('something nasty'));
 
   // A reply is dealt with where the post is, and only by someone who can read it.
-  const reply = { _id: new Types.ObjectId(), author: new Types.ObjectId(readers[0].id), content: 'also nasty', markedUseful: false, createdAt: new Date() };
-  await lib.Post.updateOne({ _id: post._id }, { $push: { comments: reply } });
+  const reply = await lib.discussion.addReply(post, readers[0].id, 'also nasty');
   await file(readers[3], String(reply._id), String(post._id));
   assert.equal((await lib.Report.findOne({ target: reply._id }).lean())?.campus, home);
   const secret = await write(author, 'campus', 'only here');
@@ -168,4 +171,55 @@ it('the new college year moves everyone who is due, once', async () => {
   assert.deepEqual(await now(second), [3, true, 'mentor', 3]);
   assert.deepEqual(await now(first), [2, false, 'student', 2]);
   assert.equal(await lib.year.moveUp(july), 0);
+});
+
+it('reactions and replies are counted right, however they arrive', async () => {
+  const campus = await college('Discuss');
+  const [asker, helper, other] = [await person(campus, 'arts'), await person(campus, 'arts'), await person(campus, 'arts')];
+  const post = await write(asker, 'campus', 'a question');
+  const id = String(post._id);
+  // Two taps at the same moment are one reaction, and one more takes it back.
+  await Promise.all([lib.discussion.toggleReaction(id, helper.id, 'useful'), lib.discussion.toggleReaction(id, other.id, 'useful')]);
+  assert.deepEqual(await lib.service.react(asker, id, 'funny'), { reaction: 'funny', active: true, count: 1 });
+  assert.deepEqual(await lib.service.react(helper, id, 'useful'), { reaction: 'useful', active: false, count: 1 });
+
+  const { reply } = await lib.service.reply(helper, id, 'the answer');
+  await lib.service.reply(other, id, 'not the answer');
+  await assert.rejects(lib.service.markUseful(helper, id, reply._id), refuses(403));
+  await lib.service.markUseful(asker, id, reply._id);
+  const page = await lib.service.readFeed(asker, { scope: 'college', category: 'all', limit: 20 });
+  const [shown] = page.posts.filter((each) => each._id === id);
+  assert.deepEqual([shown.commentCount, shown.reactions.useful, shown.myReactions.funny, shown.myReactions.useful, shown.answer?.content], [2, 1, true, false, 'the answer']);
+  assert.ok(!JSON.stringify(page).includes('memberships'));
+
+  // Someone blocked is neither shown nor counted.
+  await lib.blocks.blockPerson(asker.id, other.id);
+  const [after] = (await lib.service.readFeed(asker, { scope: 'college', category: 'all', limit: 20 })).posts.filter((each) => each._id === id);
+  assert.equal(after.commentCount, 1);
+  assert.deepEqual((await lib.service.readReplies(asker, id)).replies.map(({ content }) => content), ['the answer']);
+
+  // Leaving takes someone's words and reactions along, and the numbers follow.
+  assert.equal(((await lib.lifecycle.exportAccount(helper.id)) as { postReplies: unknown[] }).postReplies.length, 1);
+  await lib.lifecycle.deleteAccount(helper.id);
+  const left = await lib.Post.findById(id).lean();
+  assert.equal(left!.commentCount, 1);
+  await lib.lifecycle.deleteAccount(asker.id);
+  assert.equal(await lib.replies.PostReply.countDocuments({ post: post._id }), 0);
+  assert.equal(await lib.replies.PostReaction.countDocuments({ post: post._id }), 0);
+});
+
+it('a long conversation and a long feed come a part at a time, with nothing twice', async () => {
+  const campus = await college('Long');
+  const [asker, helper] = [await person(campus, 'arts'), await person(campus, 'arts')];
+  const post = await write(asker, 'campus', 'long one');
+  for (let i = 0; i < 25; i += 1) {
+    await lib.replies.PostReply.create({ post: post._id, campus, author: helper.id, content: `reply ${i}`, createdAt: new Date(Date.now() + i * 1000) });
+    await lib.Post.create({ author: asker.id, campus, portal: 'arts', audience: 'campus', content: `post ${i}`, createdAt: new Date(Date.now() - (i + 1) * 60_000) });
+  }
+  const first = await lib.service.readReplies(asker, String(post._id));
+  const rest = await lib.service.readReplies(asker, String(post._id), first.replies.at(-1)!.createdAt);
+  assert.deepEqual([first.more, rest.more, first.replies.length + rest.replies.length], [true, false, 25]);
+  const top = await lib.service.readFeed(asker, { scope: 'college', category: 'all', limit: 20 });
+  const older = await lib.service.readFeed(asker, { scope: 'college', category: 'all', limit: 20, before: top.posts.at(-1)!.createdAt });
+  assert.deepEqual([top.more, older.more, new Set([...top.posts, ...older.posts].map(({ _id }) => _id)).size], [true, false, 26]);
 });

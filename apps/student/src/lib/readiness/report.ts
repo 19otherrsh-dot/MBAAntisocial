@@ -11,6 +11,8 @@ import User from '@campus/core/models/User';
 import { dayKey } from '@campus/core/time';
 import { protect, type Counted, type SafeGroup, type Shown } from './protect';
 import { READINESS_STEPS, READY_AT } from './steps';
+import { inParallel } from '@campus/core/batches';
+import { enqueue, type JobHandler } from '@campus/core/jobs/queue';
 
 /** Everyone here to be placed. Seniors who host are `mentor`s, and are placed too. */
 const PLACED = { role: { $in: ['student', 'mentor'] as const }, active: true };
@@ -86,9 +88,20 @@ export type Readiness = Awaited<ReturnType<typeof readinessFor>>;
 /** Keeps a figure for every day, whether or not anyone looked. */
 export const DAILY_READINESS: Chore = {
   name: 'daily_readiness',
+  // Looking at everyone in a college takes a while, so each is a job of its own.
   async run() {
-    const now = new Date();
-    for (const institute of await institutes.list()) if (institute.id && institute.status === 'active' && institute.apps.student) await today(institute.key, now);
+    const day = dayKey(new Date());
+    const open = (await institutes.list()).filter((institute) => institute.id && institute.status === 'active' && institute.apps.student);
+    await inParallel(open, 10, ({ key }) => enqueue({ type: READINESS_JOB, campus: key, payload: { campus: key }, dedupeKey: `readiness:${day}:${key}` }));
+  },
+};
+
+const READINESS_JOB = 'readiness.daily';
+export const readinessHandler: JobHandler<{ campus: string }> = {
+  type: READINESS_JOB,
+  async run({ campus }) {
+    await today(campus, new Date());
+    return { done: true };
   },
 };
 

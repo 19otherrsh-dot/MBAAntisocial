@@ -19,7 +19,7 @@ export interface IOfferDocument extends IOffer, Document {}
 
 const OfferSchema = new Schema<IOfferDocument>(
   {
-    campus: { type: String, required: true, index: true },
+    campus: { type: String, required: true },
     company: { type: String, required: true, maxlength: 100 },
     // Empty when a name has no letters to key on; the report still counts.
     companyKey: { type: String, default: '' },
@@ -38,6 +38,7 @@ OfferSchema.pre('validate', function normaliseCompany() {
 });
 
 OfferSchema.index({ campus: 1, companyKey: 1, createdAt: -1 });
+OfferSchema.index({ campus: 1, createdAt: -1 });
 
 const Offer: Model<IOfferDocument> =
   mongoose.models.Offer || mongoose.model<IOfferDocument>('Offer', OfferSchema);

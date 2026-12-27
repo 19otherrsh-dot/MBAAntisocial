@@ -134,6 +134,9 @@ ApplicationSchema.pre('validate', function normaliseCompany() {
  */
 ApplicationSchema.index({ user: 1, stage: 1, updatedAt: -1 });
 ApplicationSchema.index({ user: 1, 'rounds.scheduledAt': 1 });
+ApplicationSchema.index({ 'rounds.scheduledAt': 1 });
+ApplicationSchema.index({ campus: 1, stage: 1 });
+ApplicationSchema.index({ campus: 1, companyKey: 1 });
 // Prevents the same company/role being tracked twice by one person.
 ApplicationSchema.index({ user: 1, companyKey: 1, role: 1 }, { unique: true });
 

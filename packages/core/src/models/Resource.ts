@@ -109,11 +109,15 @@ const ResourceSchema = new Schema<IResource, ResourceModel>(
 
 ResourceSchema.index({ campus: 1, course: 1, createdAt: -1 });
 ResourceSchema.index({ campus: 1, portal: 1, createdAt: -1 });
-ResourceSchema.index({ campus: 1, upvoteCount: -1 });
+ResourceSchema.index({ campus: 1, createdAt: -1 });
+ResourceSchema.index({ campus: 1, upvoteCount: -1, createdAt: -1 });
+ResourceSchema.index({ campus: 1, downloads: -1, createdAt: -1 });
+ResourceSchema.index({ campus: 1, portal: 1, upvoteCount: -1, createdAt: -1 });
 ResourceSchema.index({ author: 1, createdAt: -1 });
+// The college comes first, so a search never reads another college's words.
 ResourceSchema.index(
-  { title: 'text', description: 'text', course: 'text', tags: 'text' },
-  { weights: { title: 10, course: 6, tags: 4, description: 1 }, name: 'resource_search' }
+  { campus: 1, title: 'text', description: 'text', course: 'text', tags: 'text' },
+  { weights: { title: 10, course: 6, tags: 4, description: 1 }, name: 'resource_search_by_college' }
 );
 
 const Resource =

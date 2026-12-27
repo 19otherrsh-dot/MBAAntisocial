@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import User, { type Membership } from '../models/User';
 import { ApiError } from '../api/errors';
 import { homeMembershipOf } from './access';
+import { refreshPlace } from '../league/week';
 
 /**
  * Writing memberships. Everything that changes one goes through here, because
@@ -32,6 +33,7 @@ export async function changeMembership(userId: string, campus: string, change: M
     { runValidators: true }
   );
   if (result.matchedCount === 0) throw ApiError.notFound('That person is not on your campus.');
+  if ('suspendedAt' in change) await refreshPlace(userId);
 }
 
 /** Adds a college to an existing account. False when they already belong to it. */
@@ -45,6 +47,7 @@ export async function joinCollege(
     { $push: { memberships: { _id: new Types.ObjectId(), ...membership, joinedAt: new Date(), suspensionReason: '' } } },
     { runValidators: true }
   );
+  if (result.modifiedCount === 1) await refreshPlace(userId);
   return result.modifiedCount === 1;
 }
 

@@ -84,7 +84,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     );
   }
 
-  if (method !== 'GET' && !path.startsWith('/api/game')) notifyMutation();
+  if (method !== 'GET') {
+    // What pages remember may no longer be so. See `answers`.
+    window.dispatchEvent(new Event('api:changed'));
+    if (!path.startsWith('/api/game')) notifyMutation();
+  }
   return payload as T;
 }
 

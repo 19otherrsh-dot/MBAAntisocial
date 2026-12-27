@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Types } from 'mongoose';
 import { isolatedDatabase, it } from '@campus/core/testing/db';
 import { helpers, load, type Lib } from './support';
+import { allOf } from '@campus/core/batches';
 
 let lib: Lib;
 isolatedDatabase('alumni-report', async () => { lib = await load(); });
@@ -113,7 +114,7 @@ it('an alum is reminded once about a student who is waiting', async () => {
   await programme(campus, 1, { status: 'requested', mentor, student });
   await programme(campus, 40, { status: 'requested', mentor, student });
   await programme(campus, 4, { status: 'active', mentor, student });
-  const mine = async () => (await lib.reminders.unanswered.collect(NOW)).filter(({ notification }) => String(notification.user) === String(mentor));
+  const mine = async () => (await allOf(lib.reminders.unanswered.collect(NOW))).filter(({ notification }) => String(notification.user) === String(mentor));
   assert.equal((await mine()).length, 1);
   await lib.reminders.runReminders(NOW, [lib.reminders.unanswered]);
   const again = await lib.reminders.runReminders(NOW, [lib.reminders.unanswered]);

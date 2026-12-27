@@ -81,6 +81,10 @@ const TaskSchema = new Schema<ITask, TaskModel>(
 
 // Main list view: a user's live tasks in deadline order.
 TaskSchema.index({ user: 1, isTemplate: 1, status: 1, dueAt: 1 });
+// Finished ones, latest first.
+TaskSchema.index({ user: 1, isTemplate: 1, status: 1, completedAt: -1 });
+// Reminders, which look across everyone.
+TaskSchema.index({ dueAt: 1 }, { partialFilterExpression: { isTemplate: false } });
 // Instance generation sweep.
 TaskSchema.index({ user: 1, isTemplate: 1, recurrence: 1 });
 // Prevents a double-generated instance for the same template and day.

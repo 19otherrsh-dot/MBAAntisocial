@@ -52,6 +52,7 @@ const JoinRequestSchema = new Schema<IJoinRequest>(
 JoinRequestSchema.index({ campus: 1, email: 1 }, { unique: true, partialFilterExpression: { status: 'waiting' } });
 JoinRequestSchema.index({ campus: 1, status: 1, gradYear: 1, createdAt: 1 });
 JoinRequestSchema.index({ user: 1 });
+JoinRequestSchema.index({ email: 1 });
 // Decided or abandoned, it has served its purpose.
 JoinRequestSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
 

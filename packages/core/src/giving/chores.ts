@@ -7,6 +7,7 @@ import { collect } from '../payments/settle';
 import { DAY_MS } from '../time';
 import { formatDate } from '../utils';
 import { stopAtBank } from './give';
+import { chunksOf } from '../batches';
 
 const BATCH = 500;
 /** When someone hears about a gift they have promised: how many days after it falls due. After the last, we leave them be. */
@@ -18,19 +19,20 @@ const STEPS = [
 
 export const giftDue: ReminderRule = {
   name: 'gift_due',
-  async collect(now) {
-    const found = await Promise.all(STEPS.map(async ({ id, from, to, title }) => {
-      const pledges = await Pledge.find({ status: 'active', mandate: { $exists: false }, nextOn: { $gt: new Date(now.getTime() - to * DAY_MS), $lte: new Date(now.getTime() - from * DAY_MS) } }).limit(BATCH).lean<IPledge[]>();
-      const appeals = new Map((await Appeal.find({ _id: { $in: pledges.map(({ appeal }) => appeal) } }).select('title').lean()).map((appeal) => [String(appeal._id), appeal.title]));
-      return pledges.map((pledge) => ({
-        key: `gift:${String(pledge._id)}:${pledge.nextOn!.getTime()}:${id}`,
-        notification: {
-          user: pledge.user, kind: 'giving' as const, app: 'alumni' as const, href: '/gifts', entityType: 'pledge', entity: pledge._id,
-          title: title(inRupees(pledge.amount), formatDate(pledge.nextOn!)), body: `For ${appeals.get(String(pledge.appeal)) ?? 'your college'}. You can give it, or stop, under You, Giving.`,
-        },
-      }));
-    }));
-    return found.flat();
+  async *collect(now) {
+    for (const { id, from, to, title } of STEPS) {
+      const promised = Pledge.find({ status: 'active', mandate: { $exists: false }, nextOn: { $gt: new Date(now.getTime() - to * DAY_MS), $lte: new Date(now.getTime() - from * DAY_MS) } }).lean<IPledge>().cursor();
+      for await (const pledges of chunksOf(promised)) {
+        const appeals = new Map((await Appeal.find({ _id: { $in: pledges.map(({ appeal }) => appeal) } }).select('title').lean()).map((appeal) => [String(appeal._id), appeal.title]));
+        yield pledges.map((pledge) => ({
+          key: `gift:${String(pledge._id)}:${pledge.nextOn!.getTime()}:${id}`,
+          notification: {
+            user: pledge.user, kind: 'giving' as const, app: 'alumni' as const, href: '/gifts', entityType: 'pledge', entity: pledge._id,
+            title: title(inRupees(pledge.amount), formatDate(pledge.nextOn!)), body: `For ${appeals.get(String(pledge.appeal)) ?? 'your college'}. You can give it, or stop, under You, Giving.`,
+          },
+        }));
+      }
+    }
   },
 };
 

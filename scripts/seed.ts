@@ -19,7 +19,7 @@ import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Task from '@campus/core/models/Task';
 import Resource from '@campus/core/models/Resource';
-import Post from '@campus/core/models/Post';
+import Post, { type IPost } from '@campus/core/models/Post';
 import CaseComp from '@campus/core/models/CaseComp';
 import LedgerEntry from '@campus/core/models/LedgerEntry';
 import Notification from '@campus/core/models/Notification';
@@ -46,6 +46,12 @@ import { ALUMNI_EMAILS, clearAlumni, seedAlumni } from './seed-alumni';
 import { zonedParts, zonedTime, dayKey, startOfWeek } from '@campus/core/time';
 import { place } from '@campus/core/portals/studies';
 import { FIELD_EMAILS, seedFields } from './seed-fields';
+import { deletePosts } from '@campus/core/feed/discussion';
+import { PostReply, type IPostReply } from '@campus/core/models/Discussion';
+import { addToWeek } from '@campus/core/league/week';
+import { sendMessage } from '@campus/core/messaging/conversations';
+import Conversation from '@campus/core/models/Conversation';
+import WeekScore from '@campus/core/models/WeekScore';
 
 const CAMPUS = 'IIM Ahmedabad';
 const mba = (year: number) => place({ portal: 'management', course: 'MBA', department: '', years: 2, year });
@@ -121,6 +127,8 @@ const JUNIORS = [
   { name: 'Tanvi Rao', email: 'tanvi@iima.ac.in', specializations: ['Consulting', 'Sustainability'] },
 ];
 
+type SeedPost = Pick<IPost, 'author' | 'content' | 'category' | 'commentCount' | 'createdAt' | 'resolvedAt'> & { comments?: Array<Pick<IPostReply, 'author' | 'content' | 'markedUseful' | 'createdAt'>> };
+
 async function seed() {
   await connectDB();
   console.log(`Connected to ${mongoose.connection.name}`);
@@ -137,8 +145,11 @@ async function seed() {
       InterviewSlot.deleteMany({ mentor: { $in: existingIds } }),
       Task.deleteMany({ user: { $in: existingIds } }),
       Resource.deleteMany({ author: { $in: existingIds } }),
-      Post.deleteMany({ author: { $in: existingIds } }),
+      Post.find({ author: { $in: existingIds } }).distinct('_id').then(deletePosts),
+      PostReply.deleteMany({ author: { $in: existingIds } }),
       LedgerEntry.deleteMany({ user: { $in: existingIds } }),
+      WeekScore.deleteMany({ user: { $in: existingIds } }),
+      Conversation.deleteMany({ people: { $in: existingIds } }),
       Notification.deleteMany({ user: { $in: existingIds } }),
       Report.deleteMany({ reporter: { $in: existingIds } }),
       Application.deleteMany({ user: { $in: existingIds } }),
@@ -573,7 +584,7 @@ async function seed() {
   console.log(`Created ${tasks.length} tasks for ${JUNIORS[0].name}.`);
 
   // ── Feed ─────────────────────────────────────────────────────────────────
-  const posts = [
+  const posts: SeedPost[] = [
     {
       author: juniors[1]._id,
       content:
@@ -624,9 +635,11 @@ async function seed() {
     },
   ];
 
-  await Post.insertMany(
-    posts.map((post) => ({ ...post, campus: CAMPUS, portal: 'management' as const, batch: BATCH, links: [] }))
-  );
+  for (const post of posts) {
+    const { author, content, category, commentCount, createdAt, resolvedAt } = post;
+    const { _id } = await Post.create({ author, content, category, commentCount, createdAt, resolvedAt, campus: CAMPUS, portal: 'management', batch: BATCH, links: [] });
+    await PostReply.insertMany((post.comments ?? []).map((reply) => ({ ...reply, post: _id, campus: CAMPUS })));
+  }
   console.log(`Created ${posts.length} posts.`);
 
   // ── Placement pipeline ───────────────────────────────────────────────────
@@ -1105,22 +1118,16 @@ async function seed() {
   );
 
   // ── A DM thread, opened by the completed session between Priya and Meera ──
-  await Message.insertMany([
-    {
-      sender: juniors[2]._id,
-      receiver: seniors[2]._id,
-      content: 'Thanks again for Tuesday. I rewrote my answers to lead with the point — could I send you two to look at?',
-      read: true,
-      createdAt: new Date(Date.now() - 2 * DAY),
-    },
-    {
-      sender: seniors[2]._id,
-      receiver: juniors[2]._id,
-      content: 'Send them over. Keep each under 90 seconds spoken and I will mark where I would have interrupted.',
-      read: false,
-      createdAt: new Date(Date.now() - DAY),
-    },
-  ]);
+  const thread = [
+    { from: juniors[2]._id, to: seniors[2]._id, days: 2, read: true, content: 'Thanks again for Tuesday. I rewrote my answers to lead with the point — could I send you two to look at?' },
+    { from: seniors[2]._id, to: juniors[2]._id, days: 1, read: false, content: 'Send them over. Keep each under 90 seconds spoken and I will mark where I would have interrupted.' },
+  ];
+  for (const { from, to, days, read, content } of thread) {
+    const { _id } = await sendMessage(String(from), String(to), content);
+    const at = new Date(Date.now() - days * DAY);
+    await Message.collection.updateOne({ _id }, { $set: { createdAt: at, read } });
+    await Conversation.updateOne({ people: { $all: [from, to] } }, { $set: { 'last.at': at, ...(read ? { [`unread.${String(to)}`]: 0 } : {}) } });
+  }
 
   // ── One report about a person, so the suspend path is demonstrable ───────
   await Report.create({
@@ -1159,6 +1166,7 @@ async function seed() {
     }
   });
   await LedgerEntry.insertMany(leagueRows);
+  for (const row of leagueRows) await addToWeek(row.user as mongoose.Types.ObjectId, row.amount as number, row.createdAt as Date);
 
   await seedPrep(CAMPUS, juniors, seniors, PASSWORD);
   console.log('Created two CVs, three group practices, two flashcard decks and six weeks of readiness figures.');

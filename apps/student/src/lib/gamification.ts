@@ -15,6 +15,7 @@ import {
 
 import { dayKey, daysBetween } from '@campus/core/time';
 import { track } from '@campus/core/analytics/track';
+import { addToWeek } from '@campus/core/league/week';
 
 export { dayKey };
 
@@ -127,7 +128,7 @@ export async function award(
     throw error;
   }
 
-  if (amount > 0) await User.updateOne({ _id: userId }, { $inc: { [rule.track]: amount } });
+  if (amount > 0) await Promise.all([User.updateOne({ _id: userId }, { $inc: { [rule.track]: amount } }), addToWeek(userId, amount)]);
 
   if (!RECEIVED.has(action)) await track(userId, { name: 'action_done', props: { action } });
 
@@ -143,10 +144,10 @@ export async function revoke(
   const entry = await LedgerEntry.findOneAndDelete({ user: userId, action, entity });
   if (!entry) return;
   // `$max` floors the result at zero so a total can never go negative.
-  const current = await User.findById(userId).select(entry.track).lean();
-  if (!current) return;
-  const next = Math.max(0, (current[entry.track] ?? 0) - entry.amount);
-  await User.updateOne({ _id: userId }, { $set: { [entry.track]: next } });
+  await Promise.all([
+    User.updateOne({ _id: userId }, [{ $set: { [entry.track]: { $max: [0, { $subtract: [{ $ifNull: [`$${entry.track}`, 0] }, entry.amount] }] } } }], { updatePipeline: true }),
+    addToWeek(userId, -entry.amount, entry.createdAt),
+  ]);
 }
 
 export interface StreakResult {
@@ -271,6 +272,7 @@ export interface LeaderboardRow {
   _id: string;
   name: string;
   image: string;
+  course: string;
   year: number;
   points: number;
   karma: number;
@@ -299,7 +301,7 @@ export async function getLeaderboard(
   const rows = await User.find(filter)
     .sort({ [track]: -1, name: 1 })
     .limit(limit)
-    .select('name image year points karma streak badges campus memberships')
+    .select('name image course year points karma streak badges campus memberships')
     .lean();
 
   const nameOf = await instituteNames();
@@ -307,6 +309,7 @@ export async function getLeaderboard(
     _id: row._id.toString(),
     name: row.name,
     image: row.image ?? '',
+    course: row.course ?? '',
     year: row.year,
     points: row.points,
     karma: row.karma,

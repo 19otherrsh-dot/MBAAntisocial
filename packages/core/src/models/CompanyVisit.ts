@@ -43,6 +43,7 @@ CompanyVisitSchema.pre('validate', function normaliseCompany() {
 });
 
 CompanyVisitSchema.index({ campus: 1, startsAt: 1 });
+CompanyVisitSchema.index({ startsAt: 1 });
 CompanyVisitSchema.index({ campus: 1, companyKey: 1, startsAt: 1 });
 
 const CompanyVisit =

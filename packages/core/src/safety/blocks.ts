@@ -4,6 +4,7 @@ import { sharedCampuses } from '../membership/access';
 import Block from '../models/Block';
 import User from '../models/User';
 import Post from '../models/Post';
+import { PostReply } from '../models/Discussion';
 
 /**
  * Blocking. Only the person who did it is told about it, and it works both
@@ -37,7 +38,7 @@ export async function blockPerson(by: string, who: string): Promise<void> {
 
 /** Someone at another college whose words people here may have read. */
 const wroteForEveryone = async (who: string): Promise<boolean> =>
-  Boolean(await Post.exists({ audience: 'everyone', $or: [{ author: who }, { 'comments.author': who }] }));
+  Boolean((await Post.exists({ author: who, audience: 'everyone' })) ?? (await PostReply.exists({ author: who, everyone: true })));
 
 export async function unblockPerson(by: string, who: string): Promise<void> {
   await Block.deleteOne({ by, who });

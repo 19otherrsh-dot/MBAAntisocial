@@ -70,6 +70,8 @@ MentoringProgrammeSchema.index({ mentor: 1, student: 1 }, { unique: true, partia
 MentoringProgrammeSchema.index({ mentor: 1, createdAt: -1 });
 MentoringProgrammeSchema.index({ student: 1, createdAt: -1 });
 MentoringProgrammeSchema.index({ campus: 1, status: 1 });
+MentoringProgrammeSchema.index({ status: 1, createdAt: 1 });
+MentoringProgrammeSchema.index({ status: 1, startedAt: 1 });
 
 const MentoringProgramme =
   (mongoose.models.MentoringProgramme as Model<IMentoringProgramme>) || mongoose.model<IMentoringProgramme>('MentoringProgramme', MentoringProgrammeSchema);

@@ -1,0 +1,87 @@
+/** What must stay true when there are many of everything. */
+import assert from 'node:assert/strict';
+import { Types } from 'mongoose';
+import { it, isolatedDatabase } from '@campus/core/testing/db';
+
+const load = async () => ({
+  User: (await import('@campus/core/models/User')).default,
+  Task: (await import('@campus/core/models/Task')).default,
+  ReminderLog: (await import('@campus/core/models/ReminderLog')).default,
+  Conversation: (await import('@campus/core/models/Conversation')).default,
+  reminders: await import('@/lib/jobs/reminders'),
+  runner: await import('@campus/core/jobs/reminders'),
+  week: await import('@campus/core/league/week'),
+  game: await import('@/lib/gamification'),
+  membership: await import('@campus/core/membership/service'),
+  messaging: await import('@campus/core/messaging/conversations'),
+  cache: await import('@campus/core/cache'),
+});
+let lib: Awaited<ReturnType<typeof load>>;
+isolatedDatabase('scale', async () => { lib = await load(); });
+let seq = 0;
+const person = async (campus: string, more: object = {}) =>
+  String((await lib.User.create({ name: `Person ${(seq += 1)}`, email: `scale${seq}@example.edu`, password: 'password123', campus, batch: '2025-27', portal: 'management', year: 1, role: 'student', ...more }))._id);
+
+it('everyone with something due is reminded once, however many there are', async () => {
+  const due = new Date(Date.now() + 5 * 3_600_000);
+  const people = Array.from({ length: 1_100 }, () => new Types.ObjectId());
+  await lib.Task.insertMany(people.map((user, i) => ({ user, title: `Due ${i}`, status: 'pending', dueAt: due })));
+  const rule = lib.reminders.REMINDER_RULES.filter(({ name }) => name === 'task_due');
+  // Out of time straight away, a run leaves the rest for the next.
+  const cut = await lib.runner.runReminders(new Date(), rule, 1);
+  assert.equal(cut.unfinished, true);
+  const rest = await lib.reminders.runReminders(new Date(), rule);
+  assert.equal(rest.unfinished, false);
+  assert.equal(cut.sent.task_due + rest.sent.task_due, 1_100);
+  assert.equal(await lib.ReminderLog.countDocuments({ key: /^task:/ }), 1_100);
+  assert.equal((await lib.reminders.runReminders(new Date(), rule)).sent.task_due, 0);
+});
+
+it('the weekly league adds up as it goes, and follows who wants to be on it', async () => {
+  const campus = 'League';
+  const [first, second, hidden] = [await person(campus, { leaderboardOptIn: true }), await person(campus, { leaderboardOptIn: true }), await person(campus)];
+  await Promise.all([lib.week.addToWeek(first, 30), lib.week.addToWeek(first, 20), lib.week.addToWeek(second, 40), lib.week.addToWeek(hidden, 500)]);
+  const board = await lib.week.weekBoard(campus, second);
+  assert.deepEqual(board.top.map(({ user, xp }) => [String(user), xp]), [[first, 50], [second, 40]]);
+  assert.deepEqual([board.rank, board.xp, board.gapToNext], [2, 40, 11]);
+  assert.equal((await lib.week.weekBoard(campus, hidden)).rank, null);
+
+  await lib.User.updateOne({ _id: hidden }, { $set: { leaderboardOptIn: true } });
+  await lib.week.refreshPlace(hidden);
+  assert.equal((await lib.week.weekBoard(campus, second)).rank, 3);
+  await lib.membership.changeMembership(hidden, campus, { suspendedAt: new Date() });
+  assert.equal((await lib.week.weekBoard(campus, second)).rank, 2);
+
+  // What is earned through the game lands there too, and leaves again when it is taken back.
+  const entity = new Types.ObjectId();
+  const { amount } = await lib.game.award(second, 'resource_shared', { entityType: 'resource', entity });
+  assert.equal((await lib.week.weekBoard(campus, second)).xp, 40 + amount);
+  await lib.game.revoke(second, 'resource_shared', entity);
+  assert.equal((await lib.week.weekBoard(campus, second)).xp, 40);
+});
+
+it('a conversation is one line in each person’s list, with what they have not read', async () => {
+  const [me, ann, ben] = [await person('Talk'), await person('Talk'), await person('Talk')];
+  await lib.messaging.sendMessage(me, ann, 'hello');
+  await lib.messaging.sendMessage(ann, me, 'hi');
+  await lib.messaging.sendMessage(ann, me, 'are you there?');
+  await lib.messaging.sendMessage(me, ben, 'later');
+  const mine = await lib.messaging.conversationsOf(me);
+  assert.deepEqual(mine.map(({ user, lastMessage, unreadCount }) => [String(user._id), lastMessage, unreadCount]), [[ben, 'later', 0], [ann, 'are you there?', 2]]);
+  await lib.messaging.markRead(me, ann);
+  assert.equal((await lib.messaging.conversationsOf(me))[1].unreadCount, 0);
+  assert.equal((await lib.messaging.conversationsOf(ann))[0].unreadCount, 1);
+  assert.deepEqual((await lib.messaging.conversationsOf(me, [new Types.ObjectId(ann)])).map(({ user }) => String(user._id)), [ben]);
+  assert.equal(await lib.Conversation.countDocuments({ people: me }), 2);
+});
+
+it('an answer is worked out once for everyone asking, and a failure is not kept', async () => {
+  let asked = 0;
+  const work = async () => { asked += 1; return asked; };
+  assert.deepEqual(await Promise.all([lib.cache.remember('a:1', 1000, work, 0), lib.cache.remember('a:1', 1000, work, 10)]), [1, 1]);
+  assert.equal(await lib.cache.remember('a:1', 1000, work, 2000), 2);
+  lib.cache.forget('a:');
+  assert.equal(await lib.cache.remember('a:1', 1000, work, 2001), 3);
+  await assert.rejects(lib.cache.remember('b', 1000, async () => { throw new Error('no'); }));
+  assert.equal(await lib.cache.remember('b', 1000, async () => 'yes'), 'yes');
+});

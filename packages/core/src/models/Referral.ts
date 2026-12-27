@@ -86,6 +86,8 @@ ReferralRequestSchema.index({ student: 1, createdAt: -1 });
 ReferralRequestSchema.index({ author: 1, status: 1 });
 ReferralRequestSchema.index({ cv: 1 }, { sparse: true });
 ReferralRequestSchema.index({ campus: 1, status: 1 });
+ReferralRequestSchema.index({ status: 1, createdAt: 1 });
+ReferralRequestSchema.index({ status: 1, updatedAt: 1 });
 
 /** Someone's CV. Read only through `referrals/cvs`, which checks who is asking. */
 export interface ICvFile {

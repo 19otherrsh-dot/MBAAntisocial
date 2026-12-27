@@ -4,6 +4,7 @@ import { isolatedDatabase, it } from '@campus/core/testing/db';
 import type { Actor } from '@campus/core/api/handler';
 import type { GiveInput } from '@campus/core/giving/give';
 import { helpers, load, status, type Lib } from './support';
+import { allOf } from '@campus/core/batches';
 
 let lib: Lib;
 isolatedDatabase('alumni-giving', async () => { lib = await load(); });
@@ -170,7 +171,7 @@ it('keeps a promise in parts, reminds when one is due, and stops when asked', as
   const starts = new Date(Date.now() + 2 * DAY);
   const { pledge: id, payment } = await give(asha.actor, { again: { every: 'month', times: 2, auto: false }, startsOn: starts });
   assert.equal(payment, undefined, 'nothing to pay today');
-  const due = async (now: Date) => (await lib.giving.giftDue.collect(now)).filter(({ notification }) => String(notification.user) === asha.actor.id).map(({ key }) => key.split(':').pop());
+  const due = async (now: Date) => (await allOf(lib.giving.giftDue.collect(now))).filter(({ notification }) => String(notification.user) === asha.actor.id).map(({ key }) => key.split(':').pop());
   assert.deepEqual([await due(new Date()), await due(new Date(starts.getTime() + DAY)), await due(new Date(starts.getTime() + 10 * DAY)), await due(new Date(starts.getTime() + 15 * DAY)), await due(new Date(starts.getTime() + 60 * DAY))], [['soon'], ['due'], [], ['late'], []]);
   await pay((await lib.giving.giveNext(asha.actor, id!)).payment);
   assert.deepEqual([(await pledge(id))!.given, (await pledge(id))!.status, (await pledge(id))!.nextOn! > starts], [1, 'active', true]);

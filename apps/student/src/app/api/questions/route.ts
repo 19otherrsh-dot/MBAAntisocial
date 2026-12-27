@@ -1,5 +1,5 @@
 import { seenFrom } from '@campus/core/membership/access';
-import { route, ok, created, paginate, pageMeta } from '@campus/core/api/handler';
+import { route, ok, created, oneMore, pageFrom, paginate } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createQuestionSchema, questionQuerySchema, questionActionSchema } from '@/lib/validation';
 import { award, revoke, grantBadge } from '@/lib/gamification';
@@ -11,8 +11,21 @@ import { companyKeyOf } from '@campus/core/company';
 import { QUESTION_FRESHNESS_MONTHS } from '@campus/core/constants';
 import type { QueryFilter } from 'mongoose';
 import type { IInterviewQuestion } from '@campus/core/models/InterviewQuestion';
+import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
 
 const CONTRIBUTOR_FIELDS = 'name image year batch karma badges memberships';
+
+const bankKey = (campus: string) => `questions:${campus}`;
+
+/** How much a college knows, and about whom. Drives the filter, and shows at a glance which employers are covered. */
+async function bankOf(campus: string) {
+  const rows = await InterviewQuestion.aggregate<{ _id: string; company: string; count: number }>([
+    { $match: { campus, hiddenAt: { $exists: false } } },
+    { $group: { _id: '$companyKey', company: { $first: '$company' }, count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+  ]);
+  return { total: rows.reduce((sum, { count }) => sum + count, 0), companies: rows.slice(0, 60).map(({ _id, company, count }) => ({ key: _id, company, count })) };
+}
 
 /**
  * The campus interview-question bank.
@@ -41,23 +54,17 @@ export const GET = route({ query: questionQuerySchema }, async ({ actor, query }
       ? { upvoteCount: -1, askedAt: -1 }
       : { askedAt: -1 };
 
-  const [questions, total, companies] = await Promise.all([
+  const [found, bank] = await Promise.all([
     InterviewQuestion.find(filter, query.search ? { score: { $meta: 'textScore' } } : {})
       .sort(sort as never)
       .skip(skip)
-      .limit(limit)
+      .limit(oneMore(query))
       .populate('contributor', CONTRIBUTOR_FIELDS)
       .lean(),
-    InterviewQuestion.countDocuments(filter),
-    // The company list drives the filter, and doubles as the coverage signal:
-    // a campus can see at a glance which employers it has intel on.
-    InterviewQuestion.aggregate<{ _id: string; company: string; count: number }>([
-      { $match: { campus: actor.campus, hiddenAt: { $exists: false } } },
-      { $group: { _id: '$companyKey', company: { $first: '$company' }, count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $limit: 60 },
-    ]),
+    // Working this out reads the whole bank, and it hardly changes from one minute to the next.
+    remember(bankKey(actor.campus), FIVE_MINUTES, () => bankOf(actor.campus)),
   ]);
+  const { rows: questions, pagination } = pageFrom(query, found);
 
   const staleBefore = new Date();
   staleBefore.setMonth(staleBefore.getMonth() - QUESTION_FRESHNESS_MONTHS);
@@ -69,8 +76,8 @@ export const GET = route({ query: questionQuerySchema }, async ({ actor, query }
 
   return ok({
     questions: shown.map((question) => ({ ...question, help: question.contributor ? help.get(idOf(question.contributor)) : undefined })),
-    companies: companies.map((row) => ({ key: row._id, company: row.company, count: row.count })),
-    pagination: pageMeta(query, total),
+    ...bank,
+    pagination,
   });
 });
 
@@ -121,6 +128,7 @@ export const POST = route({ body: createQuestionSchema, rateLimit: 'write' }, as
     verified,
   });
 
+  forget(bankKey(actor.campus));
   await award(actor.id, 'question_contributed', { entityType: 'question', entity: question._id });
 
   const contributed = await InterviewQuestion.countDocuments({
