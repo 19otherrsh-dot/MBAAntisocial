@@ -24,7 +24,7 @@ export default function StaffToday() {
         <p className={styles.pageSubtitle}>{steps?.length ? `${me?.campus} is new here. These come first.` : `What is going on at ${me?.campus ?? 'your college'}.`}</p>
       </div>
       <FirstSteps title="Set up your college" steps={steps} hide={hide} />
-      <nav className={styles.cardGrid} aria-label="Your tools">
+      <nav className={styles.toolGrid} aria-label="Your tools">
         {tools.map(({ href, label, hint, icon: Icon }) => (
           <Link key={href} href={href} className={styles.toolCard}>
             <Icon size={20} aria-hidden />
