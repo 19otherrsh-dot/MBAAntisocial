@@ -9,6 +9,7 @@ import { Input, Select, Textarea } from '@campus/ui/Field';
 import { Banner, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useAction } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { useMe } from '@/lib/client/me';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { sendFile } from '@campus/ui/client/upload';
@@ -55,7 +56,7 @@ export default function UploadDialog({ open, onClose, onDone }: UploadDialogProp
 
   const needsHonorCode = me !== null && me.honorCodeAcceptedAt === null;
 
-  const acceptPolicy = useAction(async () => {
+  const acceptPolicy = useButtonAction(async () => {
     const result = await api.post<{ honorCodeAcceptedAt: string }>('/api/me/honor-code', {
       accepted: true,
     });

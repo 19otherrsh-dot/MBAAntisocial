@@ -53,7 +53,6 @@
 .link:hover { border-color: var(--accent); }
 
 .bar { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-inline: calc(var(--s-2) * -1); }
-.barEnd { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .reaction {
   display: inline-flex;
   align-items: center;
@@ -69,9 +68,7 @@
 .reaction:hover { background: var(--surface-hover); color: var(--text); }
 .reactionOn { animation: check-pop 360ms var(--ease-spring); background: var(--accent-soft); color: var(--accent-text); }
 .reactionOn:hover { background: var(--accent-soft); color: var(--accent-text); }
-.talk { color: var(--accent-text); }
-.icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; color: var(--text-muted); }
-.icon:hover { background: var(--surface-hover); color: var(--text); }
+.talk { margin-left: auto; color: var(--accent-text); }
 
 /* ───────────────────────── Replies ───────────────────────── */
 
@@ -92,7 +89,10 @@
 .replyInput:focus { border-color: var(--accent); box-shadow: var(--shadow-focus); }
 
 @media (max-width: 560px) {
-  .filters > :first-child { flex: 1; }
-  .barEnd { margin-left: 0; width: 100%; justify-content: flex-end; }
-  .post { padding: var(--s-4) var(--s-3) var(--s-2); }
+  /* Whose posts gets the row to itself, so that all three choices show. */
+  .filters > :first-child { width: 100%; }
+  .filters > :first-child > * { flex: 1; justify-content: center; }
+  .filters > :last-child { flex: 1; }
+  .post { padding: var(--s-3) var(--s-3) var(--s-2); }
+  .reaction { padding: 0 7px; }
 }

@@ -18,7 +18,7 @@ const AUTHOR_FIELDS = 'name image year batch campus role memberships';
  * marketplace hard to trust, but without the volume that justifies it.
  */
 export const GET = route({ query: jobQuerySchema }, async ({ actor, query }) => {
-  const { skip, limit } = paginate(query);
+  const { skip } = paginate(query);
 
   const filter: QueryFilter<IJob> = {
     campus: actor.campus,

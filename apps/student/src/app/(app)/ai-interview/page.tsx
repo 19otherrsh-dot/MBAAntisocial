@@ -187,7 +187,7 @@ function Interview() {
             <h3 className={chat.setupTitle}>Who are you interviewing with?</h3>
             <p className={chat.setupBody}>
               Name a place and the interviewer draws on what your batch and seniors logged in
-              Interview Intel after their rounds there. Leave it blank for a general round.
+              Interview intel after their rounds there. Leave it blank for a general round.
             </p>
           </div>
 
@@ -265,7 +265,7 @@ function Interview() {
               <Chip
                 tone="violet"
                 icon={<BookOpen size={12} />}
-                title="The interviewer is drawing on questions logged in Interview Intel"
+                title="The interviewer is drawing on questions logged in Interview intel"
               >
                 {pluralise(grounded, 'question')} from your campus
               </Chip>

@@ -4,6 +4,7 @@ import { createTaskSchema, updateTaskSchema, taskQuerySchema, objectId } from '@
 import { materialiseRecurringTasks } from '@/lib/recurrence';
 import { award, revoke } from '@/lib/gamification';
 import Task from '@campus/core/models/Task';
+import { isLaterRepeat } from '@/lib/tasks/repeats';
 import { endOfDay } from '@campus/core/time';
 import type { QueryFilter } from 'mongoose';
 import type { ITask } from '@campus/core/models/Task';
@@ -138,7 +139,7 @@ function serialiseTask(task: Omit<ITask, '_id'> & { _id: unknown }) {
   return { ...task, _id: String(task._id) };
 }
 
-function summarise(tasks: Array<{ dueAt?: Date | null }>) {
+function summarise(tasks: Array<{ dueAt?: Date | null; recurrenceParent?: unknown }>) {
   const now = Date.now();
   let pending = 0;
   let overdue = 0;
@@ -147,6 +148,7 @@ function summarise(tasks: Array<{ dueAt?: Date | null }>) {
   const endOfToday = endOfDay();
 
   for (const task of tasks) {
+    if (isLaterRepeat(task)) continue;
     pending += 1;
     if (!task.dueAt) continue;
     const due = new Date(task.dueAt).getTime();

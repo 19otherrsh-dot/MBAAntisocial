@@ -8,11 +8,12 @@ import Invitations from './Invitations';
 import Engagement from './Engagement';
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Archive, Download, KeyRound, Pencil, Plus, Search, ShieldAlert, UserCheck, UserX } from 'lucide-react';
+import { Archive, Download, GraduationCap, KeyRound, Pencil, Plus, Search, ShieldAlert, UserCheck, UserCog, UserX } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
+import Menu from '@campus/ui/Menu';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useApiQuery, useAction, useDebounced } from '@campus/ui/client/hooks';
@@ -20,7 +21,8 @@ import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import { OFFICE_ACTION_LABELS } from '@campus/core/alumni/audit-labels';
 import { COMP_CATEGORIES, COMP_CATEGORY_META, ROLE_META, USER_ROLES, type CompCategory, type UserRole } from '@campus/core/constants';
-import { cn, formatDate, formatDateTime, timeAgo, toDateTimeLocalValue } from '@campus/core/utils';
+import { formatDate, formatDateTime, timeAgo, toDateTimeLocalValue } from '@campus/core/utils';
+import { Row, Rows } from '@/components/rows/Rows';
 import styles from '../app.module.css';
 import type { PortalId } from '@campus/core/portals';
 import { studiesLine } from '@campus/core/portals/studies';
@@ -145,7 +147,7 @@ function People() {
   return (
     <>
       <div className={styles.toolbar}>
-        <div style={{ flex: 1, minWidth: 200 }}>
+        <div className={styles.searchBox}>
           <Input
             aria-label="Search people"
             placeholder="Search by name or email"
@@ -195,79 +197,58 @@ function People() {
       ) : !data || data.users.length === 0 ? (
         <EmptyState art={<Search size={36} strokeWidth={1.4} />} title="Nobody matches" body="Try a different name, role, or status." />
       ) : (
-        <div className={styles.board}>
-          {data.users.map((person) => (
-            <div key={person._id} className={styles.boardRow} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
-              <div className={styles.boardPerson}>
-                <Avatar name={person.name} image={person.image} seed={person._id} size={36} />
-                <div style={{ minWidth: 0 }}>
-                  <div className={styles.boardName}>
-                    {person.name}
-                    {person.isYou && <span className="dim"> · you</span>}
-                  </div>
-                  <div className={cn(styles.boardSub, 'row', 'gap-2', 'wrap')}>
-                    <span className="truncate">{person.email}</span>
-                    {(person.role === 'student' || person.role === 'mentor') && <span>{studiesLine(person)}</span>}
-                    <Chip tone={person.role === 'admin' ? 'rose' : person.role === 'moderator' ? 'violet' : 'slate'}>
-                      {ROLE_META[person.role].label}
-                    </Chip>
+        <Rows label="People">
+          {data.users.map((person) => {
+            const studies = person.role === 'student' || person.role === 'mentor';
+            const act = (kind: PersonAction['kind']) => () => setActing({ person, kind });
+            return (
+              <Row
+                key={person._id}
+                lead={<Avatar name={person.name} image={person.image} seed={person._id} size={36} />}
+                title={
+                  <>
+                    <span>
+                      {person.name}
+                      {person.isYou && <span className="dim"> · you</span>}
+                    </span>
+                    {person.role !== 'student' && <Chip tone={person.role === 'admin' ? 'rose' : person.role === 'moderator' ? 'violet' : 'slate'}>{ROLE_META[person.role].label}</Chip>}
                     {person.unconfirmedAlum && <Chip tone="amber">Not confirmed</Chip>}
                     {person.suspended && <Chip tone="rose">Suspended</Chip>}
-                    {person.sso.length > 0 && <Chip outline>SSO</Chip>}
-                    {person.twoFactor && <Chip outline>2-step on</Chip>}
-                    <span>{person.lastActiveAt ? `active ${timeAgo(person.lastActiveAt)}` : `joined ${formatDate(person.joinedAt)}`}</span>
-                  </div>
-                </div>
-              </div>
-              {!person.isYou && (
-                <div className="row gap-2 wrap" style={{ justifyContent: 'flex-end' }}>
-                  {person.unconfirmedAlum && !person.suspended && (
-                    <Button
-                      size="sm"
-                      variant="soft"
-                      icon={<UserCheck size={14} />}
-                      aria-label={`Confirm ${person.name} as an alum`}
-                      onClick={() => setActing({ person, kind: 'confirm' })}
-                    >
-                      Confirm
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    aria-label={`Role for ${person.name}`}
-                    onClick={() => setActing({ person, kind: 'role' })}
-                  >
-                    Role
-                  </Button>
-                  {(person.role === 'student' || person.role === 'mentor') && (
-                    <Button size="sm" variant="secondary" aria-label={`Course for ${person.name}`} onClick={() => setActing({ person, kind: 'studies' })}>
-                      Course
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon={<KeyRound size={14} />}
-                    aria-label={`Sign-in security for ${person.name}`}
-                    onClick={() => setActing({ person, kind: 'security' })}
-                  >
-                    Sign-in
-                  </Button>
-                  {person.suspended ? (
-                    <Button size="sm" variant="soft" icon={<UserCheck size={14} />} aria-label={`Restore ${person.name}`} onClick={() => setActing({ person, kind: 'restore' })}>
-                      Restore
-                    </Button>
-                  ) : (
-                    <Button size="sm" variant="dangerGhost" icon={<UserX size={14} />} aria-label={`Suspend ${person.name}`} onClick={() => setActing({ person, kind: 'suspend' })}>
-                      Suspend
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+                  </>
+                }
+                meta={[
+                  person.email,
+                  studies && studiesLine(person),
+                  person.sso.length > 0 && 'signs in with the college',
+                  person.twoFactor && 'two-step on',
+                  person.lastActiveAt ? `active ${timeAgo(person.lastActiveAt)}` : `joined ${formatDate(person.joinedAt)}`,
+                ].filter(Boolean).join(' · ')}
+                aside={
+                  !person.isYou && (
+                    <>
+                      {person.unconfirmedAlum && !person.suspended && (
+                        <Button size="sm" variant="soft" icon={<UserCheck size={14} />} aria-label={`Confirm ${person.name} as an alum`} onClick={act('confirm')}>
+                          Confirm
+                        </Button>
+                      )}
+                      <Menu
+                        label={`Actions for ${person.name}`}
+                        items={[
+                          { label: 'Change role', icon: <UserCog size={15} />, onSelect: act('role') },
+                          ...(studies ? [{ label: 'Correct their course', icon: <GraduationCap size={15} />, onSelect: act('studies') }] : []),
+                          { label: 'Sign-in security', icon: <KeyRound size={15} />, onSelect: act('security') },
+                          person.suspended
+                            ? { label: 'Restore account', icon: <UserCheck size={15} />, onSelect: act('restore') }
+                            : { label: 'Suspend account', icon: <UserX size={15} />, danger: true, onSelect: act('suspend') },
+                        ]}
+                      />
+                    </>
+                  )
+                }
+              />
+            );
+          })}
+        </Rows>
       )}
 
       {data && (data.pagination.page > 1 || data.pagination.hasMore) && (

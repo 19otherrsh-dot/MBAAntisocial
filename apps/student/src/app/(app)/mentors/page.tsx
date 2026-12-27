@@ -13,7 +13,8 @@ import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display'
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
-import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import HelpBadge from '@campus/ui/help/HelpBadge';
 import ProgrammeList from '@campus/ui/help/ProgrammeList';
 import styles from '../app.module.css';
@@ -62,7 +63,7 @@ function Find() {
   const query = { q: useDebounced(q.trim()), track: filters.track, format: filters.format, city: useDebounced(filters.city.trim()) };
   const [page, setPage] = useState(1);
   const { data, error, mutate, refetch } = useApiQuery<Results>('/api/mentors', query);
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<Results>('/api/mentors', { ...query, page: page + 1 });
     setPage(page + 1);
     mutate((current) => ({ ...next, mentors: [...current.mentors, ...next.mentors] }));

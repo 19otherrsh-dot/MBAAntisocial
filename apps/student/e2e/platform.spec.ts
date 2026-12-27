@@ -100,7 +100,8 @@ test('a college is added from the screen, and people join it with new and existi
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(sharesFeed, { timeout: 25_000 }).toBe(false);
-  await dean.goto('/feed');
+  await open(dean, '/feed');
+  await dean.getByLabel('Write a post').click();
   await expect(dean.getByLabel('Who can read it').locator('option')).toHaveText(['Everyone here', 'Other fields here']);
 
   // Paused, its people cannot get in; someone with another college still can.

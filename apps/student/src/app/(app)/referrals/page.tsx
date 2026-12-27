@@ -12,7 +12,8 @@ import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display'
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
-import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import HelpBadge from '@campus/ui/help/HelpBadge';
 import ReferralMoves from '@campus/ui/help/ReferralMoves';
 import styles from '../app.module.css';
@@ -62,7 +63,7 @@ function OpenBoard({ onAsked }: { onAsked: () => void }) {
   const [asking, setAsking] = useState<BoardOpening | null>(null);
   const query = { q: useDebounced(q.trim()), track };
   const { data, error, mutate } = useApiQuery<Board>('/api/referrals', query);
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<Board>('/api/referrals', { ...query, page: page + 1 });
     setPage(page + 1);
     mutate((current) => ({ ...next, openings: [...current.openings, ...next.openings] }));

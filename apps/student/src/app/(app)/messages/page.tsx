@@ -1,24 +1,28 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { Fragment, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Send } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
 import { useMe } from '@/lib/client/me';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useRealtime } from '@/lib/client/realtime';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { userChannel } from '@campus/core/realtime';
-import { Avatar } from '@campus/ui/Display';
+import { Avatar, EmptyState } from '@campus/ui/Display';
 import Button from '@campus/ui/Button';
+import ButtonLink from '@campus/ui/ButtonLink';
+import ShowMore from '@campus/ui/ShowMore';
 import BlockPerson from '@campus/ui/security/BlockPerson';
 import ReportButton from '@/components/report/ReportButton';
-import { cn, timeAgo } from '@campus/core/utils';
+import { cn, formatDayLabel, formatTime, timeAgo } from '@campus/core/utils';
 import chat from '../chat.module.css';
+import styles from '../app.module.css';
 
 interface Conversation {
   user: { _id: string; name: string; image?: string };
   lastMessage: string;
+  /** The last message is the reader's own. */
+  mine: boolean;
   time: string;
   unread: boolean;
   unreadCount: number;
@@ -38,7 +42,18 @@ interface Thread {
   peer: { _id: string; name: string; image: string; year: number; role: string };
   reason: 'completed_session' | 'existing_thread' | 'open_to_contact' | 'moderator';
   messages: Message[];
+  hasEarlier: boolean;
 }
+
+/** Older messages, asked for one page at a time and kept apart from the newest, which are read again now and then. */
+interface Earlier {
+  peerId: string;
+  messages: Message[];
+  more: boolean;
+}
+
+/** Messages this close together, from one person, share a time. */
+const TOGETHER_MS = 5 * 60_000;
 
 const REASON_LABEL: Record<Thread['reason'], string> = {
   completed_session: 'You completed a session together',
@@ -78,13 +93,25 @@ function Messages() {
   const [draft, setDraft] = useState(() => (searchParams.get('draft') ?? '').slice(0, 2000));
   // Messages added since the thread loaded: sent here, or arrived over the socket.
   const [extra, setExtra] = useState<{ peerId: string; messages: Message[] }>({ peerId: '', messages: [] });
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [earlier, setEarlier] = useState<Earlier>({ peerId: '', messages: [], more: false });
+  const streamRef = useRef<HTMLDivElement>(null);
+  /** How far from the end the reader was, so that older messages arriving above do not move what they are reading. */
+  const fromEnd = useRef<number | null>(null);
   const localSeq = useRef(0);
 
   const appended = extra.peerId === peerId ? extra.messages : [];
-  const loaded = thread.data?.messages ?? [];
-  const seen = new Set(loaded.map((message) => message._id));
-  const messages = [...loaded, ...appended.filter((message) => !seen.has(message._id))];
+  const older = earlier.peerId === peerId ? earlier : null;
+  const messages = [...new Map([...(older?.messages ?? []), ...(thread.data?.messages ?? []), ...appended].map((message) => [message._id, message])).values()];
+  const hasEarlier = older ? older.more : (thread.data?.hasEarlier ?? false);
+
+  const showEarlier = async () => {
+    if (!peerId) return;
+    const page = await api.get<Thread>('/api/messages', { peerId, before: messages[0]?.createdAt });
+    const stream = streamRef.current;
+    if (stream) fromEnd.current = stream.scrollHeight - stream.scrollTop;
+    // With what is on the page already, which the newest page moves on from as more is written.
+    setEarlier({ peerId, messages: [...page.messages, ...messages], more: page.hasEarlier });
+  };
 
   const append = (target: string, message: Message) =>
     setExtra((current) => ({
@@ -107,10 +134,17 @@ function Messages() {
     refetchList();
   });
 
-  const messageCount = messages.length;
+  const newest = messages.at(-1)?._id;
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' });
-  }, [messageCount, peerId]);
+    const stream = streamRef.current;
+    if (stream) stream.scrollTop = stream.scrollHeight;
+  }, [newest, peerId]);
+
+  useLayoutEffect(() => {
+    const stream = streamRef.current;
+    if (stream && fromEnd.current !== null) stream.scrollTop = stream.scrollHeight - fromEnd.current;
+    fromEnd.current = null;
+  }, [earlier]);
 
   const send = async () => {
     const content = draft.trim();
@@ -138,6 +172,25 @@ function Messages() {
   const conversations = list.data?.conversations ?? [];
   const peer = thread.data?.peer;
 
+  if (!peerId && !list.loading && conversations.length === 0) {
+    return (
+      <>
+        <h2 className={styles.pageTitle}>Messages</h2>
+        <EmptyState
+          art={<MessageCircle size={40} strokeWidth={1.4} />}
+          title="No conversations yet"
+          body="There are no cold messages here, on purpose. A thread opens once you have finished a session with someone, or when they post an opportunity and ask to be contacted."
+          action={
+            <div className="row gap-2 wrap" style={{ justifyContent: 'center' }}>
+              <ButtonLink href="/sessions">Find a session</ButtonLink>
+              <ButtonLink href="/jobs" variant="secondary">See opportunities</ButtonLink>
+            </div>
+          }
+        />
+      </>
+    );
+  }
+
   return (
     <div className={cn(chat.shell, peerId && chat.shellOpen)}>
       <aside className={chat.list} aria-label="Conversations">
@@ -146,11 +199,7 @@ function Messages() {
           {list.loading ? (
             <div className="skeleton" style={{ height: 64 }} />
           ) : conversations.length === 0 ? (
-            <p className={chat.listHint}>
-              No conversations yet. Messaging opens with someone once you have completed a session
-              together, or when they post an opportunity inviting contact.{' '}
-              <Link href="/sessions">Find a slot</Link>
-            </p>
+            <p className={chat.listHint}>This is your first conversation.</p>
           ) : (
             conversations.map((conversation) => (
               <button
@@ -170,8 +219,12 @@ function Messages() {
                   size={38}
                 />
                 <span className={chat.peerText}>
-                  <span className={chat.peerName}>{conversation.user.name}</span>
+                  <span className={chat.peerTop}>
+                    <span className={cn(chat.peerName, 'truncate')}>{conversation.user.name}</span>
+                    <span className={chat.peerWhen}>{timeAgo(conversation.time)}</span>
+                  </span>
                   <span className={cn(chat.peerLast, 'truncate')} style={{ display: 'block' }}>
+                    {conversation.mine && 'You: '}
                     {conversation.lastMessage}
                   </span>
                 </span>
@@ -188,10 +241,7 @@ function Messages() {
         {!peerId ? (
           <div className={chat.placeholder}>
             <strong>Pick a conversation</strong>
-            <p>
-              There are no cold DMs here on purpose. A thread opens after a completed session, or
-              from an opportunity someone posted.
-            </p>
+            <p>New ones open after a session you both finished, or from an opportunity someone posted.</p>
           </div>
         ) : thread.error ? (
           <div className={chat.placeholder}>
@@ -224,31 +274,40 @@ function Messages() {
               )}
             </header>
 
-            <div className={chat.stream} aria-live="polite">
+            <div className={chat.stream} aria-live="polite" ref={streamRef}>
               {thread.loading ? (
                 <div className="skeleton" style={{ height: 96 }} />
               ) : messages.length === 0 ? (
                 <div className={chat.placeholder}>
                   <strong>Say hello</strong>
-                  <p>Nothing here yet. Keep the first message specific — it gets a better reply.</p>
+                  <p>Nothing here yet. Keep the first message specific, and it gets a better reply.</p>
                 </div>
               ) : (
-                messages.map((message) => {
-                  const mine = message.sender === me?.id;
-                  return (
-                    <div key={message._id} className={cn(chat.msg, mine && chat.msgMine)}>
-                      <div
-                        className={cn(chat.bubble, message.failed && chat.bubbleFailed)}
-                        title={timeAgo(message.createdAt)}
-                      >
-                        {message.content}
-                      </div>
-                      {message.failed && <span className={chat.msgNote}>Not sent — {message.failed}</span>}
-                    </div>
-                  );
-                })
+                <>
+                  <ShowMore when={hasEarlier} onMore={showEarlier} label="Show earlier messages" />
+                  {messages.map((message, index) => {
+                    const mine = message.sender === me?.id;
+                    const previous = messages[index - 1];
+                    const next = messages[index + 1];
+                    const day = formatDayLabel(message.createdAt);
+                    const newDay = !previous || formatDayLabel(previous.createdAt) !== day;
+                    const lastOfRun = !next || next.sender !== message.sender || new Date(next.createdAt).getTime() - new Date(message.createdAt).getTime() > TOGETHER_MS;
+                    return (
+                      <Fragment key={message._id}>
+                        {newDay && <div className={chat.dayMark}>{day}</div>}
+                        <div className={cn(chat.msg, mine && chat.msgMine)}>
+                          <div className={cn(chat.bubble, message.failed && chat.bubbleFailed)}>{message.content}</div>
+                          {message.failed ? (
+                            <span className={chat.msgNote}>Not sent. {message.failed}</span>
+                          ) : (
+                            lastOfRun && <time className={chat.msgTime} dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
+                          )}
+                        </div>
+                      </Fragment>
+                    );
+                  })}
+                </>
               )}
-              <div ref={bottomRef} />
             </div>
 
             <form

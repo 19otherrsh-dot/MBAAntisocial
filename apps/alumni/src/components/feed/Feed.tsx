@@ -6,7 +6,8 @@ import Button from '@campus/ui/Button';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
-import { useAction, useApiQuery } from '@campus/ui/client/hooks';
+import { useApiQuery } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { useViewer } from '@/lib/client/viewer';
 import type { FeedPost } from '@/lib/feed/service';
 import styles from '@/app/(app)/app.module.css';
@@ -33,7 +34,7 @@ export default function Feed() {
   const { data, error, mutate } = useApiQuery<FeedPage>('/api/feed', { audience });
   if (data?.choices && data.choices !== choices) setChoices(data.choices);
 
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<FeedPage>('/api/feed', { audience, before: String(data!.posts.at(-1)!.at) });
     mutate((page) => ({ ...page, posts: [...page.posts, ...next.posts], hasMore: next.hasMore }));
   });

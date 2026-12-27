@@ -3,12 +3,11 @@
 import { useCallback, useEffect, ViewTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { leave } from '@/lib/client/leave';
-import { LogOut, UserRound } from 'lucide-react';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import { PushReconciler, ScreenReporter } from './ShellEffects';
 import NotificationBell from './NotificationBell';
+import QuickFind from './QuickFind';
 import ThemeToggle from './ThemeToggle';
 import { titleForPath } from './navigation';
 import { MeProvider, useMe } from '@/lib/client/me';
@@ -23,6 +22,7 @@ import { cn } from '@campus/core/utils';
 import styles from './shell.module.css';
 import { usePortal } from '@/lib/client/portal';
 import { APPS } from '@campus/core/apps';
+import { STAFF_ROLES } from '@campus/core/constants';
 
 const COLLAPSE_KEY = 'sidebar-collapsed';
 
@@ -49,9 +49,10 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
   /*
    * A new account sees onboarding once, before anything else. Routed from the
    * live account rather than the session token, which is a snapshot. Skipping
-   * is recorded too, so this cannot loop.
+   * is recorded too, so this cannot loop. Staff run the place rather than study
+   * there, so they are not asked what they study.
    */
-  const needsOnboarding = Boolean(me && !me.onboardedAt);
+  const needsOnboarding = Boolean(me && !me.onboardedAt && !STAFF_ROLES.includes(me.role));
   useEffect(() => {
     if (needsOnboarding && pathname !== '/onboarding') router.replace('/onboarding');
   }, [needsOnboarding, pathname, router]);
@@ -74,7 +75,9 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
             <LogoMark size={22} />
           </Link>
 
-          <h1 className={cn(styles.topbarTitle, 'truncate')}>{titleForPath(pathname, portal)}</h1>
+          {/* Every page shows its own name below, so this is for whoever is listening instead of looking. */}
+          <h1 className="sr-only">{titleForPath(pathname, portal)}</h1>
+          <QuickFind />
 
           <div className={styles.topbarActions}>
             <GameHud />
@@ -82,17 +85,6 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
               <ThemeToggle />
             </span>
             <NotificationBell />
-            <Link href="/profile" className={cn(styles.iconButton, styles.desktopOnly)} aria-label="Your profile">
-              <UserRound size={18} />
-            </Link>
-            <button
-              className={cn(styles.iconButton, styles.desktopOnly)}
-              onClick={() => leave('/login')}
-              aria-label="Sign out"
-              title="Sign out"
-            >
-              <LogOut size={18} />
-            </button>
           </div>
         </header>
 

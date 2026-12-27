@@ -11,7 +11,8 @@ import { Banner, Chip } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api, errorMessage } from '@campus/ui/client/api';
-import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { useConfirm } from '@campus/ui/useConfirm';
 import styles from '@/app/(app)/app.module.css';
 
@@ -25,7 +26,7 @@ export default function Guests({ id, paid, canRemove, onChanged }: { id: string;
   const [status, setStatus] = useState<string>('confirmed');
   const query = { q: useDebounced(q.trim()), status, limit: 50 };
   const { data, error, mutate } = useApiQuery<GuestList>(path, query);
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<GuestList>(path, { ...query, page: data!.pagination.page + 1 });
     mutate((current) => ({ bookings: [...current.bookings, ...next.bookings], pagination: next.pagination }));
   });

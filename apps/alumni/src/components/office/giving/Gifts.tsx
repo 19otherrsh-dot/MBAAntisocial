@@ -15,6 +15,7 @@ import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { WAY } from '@campus/ui/payments/labels';
 import Choice from '@/components/giving/Choice';
 import DonorFields, { startDonor } from '@/components/giving/DonorFields';
@@ -31,7 +32,7 @@ export default function Gifts({ desk, onChanged }: { desk: GivingDesk; onChanged
   const [editing, setEditing] = useState<Row | null>(null);
   const query = { q: useDebounced(q.trim()), appeal, show, limit: 25 };
   const { data, error, mutate, refetch } = useApiQuery<GiftList>(PATH, query);
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<GiftList>(PATH, { ...query, page: data!.pagination.page + 1 });
     mutate((current) => ({ ...next, gifts: [...current.gifts, ...next.gifts] }));
   });

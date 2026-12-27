@@ -1,16 +1,20 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PanelLeftClose, PanelLeftOpen, Flame, Sparkles } from 'lucide-react';
-import { menuFor, canSee, isActive } from './navigation';
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { menuFor, canSee, isActive, type NavGroup, type NavItem } from './navigation';
+import { viewerOf } from './viewer';
 import { Avatar } from '@campus/ui/Display';
 import { LogoMark } from '@/components/brand/Logo';
 import College from '@campus/ui/College';
 import type { ShellBrand } from './AppShell';
 import { useMe } from '@/lib/client/me';
-import { cn, formatCount } from '@campus/core/utils';
-import { MODERATOR_ROLES, ROLE_META, STAFF_ROLES } from '@campus/core/constants';
+import { leave } from '@/lib/client/leave';
+import { usePersistentFlag } from '@campus/ui/client/hooks';
+import { cn } from '@campus/core/utils';
+import { ROLE_META } from '@campus/core/constants';
 import styles from './shell.module.css';
 import { studiesLine } from '@campus/core/portals/studies';
 import { usePortal } from '@/lib/client/portal';
@@ -24,16 +28,16 @@ interface SidebarProps {
 
 export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
   const portal = usePortal();
-  const pathname = usePathname();
-  const { me, unreadMessages } = useMe();
+  const { me } = useMe();
+  const viewer = viewerOf(me);
 
-  const viewer = {
-    canModerate: me ? MODERATOR_ROLES.includes(me.role) : false,
-    isStaff: me ? STAFF_ROLES.includes(me.role) : false,
-    isAdmin: me?.role === 'admin',
-    isOperator: me?.isOperator,
-    canAsk: me?.canAskAlumni,
-  };
+  // The menu is longer than most screens, so it moves to where someone is.
+  const pathname = usePathname();
+  const menu = useRef<HTMLElement>(null);
+  const loaded = me !== null;
+  useEffect(() => {
+    menu.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+  }, [pathname, loaded]);
 
   return (
     <aside className={cn(styles.sidebar, collapsed && styles.collapsed)} aria-label="Menu">
@@ -60,67 +64,17 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
 
       {!collapsed && <College brand={brand} colleges={me?.colleges ?? []} className={styles.college} />}
 
-      <nav className={styles.nav} aria-label="Main">
+      <nav ref={menu} className={styles.nav} aria-label="Main">
         {menuFor(portal).map((group) => {
           const items = group.items.filter((item) => canSee(item, viewer));
-          if (items.length === 0) return null;
-
-          return (
-            <div key={group.key}>
-              {group.label && <div className={styles.navGroupLabel}>{group.label}</div>}
-              {items.map((item) => {
-                const active = isActive(pathname, item.href);
-                const unread = item.showsUnreadMessages && unreadMessages > 0;
-                const Icon = item.icon;
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(styles.navItem, active && styles.navItemActive)}
-                    aria-current={active ? 'page' : undefined}
-                    title={collapsed ? item.label : undefined}
-                  >
-                    <span className={styles.navIcon}>
-                      <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
-                    </span>
-                    <span className={styles.navLabel}>{item.label}</span>
-                    {unread && (
-                      <span className={styles.navCount} aria-label={`${unreadMessages} unread`}>
-                        {unreadMessages > 9 ? '9+' : unreadMessages}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          );
+          return items.length > 0 && <Group key={group.key} group={group} items={items} rail={collapsed} />;
         })}
       </nav>
 
-      <div className={styles.sidebarFooter}>
-        {me && (
-          <div className={styles.streakCard} title={`${me.streak}-day streak · ${me.karma} karma`}>
-            <div className="row gap-2">
-              <Flame size={15} style={{ color: 'var(--amber)', flexShrink: 0 }} />
-              <div className={styles.streakFigures}>
-                <span className={styles.streakValue}>{me.streak}</span>
-                <span className={styles.streakLabel}>day streak</span>
-              </div>
-            </div>
-            <div className={styles.streakDivider} />
-            <div className="row gap-2">
-              <Sparkles size={15} style={{ color: 'var(--teal)', flexShrink: 0 }} />
-              <div className={styles.streakFigures}>
-                <span className={styles.streakValue}>{formatCount(me.karma)}</span>
-                <span className={styles.streakLabel}>karma</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {me && (
-          <Link href="/profile" className={styles.userRow}>
+      {me && (
+        <div className={styles.sidebarFooter}>
+          <Link href="/profile" className={styles.userRow} title="Your profile">
+            <span className="sr-only">Your profile: </span>
             <Avatar name={me.name} image={me.image} seed={me.id} size={30} />
             <span className={styles.userMeta}>
               <span className={cn(styles.userName, 'truncate')}>{me.name}</span>
@@ -131,8 +85,68 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
               </span>
             </span>
           </Link>
-        )}
-      </div>
+          <button type="button" className={styles.iconButton} onClick={() => leave('/login')} aria-label="Sign out" title="Sign out">
+            <LogOut size={16} />
+          </button>
+        </div>
+      )}
     </aside>
+  );
+}
+
+/**
+ * One part of the menu. It folds away, and this browser remembers that, except
+ * for the part someone is in: a menu should always show where they are. The
+ * narrow rail has no headings to open, so it shows everything.
+ */
+function Group({ group, items, rail }: { group: NavGroup; items: NavItem[]; rail: boolean }) {
+  const pathname = usePathname();
+  const { unreadMessages } = useMe();
+  const [folded, setFolded] = usePersistentFlag(`menu-folded-${group.key}`, false);
+
+  const here = items.some((item) => isActive(pathname, item.href));
+  const open = !group.label || rail || here || !folded;
+
+  return (
+    <div className={styles.navGroup}>
+      {group.label && !rail && (
+        <button
+          type="button"
+          className={styles.navGroupToggle}
+          aria-expanded={open}
+          disabled={here}
+          onClick={() => setFolded(!folded)}
+        >
+          {group.label}
+          {!here && <ChevronDown size={14} className={cn(styles.navGroupArrow, !open && styles.navGroupArrowFolded)} aria-hidden />}
+        </button>
+      )}
+      {open &&
+        items.map((item) => {
+          const active = isActive(pathname, item.href);
+          const unread = item.showsUnreadMessages && unreadMessages > 0;
+          const Icon = item.icon;
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(styles.navItem, active && styles.navItemActive)}
+              aria-current={active ? 'page' : undefined}
+              title={rail ? item.label : undefined}
+            >
+              <span className={styles.navIcon}>
+                <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
+              </span>
+              <span className={styles.navLabel}>{item.label}</span>
+              {unread && (
+                <span className={styles.navCount} aria-label={`${unreadMessages} unread`}>
+                  {unreadMessages > 9 ? '9+' : unreadMessages}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+    </div>
   );
 }

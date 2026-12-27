@@ -105,7 +105,7 @@ function Pipeline() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Your applications</h2>
+          <h2 className={styles.pageTitle}>Pipeline</h2>
           <p className={styles.pageSubtitle}>
             Every process you are in, round by round — and what your campus already knows about
             each place.

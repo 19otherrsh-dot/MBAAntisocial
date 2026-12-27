@@ -10,6 +10,7 @@ import { Banner, Progress } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { sendFile } from '@campus/ui/client/upload';
 import appStyles from '@/app/(app)/app.module.css';
 import styles from './events.module.css';
@@ -25,7 +26,7 @@ export default function Photos({ eventId }: { eventId: string }) {
   const [sending, setSending] = useState<{ done: number; of: number } | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
 
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<PhotoList>(path, { before: String(data!.next) });
     mutate((current) => ({ ...next, photos: [...current.photos, ...next.photos] }));
   });

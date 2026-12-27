@@ -64,6 +64,8 @@
 .peerActive, .peerActive:hover { background: var(--surface-active); }
 
 .peerText { flex: 1; min-width: 0; }
+.peerTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.peerWhen { flex: none; font-size: var(--t-xs); color: var(--text-muted); }
 .peerName { font-weight: 560; font-size: var(--t-base); }
 .peerLast {
   font-size: var(--t-sm);
@@ -170,6 +172,9 @@
   border-bottom-left-radius: 14px;
   border-bottom-right-radius: 4px;
 }
+
+.msgTime { font-size: var(--t-xs); color: var(--text-muted); padding: 0 var(--s-1) var(--s-1); }
+.dayMark { align-self: center; padding: 3px 10px; border-radius: var(--r-full); background: var(--bg-sunken); color: var(--text-secondary); font-size: var(--t-xs); font-weight: 550; }
 
 .bubbleFailed { opacity: 0.6; }
 .msgNote { font-size: var(--t-xs); color: var(--danger); padding: 0 var(--s-1); }

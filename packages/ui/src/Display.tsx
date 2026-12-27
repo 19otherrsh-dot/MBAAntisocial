@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+import { ChevronDown, Info } from 'lucide-react';
 import { cn, getInitials, hashToIndex } from '@campus/core/utils';
 import { useCountUpFromZero } from './client/useCountUp';
 import type { Tone } from '@campus/core/constants';
@@ -154,6 +156,24 @@ export function Banner({ variant = 'info', icon, title, children, action, classN
   );
 }
 
+/**
+ * Something worth knowing once, such as how a promise is kept. One quiet line
+ * that opens, so it is there for whoever asks and out of the way on every
+ * visit after. What someone must read before acting belongs in a `Banner`.
+ */
+export function Explain({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className={styles.explain}>
+      <summary>
+        <Info size={14} aria-hidden />
+        {title}
+        <ChevronDown size={14} className={styles.explainArrow} aria-hidden />
+      </summary>
+      <div className={styles.explainBody}>{children}</div>
+    </details>
+  );
+}
+
 interface EmptyStateProps {
   art?: React.ReactNode;
   title: string;
@@ -192,8 +212,16 @@ export function Segmented<T extends string>({
   onChange,
   ariaLabel,
 }: SegmentedProps<T>) {
+  // There may be more choices than fit on a phone, and the chosen one can be past the edge.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = row.current;
+    const chosen = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (box && chosen) box.scrollLeft = chosen.offsetLeft - (box.clientWidth - chosen.offsetWidth) / 2;
+  }, [value]);
+
   return (
-    <div className={styles.segmented} role="tablist" aria-label={ariaLabel}>
+    <div ref={row} className={styles.segmented} role="tablist" aria-label={ariaLabel}>
       {options.map((option) => {
         const active = option.value === value;
         return (

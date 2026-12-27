@@ -2,10 +2,7 @@ import { activeAnywhere, membersOf, seenFrom } from '@campus/core/membership/acc
 import { instituteNames } from '@campus/core/institutes/directory';
 import { z } from 'zod';
 import { route, ok } from '@campus/core/api/handler';
-import { Types } from 'mongoose';
 import { getLeaderboard } from '@/lib/gamification';
-import LedgerEntry from '@campus/core/models/LedgerEntry';
-import { startOfWeek } from '@campus/core/time';
 import User, { type IUser } from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
 import { RANKS, weekBoard } from '@campus/core/league/week';

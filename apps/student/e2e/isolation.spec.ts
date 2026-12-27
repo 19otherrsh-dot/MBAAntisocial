@@ -1,5 +1,6 @@
 import { test, expect, request, type APIRequestContext } from '@playwright/test';
 import { authFile, type AccountName } from './global-setup';
+import { READ_ENDPOINTS } from './reads';
 
 /**
  * The campus boundary, tested from outside it.
@@ -8,50 +9,8 @@ import { authFile, type AccountName } from './global-setup';
  * caller's campus — so one missed filter would leak one institute's people to
  * another. This signs in as the only IIM Bangalore account and checks that no
  * IIM Ahmedabad person shows up in anything it can read, and that IIM
- * Ahmedabad's records cannot be reached by id. A new endpoint belongs in
- * READ_ENDPOINTS.
+ * Ahmedabad's records cannot be reached by id.
  */
-
-const READ_ENDPOINTS = [
-  '/api/me',
-  '/api/me/impact',
-  '/api/me/export',
-  '/api/game',
-  '/api/feed',
-  '/api/sessions',
-  '/api/sessions?view=bookings',
-  '/api/sessions?view=hosting',
-  '/api/messages',
-  '/api/network',
-  '/api/notifications',
-  '/api/offers',
-  '/api/questions',
-  '/api/resources',
-  '/api/rooms',
-  '/api/tasks',
-  '/api/whispers',
-  '/api/leaderboard',
-  '/api/bounties',
-  '/api/campus/pulse',
-  '/api/comps',
-  '/api/jobs',
-  '/api/applications',
-  '/api/companies',
-  '/api/season',
-  '/api/season/visits',
-  '/api/ai/usage',
-  '/api/me/push',
-  '/api/mentors',
-  '/api/programmes',
-  '/api/referrals',
-  '/api/referrals/mine',
-  '/api/cvs',
-  '/api/calendar',
-  '/api/cv',
-  '/api/practice',
-  '/api/cards',
-  '/api/cards/study',
-];
 
 /** Anything that identifies an IIM Ahmedabad person in a response body. */
 const OTHER_CAMPUS = /@iima\.ac\.in|Sneha Kulkarni|Meera Nair|Tanvi Rao|Arjun Bhatia|Devansh Shah|Campus Admin|Kabir Anand|Nandini Rao|Farhan Ali/;

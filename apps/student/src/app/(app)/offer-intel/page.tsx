@@ -2,16 +2,18 @@
 
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Plus, Ghost, ShieldCheck } from 'lucide-react';
+import { Plus, Ghost } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select } from '@campus/ui/Field';
-import { EmptyState, Chip, Stat, Banner } from '@campus/ui/Display';
+import { EmptyState, Chip, Stat, Banner, Explain } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useApiQuery, useAction } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { ROLE_TRACKS, ROLE_TRACK_META, type RoleTrack } from '@campus/core/constants';
 import { formatInr, formatBand } from '@campus/core/money';
+import { Figure, Row, Rows } from '@/components/rows/Rows';
+import { formatDate } from '@campus/core/utils';
 import styles from '../app.module.css';
 import { offered, usePortal } from '@/lib/client/portal';
 
@@ -44,6 +46,14 @@ interface OffersResponse {
   minCohort: number;
   suppressedTracks: boolean;
 }
+
+const KIND = {
+  full_time: { label: 'Full-time', per: 'a year' },
+  internship: { label: 'Internship', per: 'a month' },
+} as const;
+
+/** "2026-12" as "Dec 2026". */
+const monthName = (month: string) => formatDate(`${month}-15`, { day: undefined });
 
 export default function OfferIntelPage() {
   // `useSearchParams` needs a Suspense boundary to keep the route prerenderable.
@@ -81,13 +91,11 @@ function OfferIntel() {
         </Button>
       </div>
 
-      <Banner variant="info" icon={<ShieldCheck size={16} />} title="How the anonymity works">
-        Nothing here stores who submitted what — there is no user field on the record at all, only a count on your account so nobody can file more than six. On
-        top of that, individual reports show a <strong>band rather than an exact figure</strong> and
-        only the month, and a track benchmark is withheld until{' '}
-        {data?.minCohort ?? 5} people have reported. Storage anonymity alone would not be enough:
-        one exact salary at a named firm identifies a person on a campus this size.
-      </Banner>
+      <Explain title="How this stays anonymous">
+        Nothing here stores who submitted what. There is no user field on the record at all, only a count on your account so nobody can file more
+        than six. Each report shows a band rather than an exact figure, and only the month. A benchmark waits until {data?.minCohort ?? 5} people
+        have reported for that track, because one exact salary at a named firm identifies a person on a campus this size.
+      </Explain>
 
       {error && <div className={styles.errorBox}>{error}</div>}
 
@@ -95,100 +103,53 @@ function OfferIntel() {
         <div className="skeleton" style={{ height: 400 }} />
       ) : (
         <>
-          <section className={styles.section} style={{ marginTop: 'var(--s-6)' }}>
-            <h3 className={styles.sectionHead}>Benchmarks — full-time</h3>
-            <div className={styles.statStrip}>
-              {data?.stats
-                .filter((s) => s.offerType === 'full_time')
-                .map((stat) => (
+          <section className={styles.section}>
+            <h3 className={styles.sectionHead}>Benchmarks</h3>
+            {data!.stats.length > 0 ? (
+              <div className={styles.statStrip}>
+                {data!.stats.map((stat) => (
                   <Stat
-                    key={stat.track}
-                    label={ROLE_TRACK_META[stat.track].label}
+                    key={`${stat.track}-${stat.offerType}`}
+                    label={`${ROLE_TRACK_META[stat.track].label}, ${KIND[stat.offerType].label.toLowerCase()}`}
                     value={formatInr(stat.avgBase)}
-                    meta={`Top ${formatBand(stat.topBand)} · ${stat.count} reports`}
+                    meta={`${KIND[stat.offerType].per}, top ${formatBand(stat.topBand)}, ${stat.count} reports`}
                   />
                 ))}
-              {data?.stats.filter((s) => s.offerType === 'full_time').length === 0 && (
-                <p className="dim">
-                  {data?.suppressedTracks
-                    ? `Not enough reports yet — a benchmark appears once ${data.minCohort} people have reported for a track, so that no single figure is identifiable.`
-                    : 'No full-time offers reported yet.'}
-                </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>
+                {data!.suppressedTracks
+                  ? `Not enough reports yet. A benchmark appears once ${data!.minCohort} people have reported for a track, so that no single figure points at anyone.`
+                  : 'No offers reported yet.'}
+              </p>
+            )}
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionHead}>Recent Reports</h3>
-            {data?.recent.length === 0 ? (
+            <h3 className={styles.sectionHead}>Recent reports</h3>
+            {data!.recent.length === 0 ? (
               <EmptyState
                 art={<Ghost size={40} strokeWidth={1.4} />}
                 title="It's quiet in here"
-                body="Be the first to break the taboo and drop an offer anonymously."
-                action={<Button variant="primary" onClick={() => setShowModal(true)}>Drop an Offer</Button>}
+                body="Be the first to break the taboo and report an offer. Nobody sees that it was you."
+                action={<Button onClick={() => setShowModal(true)}>Report an offer</Button>}
               />
             ) : (
-              <div className={styles.cardList}>
-                {data?.recent.map((offer) => (
-                  <article key={offer._id} className={styles.slotCard}>
-                    <div className={styles.slotMain}>
-                      <div className={styles.slotTop}>
-                        <Chip tone={offer.offerType === 'full_time' ? 'teal' : 'amber'}>
-                          {offer.offerType === 'full_time' ? 'Full-Time' : 'Internship'}
-                        </Chip>
-                        <Chip outline>{ROLE_TRACK_META[offer.track].label}</Chip>
-                        <Chip outline>{offer.reportedMonth}</Chip>
-                      </div>
-
-                      <div className={styles.slotPerson}>
-                        <div
-                          style={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: '50%',
-                            background: 'var(--bg-sunken)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          <Ghost size={20} />
-                        </div>
-                        <div>
-                          <div className={styles.slotName}>
-                            {offer.role} · {offer.company}
-                          </div>
-                          <div className={styles.slotRole}>{offer.location}</div>
-                        </div>
-                      </div>
-
-                      <div className="row gap-5 wrap" style={{ marginTop: 'var(--s-3)' }}>
-                        <div>
-                          <div className="dim" style={{ fontSize: 'var(--t-xs)' }}>
-                            Base
-                          </div>
-                          <div
-                            style={{ fontSize: 'var(--t-lg)', fontWeight: 620 }}
-                            data-numeric
-                          >
-                            {formatBand(offer.baseBand)}
-                            {offer.offerType === 'internship' ? ' / month' : ' / year'}
-                          </div>
-                        </div>
-                        {offer.hasBonus && (
-                          <div>
-                            <div className="dim" style={{ fontSize: 'var(--t-xs)' }}>
-                              Signing bonus
-                            </div>
-                            <div style={{ fontSize: 'var(--t-lg)', fontWeight: 620 }}>Yes</div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </article>
+              <Rows label="Recent reports">
+                {data!.recent.map((offer) => (
+                  <Row
+                    key={offer._id}
+                    title={
+                      <>
+                        {offer.role}, {offer.company}
+                        {offer.offerType === 'internship' && <Chip tone="amber">Internship</Chip>}
+                      </>
+                    }
+                    meta={[offer.location, ROLE_TRACK_META[offer.track].label, monthName(offer.reportedMonth)].filter(Boolean).join(' · ')}
+                    aside={<Figure value={formatBand(offer.baseBand)} note={`${KIND[offer.offerType].per}${offer.hasBonus ? ', plus a signing bonus' : ''}`} />}
+                  />
                 ))}
-              </div>
+              </Rows>
             )}
           </section>
         </>
@@ -255,7 +216,7 @@ function DropOfferDialog({
         <>
           <Button variant="ghost" onClick={onClose} disabled={submit.pending}>Cancel</Button>
           <Button variant="primary" onClick={() => submit.run()} loading={submit.pending} disabled={!canSubmit}>
-            Drop it anonymously
+            Report it anonymously
           </Button>
         </>
       }
@@ -273,7 +234,7 @@ function DropOfferDialog({
           value={offerType}
           onChange={(e) => setOfferType(e.target.value as 'internship' | 'full_time')}
           options={[
-            { value: 'full_time', label: 'Full-Time' },
+            { value: 'full_time', label: 'Full-time' },
             { value: 'internship', label: 'Internship' },
           ]}
         />

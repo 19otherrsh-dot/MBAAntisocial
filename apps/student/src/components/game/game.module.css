@@ -609,7 +609,7 @@
 
 /* ───────────── League podium ───────────── */
 
-.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); align-items: end; }
+.podium { width: 100%; max-width: 560px; margin: var(--s-2) auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); align-items: end; }
 .podiumSpot { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); text-align: center; min-width: 0; }
 .podiumName { font-weight: 700; font-size: var(--t-sm); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .podiumXp { font-size: var(--t-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
@@ -641,7 +641,7 @@
   .goalPicker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .levelCard { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; }
   .path { --wind-scale: 0.45; gap: 34px; }
-  .nodeLabel { width: min(150px, 36vw); }
+  .nodeLabel { width: min(132px, 31vw); }
   .nodeLabelRight { left: calc(50% + 46px); }
   .nodeLabelLeft { right: calc(50% + 46px); }
   .node { width: 62px; height: 58px; }

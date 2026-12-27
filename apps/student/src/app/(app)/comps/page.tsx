@@ -117,8 +117,7 @@ function CompsView() {
         <div>
           <h2 className={styles.pageTitle}>{portal.words.contests}</h2>
           <p className={styles.pageSubtitle}>
-            {pluralise(comps.length, 'live listing')}. Track one and its registration deadline lands
-            in your task list.
+            {pluralise(comps.length, 'live listing')}. Track one and its deadline lands in your task list.
           </p>
         </div>
       </div>
@@ -203,9 +202,6 @@ function CompsView() {
                     {COMP_CATEGORY_META[comp.category].label}
                   </Chip>
                   {comp.isGlobal && <Chip outline>Global</Chip>}
-                  <span className={cn(styles.taskDue, URGENCY_CLASS[deadline.urgency])}>
-                    Registration {deadline.text}
-                  </span>
                 </div>
 
                 {comp.description && (
@@ -233,8 +229,8 @@ function CompsView() {
                   )}
                   <span className={styles.compFact}>
                     <span className={styles.compFactLabel}>Closes</span>
-                    <span className={styles.compFactValue}>
-                      {formatDate(comp.registrationDeadline)}
+                    <span className={cn(styles.compFactValue, URGENCY_CLASS[deadline.urgency])}>
+                      {formatDate(comp.registrationDeadline, { year: undefined })}, {deadline.text}
                     </span>
                   </span>
                 </div>

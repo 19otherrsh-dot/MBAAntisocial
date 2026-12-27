@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@campus/core/utils';
@@ -36,6 +36,7 @@ export default function Dialog({ open, ...rest }: DialogProps) {
 function Panel({ onClose, title, description, children, footer, wide }: Omit<DialogProps, 'open'>) {
   const say = useSay();
   const language = useLanguage();
+  const id = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   // Where to go back to. Noted before anything inside is on the page, since a
   // field with `autoFocus` has already taken the focus by the time effects run.
@@ -44,6 +45,9 @@ function Panel({ onClose, title, description, children, footer, wide }: Omit<Dia
   // Always the newest `onClose`, without the effect below starting again. That
   // would move focus back to the first control at every letter typed.
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    // One dialog can ask something over another, and the keys belong to the one on top.
+    if ([...document.querySelectorAll('[aria-modal="true"]')].at(-1) !== panelRef.current) return;
+
     if (event.key === 'Escape') {
       event.preventDefault();
       onClose();
@@ -108,17 +112,17 @@ function Panel({ onClose, title, description, children, footer, wide }: Omit<Dia
         role="dialog"
         aria-modal="true"
         lang={language}
-        aria-labelledby="dialog-title"
-        aria-describedby={description ? 'dialog-description' : undefined}
+        aria-labelledby={`${id}-title`}
+        aria-describedby={description ? `${id}-description` : undefined}
         tabIndex={-1}
       >
         <div className={styles.dialogHeader}>
           <div>
-            <h2 className={styles.dialogTitle} id="dialog-title">
+            <h2 className={styles.dialogTitle} id={`${id}-title`}>
               {title}
             </h2>
             {description && (
-              <p className={styles.dialogDescription} id="dialog-description">
+              <p className={styles.dialogDescription} id={`${id}-description`}>
                 {description}
               </p>
             )}

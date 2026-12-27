@@ -6,19 +6,20 @@ test.use(as('sneha'));
 
 test('blocking someone takes them out of sight, and it can be undone', async ({ page }) => {
   await open(page, '/feed');
-  const block = page.getByRole('button', { name: /^Block / }).first();
-  const name = (await block.getAttribute('aria-label'))!.replace('Block ', '');
-  await block.click();
+  const theirs = page.getByRole('article', { name: /^Post by (?!Sneha)/ });
+  const name = (await theirs.first().getAttribute('aria-label'))!.replace('Post by ', '');
+  await theirs.first().getByRole('button', { name: 'More for this post' }).click();
+  await page.getByRole('menuitem', { name: `Block ${name}` }).click();
   const dialog = page.getByRole('dialog', { name: `Block ${name}?` });
   await expect(dialog).toContainText(`${name} is not told`);
   await dialog.getByRole('button', { name: 'Block', exact: true }).click();
-  await expect(page.getByRole('button', { name: `Block ${name}` })).toHaveCount(0);
+  await expect(page.getByRole('article', { name: `Post by ${name}` })).toHaveCount(0);
 
   await open(page, '/profile');
   await page.getByRole('button', { name: `Unblock ${name}` }).click();
   await expect(page.getByRole('heading', { name: 'People you blocked' })).toHaveCount(0);
   await open(page, '/feed');
-  await expect(page.getByRole('button', { name: `Block ${name}` }).first()).toBeVisible();
+  await expect(page.getByRole('article', { name: `Post by ${name}` }).first()).toBeVisible();
 });
 
 test('nothing goes to the AI before a yes, and the yes can be taken back', async ({ page }) => {

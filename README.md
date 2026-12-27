@@ -219,7 +219,7 @@ everything still arrives on the next load.
 `apps/student/src/lib/ai.ts` wraps the model calls. Replies stream to the browser as plain
 text, and a model failure before the first word becomes a real error status
 instead of an empty reply. The interviewer is grounded in the campus's own
-Interview Intel for the company being practised, and finishes with a scorecard
+Interview intel for the company being practised, and finishes with a scorecard
 on the same rubric seniors use. The resume roast reads the PDF in memory and
 keeps nothing.
 

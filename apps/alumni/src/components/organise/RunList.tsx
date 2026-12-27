@@ -9,7 +9,8 @@ import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { api } from '@campus/ui/client/api';
-import { useAction, useApiQuery } from '@campus/ui/client/hooks';
+import { useApiQuery } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { useViewer } from '@/lib/client/viewer';
 import appStyles from '@/app/(app)/app.module.css';
 import { DateBlock } from '../events/EventCard';
@@ -22,7 +23,7 @@ export default function RunList() {
   const viewer = useViewer();
   const [when, setWhen] = useState<'ahead' | 'past'>('ahead');
   const { data, error, mutate } = useApiQuery<Results>('/api/organise/events', { when });
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<Results>('/api/organise/events', { when, page: data!.pagination.page + 1 });
     mutate((current) => ({ events: [...current.events, ...next.events], pagination: next.pagination }));
   });

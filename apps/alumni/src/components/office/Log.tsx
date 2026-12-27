@@ -8,7 +8,8 @@ import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
-import { useAction, useApiQuery } from '@campus/ui/client/hooks';
+import { useApiQuery } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { OFFICE_ACTION_LABELS } from '@campus/core/alumni/audit-labels';
 import styles from '@/app/(app)/app.module.css';
 import Head from './Head';
@@ -22,7 +23,7 @@ interface Entries {
 export default function Log() {
   const [action, setAction] = useState('');
   const { data, error, mutate } = useApiQuery<Entries>('/api/office/audit', { action });
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<Entries>('/api/office/audit', { action, page: data!.pagination.page + 1 });
     mutate((current) => ({ entries: [...current.entries, ...next.entries], pagination: next.pagination }));
   });

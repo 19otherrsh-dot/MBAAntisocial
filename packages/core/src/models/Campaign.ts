@@ -93,6 +93,8 @@ const MailSuppressionSchema = new Schema<IMailSuppression>(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 MailSuppressionSchema.index({ email: 1, campus: 1 }, { unique: true });
+// Which addresses on a college's list no longer work, for how good the list is.
+MailSuppressionSchema.index({ campus: 1, reason: 1, email: 1 });
 
 /** A saved choice of people, for the records screen and for email. */
 export interface ISegment {

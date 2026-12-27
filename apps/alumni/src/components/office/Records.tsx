@@ -12,6 +12,7 @@ import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import type { RecordRow } from '@/lib/records/service';
 import type { SegmentRow } from '@/lib/records/segments';
 import styles from '@/app/(app)/app.module.css';
@@ -49,7 +50,7 @@ function Records() {
   const query = { ...criteria, q: useDebounced(q.trim()), state, limit: 30 };
   const { data, error, refetch, mutate } = useApiQuery<Results>('/api/office/records', query);
   const segments = useApiQuery<{ segments: SegmentRow[] }>('/api/office/segments');
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<Results>('/api/office/records', { ...query, page: data!.pagination.page + 1 });
     mutate((current) => ({ records: [...current.records, ...next.records], pagination: next.pagination }));
   });

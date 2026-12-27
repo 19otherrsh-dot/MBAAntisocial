@@ -2,6 +2,8 @@
 .big { font-size: var(--t-2xl); font-weight: 680; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .note { font-size: var(--t-sm); color: var(--text-secondary); }
 .deck { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.deckFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: auto; padding-top: var(--s-1); }
+.deckFoot > button { margin-left: auto; }
 .title { font-size: var(--t-base); font-weight: 620; overflow-wrap: anywhere; }
 .list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .row { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); font-size: var(--t-sm); }

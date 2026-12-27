@@ -78,7 +78,7 @@ export const SESSION_TYPE_META: Record<
   { label: string; short: string; blurb: string; tone: Tone; defaultMinutes: number }
 > = {
   mock_interview: {
-    label: 'Mock Interview',
+    label: 'Mock interview',
     short: 'PI',
     blurb: 'A full personal-interview run with a senior playing the panel.',
     tone: 'violet',
@@ -92,35 +92,35 @@ export const SESSION_TYPE_META: Record<
     defaultMinutes: 30,
   },
   technical_interview: {
-    label: 'Technical Interview',
+    label: 'Technical interview',
     short: 'Tech',
     blurb: 'A problem to solve out loud, with a senior asking why at every step.',
     tone: 'blue',
     defaultMinutes: 45,
   },
   viva: {
-    label: 'Mock Viva',
+    label: 'Mock viva',
     short: 'Viva',
     blurb: 'A senior plays the examiner, with an invented case and the questions that follow.',
     tone: 'teal',
     defaultMinutes: 30,
   },
   moot: {
-    label: 'Moot Round',
+    label: 'Moot round',
     short: 'Moot',
     blurb: 'Argue your side while a senior sits as the bench and interrupts.',
     tone: 'amber',
     defaultMinutes: 45,
   },
   exam_guidance: {
-    label: 'Exam Guidance',
+    label: 'Exam guidance',
     short: 'Exam',
     blurb: 'Someone who has sat it tells you what to study, and what to leave.',
     tone: 'violet',
     defaultMinutes: 30,
   },
   resume_review: {
-    label: 'Resume Review',
+    label: 'Resume review',
     short: 'CV',
     blurb: 'Line-by-line teardown of your resume before you submit it anywhere.',
     tone: 'teal',
@@ -334,7 +334,7 @@ export const ROLE_TRACK_META: Record<RoleTrack, { label: string; tone: Tone }> =
   finance: { label: 'Finance', tone: 'teal' },
   operations: { label: 'Operations', tone: 'amber' },
   analytics: { label: 'Analytics', tone: 'blue' },
-  general_management: { label: 'General Management', tone: 'slate' },
+  general_management: { label: 'General management', tone: 'slate' },
   hr: { label: 'HR', tone: 'rose' },
   software: { label: 'Software', tone: 'blue' },
   data_ai: { label: 'Data and AI', tone: 'violet' },
@@ -483,11 +483,11 @@ export const RESOURCE_KINDS = ['class_notes', 'summary', 'past_paper', 'reading_
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
 export const RESOURCE_KIND_META: Record<ResourceKind, { label: string; tone: Tone }> = {
-  class_notes: { label: 'Class Notes', tone: 'blue' },
+  class_notes: { label: 'Class notes', tone: 'blue' },
   summary: { label: 'Summary', tone: 'teal' },
-  past_paper: { label: 'Past Paper', tone: 'violet' },
-  reading_list: { label: 'Reading List', tone: 'amber' },
-  slide_deck: { label: 'Slide Deck', tone: 'rose' },
+  past_paper: { label: 'Past paper', tone: 'violet' },
+  reading_list: { label: 'Reading list', tone: 'amber' },
+  slide_deck: { label: 'Slide deck', tone: 'rose' },
 };
 
 export const ALLOWED_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xlsx', 'md', 'txt'] as const;

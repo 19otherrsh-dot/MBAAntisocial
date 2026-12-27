@@ -12,7 +12,8 @@ import Button from '../Button';
 import { Banner, Chip, EmptyState, Segmented, Stat } from '../Display';
 import { Input, Select } from '../Field';
 import { api } from '../client/api';
-import { useAction, useApiQuery, useDebounced } from '../client/hooks';
+import { useApiQuery, useDebounced } from '../client/hooks';
+import { useButtonAction } from '../client/useButtonAction';
 import Check from './Check';
 import { invoiceTitle, PURPOSE, REFUND_STATE, WAY } from './labels';
 import Refund from './Refund';
@@ -67,7 +68,7 @@ function List({ path, purposes, empty }: Pick<DeskProps, 'path' | 'purposes' | '
   const [refunding, setRefunding] = useState<PaymentRow | null>(null);
   const query = { q: useDebounced(q.trim()), purpose, status, limit: 25 };
   const { data, error, mutate, refetch } = useApiQuery<PaymentList>(path, query);
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<PaymentList>(path, { ...query, page: data!.pagination.page + 1 });
     mutate((current) => ({ ...next, payments: [...current.payments, ...next.payments] }));
   });

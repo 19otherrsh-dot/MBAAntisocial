@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 25 December 2026 · **Version:** 0.13.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 27 December 2026 · **Version:** 0.14.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -32,7 +32,7 @@ own campus. The alumni app is the same for every field. The main areas:
 
 | Area | What people do there |
 | --- | --- |
-| **Placements** | Season mode: countdown, company visits, and a short plan for today; a page per company with everything the campus knows about it; track applications and interview rounds (Pipeline); share and read interview questions by company (Interview Intel); compare anonymous offers (Offer Intel); keep a contact book (Black Book); browse opportunities |
+| **Placements** | Season mode: countdown, company visits, and a short plan for today; a page per company with everything the campus knows about it; track applications and interview rounds (Pipeline); share and read interview questions by company (Interview intel); compare anonymous offers (Offer intel); keep a contact book (Black book); browse opportunities |
 | **Alumni help** | Find a mentor by role, company and city; book a 15-minute chat or ask for a programme with goals and check-ins; ask for a referral with a CV and follow it to the result. Needs the college's alumni app switched on |
 | **Prep** | Write a CV once and make a version for each kind of job, checked, compared with a job description, and printed in the college's format; practise with classmates against a clock, and mark each other: discussions, business cases, whiteboard problems, clinical cases, moots or debates, by field; revise flashcards that come back just before they are forgotten; book seniors for mocks, vivas, moots and exam advice, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; competitions |
 | **Campus** | Feed and Q&A, direct messages (opened by a completed session), study rooms, a resource library, by field or for all, anonymous whispers, a syndicate for splitting costs, standings |
@@ -259,7 +259,8 @@ Microsoft" and stays off until you list the provider in `CALENDAR_SYNC` on **bot
 
 Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run `npm run db:indexes`.
 **Version 0.11.0 changes data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live.
-Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **Course**. Students are asked once before their next use of the AI.
+Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
+**Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -426,7 +427,11 @@ packages/core/src/   shared by both; never imports from an app
   institutes/        colleges: lookup by key, host or email; who may sign up
   membership/        who belongs where; the only code that changes it; moving up a year each July
   portals/           each field of study, and what someone studies
-  feed/              which colleges share a feed
+  feed/              which colleges share a feed; replies and reactions
+  messaging/         sending, conversations, reading a thread back
+  league/            the weekly league, added up as points arrive
+  cache.ts           `remember()`: figures many people ask for, worked out once in a while
+  batches.ts         doing something for very many, a few at a time
   invitations/       inviting people, and accepting
   platform/          creating and changing colleges; operators
   plans/             what is counted, and what each plan allows
@@ -477,6 +482,11 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 | `place()` in `packages/core/src/portals/studies.ts` | What follows from a course and a year: the batch, and whether someone is far enough along to host |
 | `feedFor()` in `apps/student/src/lib/feed/access.ts` | Who may read a post, and so answer, react to and report it |
 | `sharedFeedOf()` in `packages/core/src/feed/reach.ts` | Which colleges share a feed |
+| `remember()` and `forget()` in `packages/core/src/cache.ts` | What is worked out for a whole college and may be a few minutes old. Never anything about one person |
+| `oneMore()` and `pageFrom()` in `packages/core/src/api/handler.ts` | Whether a list has more, without counting it |
+| `read()` in `packages/ui/src/client/answers.ts` | What each page last saw, shown at once and refreshed behind it |
+| `NAV_GROUPS` in `apps/student/src/components/layout/navigation.ts` | Every page there is: the menu, the phone's tabs, the "More" sheet and quick find all read it. `also` holds the other words people look for it by |
+| `useCampusFinds()` in `apps/student/src/lib/client/find.ts` | What quick find looks through besides pages |
 | `APPS` in `packages/core/src/apps.ts` | Each app's name, who may use it, whether anyone can sign up |
 | `PLANS` and `METRICS` in `packages/core/src/plans/registry.ts` | What is counted and allowed |
 | `memberRoute()` in `apps/alumni/src/lib/member.ts` | Every alumni request: turns away anyone not confirmed |
@@ -515,7 +525,8 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 **Data model, briefly:** `Institute` (a college: name, domains, look, apps, plan),
 `User` (profile, memberships, preferences, game state, two-step), `Invitation`,
 `UsageCounter`, `BackgroundJob`, `InterviewSlot` (mock sessions and feedback), `Application` (pipeline and
-rounds), `InterviewQuestion`, `Offer`, `Post`, `Message`, `StudyRoom` and
+rounds), `InterviewQuestion`, `Offer`, `Post`, `PostReply`, `PostReaction`, `Message`, `Conversation` (the last message
+between two people, and what each has not read), `WeekScore` (one person's points this week), `StudyRoom` and
 `RoomMessage`, `Resource`, `Task`, `CaseComp`, `Job`, `Bounty`, `Whisper`, `Contact`,
 `Report`, `Notification`, `LedgerEntry` (every point earned — also the activity
 history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
@@ -537,6 +548,34 @@ Events and money: `AlumniEvent`, `EventBooking` (one per person per event, with 
 `Refund`, `Invoice` (invoices, receipts and credit notes; never edited), `Upload`, `GivingProfile`,
 `Appeal`, `Gift` (one each time money arrives), `Pledge` (promises and regular gifts), `PlatformBilling`,
 `Offering` (a price), `CollegePlan`.
+
+### How it holds up with many people
+
+Measured on one local server and database holding 41 colleges, 90,000 people and over a million rows.
+
+| What | Before 0.14.0 | Now |
+| --- | --- | --- |
+| A page of the feed | 394 ms, 3.8 MB | 23 ms, 12 KB |
+| Lists of interview questions and resources | 100 to 280 ms | 12 to 17 ms |
+| Standings across all colleges | 140 to 316 ms | about 14 ms |
+| Reminders to 900 people | only the first 500 of each kind were ever sent | all, in 1.5 s |
+
+The rules that keep it so, for whoever adds the next page:
+
+- **A list is read by an index, in the order it is shown,** a page at a time. Ask for one more than you show
+  (`oneMore`) instead of counting everything.
+- **Nothing that grows lives inside something else.** Replies, reactions and scores have collections of their own.
+- **What a whole college asks for is worked out once** every few minutes (`remember`), or kept up to date as
+  it changes. Each server remembers for itself, so two may differ by those few minutes.
+- **Anything done for everyone is done in batches,** can stop part-way, and carries on at the next run.
+
+### Making another page look like the rest
+
+- A list of like things is `Rows` and `Row` (`apps/student/src/components/rows`), with a `Figure` or a button at the end.
+- What is seldom done to a card goes behind three dots: `Menu` in `packages/ui`.
+- Something worth knowing once is an `Explain`. A `Banner` is for what must be read before acting.
+- A button with no form around it uses `useButtonAction`, so that a failure is said and not swallowed.
+- Names of pages, buttons and labels have one capital letter, at the start. A page's heading is its name in the menu.
 
 ## 7. Security model
 
@@ -703,7 +742,7 @@ Ask Vercel first: load tests without notice can break their terms. Never aim it 
 | Placement season begins | Placement office: **Season** → **Season dates**, then **Add a visit** for each company |
 | An alum cannot post a referral | `/admin` → People → **Unconfirmed alumni** → **Confirm** |
 | A mentor is getting too many requests | They lower the monthly limit, or switch it off, under Help → **Your offer** |
-| The college wants CVs its own way | Placement office: **CV Studio** → **College format**. Sections, their names, length and rules |
+| The college wants CVs its own way | Placement office: **CV studio** → **College format**. Sections, their names, length and rules |
 | Someone wrote something cruel after a practice | They press the flag beside the note. It arrives in **Moderation** with who wrote it |
 | A practice is on at the wrong time | Whoever set it up: open it → **Change**. Everyone who joined is told |
 | A referral opening should not be there | Alumni office → Overview → **Take down**. It goes in the log |
@@ -728,7 +767,7 @@ Ask Vercel first: load tests without notice can break their terms. Never aim it 
 | Someone asks the college to delete their record | Leaving with "ask my college" marks the record; delete it under Records |
 | "Used today's AI replies" | Resets at midnight campus time. `/admin` → AI usage shows the month; raise the limits in the environment |
 | Colleges have grown enough for feeds of their own | `/platform` → **One feed for every college**, off. For one college: **Edit** → **Student feed** |
-| Someone picked the wrong course or year | Admin → People → **Course**. They cannot change it themselves after setup, because it decides who may host |
+| Someone picked the wrong course or year | Admin → People → **⋯** → **Correct their course**. They cannot change it themselves after setup, because it decides who may host |
 | A post has vanished | Three people reported it. Moderation shows it, and **Dismiss** brings it back |
 | A college must stop using it for now | `/platform` → **Pause**. Nobody there gets in; nothing is deleted |
 | A college reaches a limit | `/platform` → **Edit** → **Limits** |
@@ -784,6 +823,11 @@ hourly reminders job, and Dependabot.
 keeps out people who use a keyboard, a screen reader, large text or the dark theme. A page that needs an id
 in its address has to be given one there.
 
+`scale.spec.ts` in each app has the database take notes while every address is read, and fails on a read that
+went through a whole collection because no index served it. With a handful of test rows nobody would notice, and
+with a real college's everybody would. A new address goes in `apps/student/e2e/reads.ts`, which the campus
+isolation test reads too.
+
 The server the tests use has long been awake. `firstVisit` in `packages/core/src/testing/cold-start.ts` asks a
 page of one that has just started, as after a quiet night on hosting that sleeps: use it for any page that
 strangers land on first.
@@ -801,6 +845,8 @@ each time; against a long-running local server, restart it between runs or the
   students rely on them.
 - **With one feed for every college, students read strangers.** Reports and blocking are ready for that,
   but someone has to answer the reports: name a moderator at each college before it joins.
+- **Search looks for whole words.** "Market" finds "marketing"; "mark" does not. A search service is the
+  next step if people ask for more.
 - **Colleges cannot pick which fields they offer.** Every field is on the sign-up form everywhere.
 - **Only the student app has fields.** Its shared pages (jobs, whispers, costs) are the same for everyone.
 
@@ -844,7 +890,7 @@ each time; against a long-running local server, restart it between runs or the
   on a free one Google may use it.
 - **Years move on by themselves each July,** in the daily job, until the last one. People who have finished
   stay in their last year until the college makes them alumni. A year repeated, or a break, needs an admin
-  to correct it (Admin → People → **Course**).
+  to correct it (Admin → People → **⋯** → **Correct their course**).
 - **Points and karma belong to the person,** not to each college. Someone at two colleges has
   one total, and their activity counts in both colleges' engagement figures.
 - **The member limit is checked, not reserved.** Two people joining in the same instant can

@@ -109,7 +109,8 @@ test('a post reaches the college, can be answered, and can be taken back', async
   await expect(post.getByText('I know a place')).toBeVisible();
 
   await page.reload();
-  await page.getByRole('article').filter({ hasText: text }).getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('article').filter({ hasText: text }).getByRole('button', { name: 'More for this post' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText(text)).toHaveCount(0);
 });

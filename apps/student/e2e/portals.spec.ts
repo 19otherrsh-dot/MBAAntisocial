@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { authFile } from './global-setup';
-import { dismissCelebrations, open, setUpTwoStep } from './helpers';
+import { dismissCelebrations, fromMenu, open, setUpTwoStep } from './helpers';
 
 /** Each field's own app: what someone sees follows from what they study. */
 
@@ -36,7 +36,7 @@ test('a law senior is offered a lawyer’s sessions, and publishes what they saw
   await open(page, '/sessions');
   await page.getByRole('button', { name: 'Publish a slot' }).first().click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Session type').locator('option:checked')).toHaveText('Moot Round');
+  await expect(dialog.getByLabel('Session type').locator('option:checked')).toHaveText('Moot round');
   const sent = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/sessions'));
   await dialog.getByRole('button', { name: 'Publish', exact: true }).click();
   expect((await sent).postDataJSON().sessionType).toBe('moot');
@@ -49,7 +49,8 @@ test('an admin puts right a wrong course, and the log says so', async ({ browser
   await open(page, '/admin');
   await setUpTwoStep(page, '/admin');
   await page.getByLabel('Search people').fill('classmate12@');
-  await page.getByRole('button', { name: 'Course for Lavanya Krishnan' }).click();
+  await expect(page.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveCount(1);
+  await fromMenu(page, 'Actions for Lavanya Krishnan', 'Correct their course');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('What do you study?').selectOption('engineering');
   await dialog.getByLabel('Course', { exact: true }).selectOption('B.Tech');

@@ -100,7 +100,7 @@ function Offer({ title, about, track, count, by, href, busy, onAdd }: { title: s
     <article className={own.deck} aria-label={title}>
       <h4 className={own.title}>{href ? <Link href={href}>{title}</Link> : title}</h4>
       <p className={own.note}>{[about, pluralise(count, 'card'), by && `by ${by}`].filter(Boolean).join('. ')}</p>
-      <div className="row gap-2 wrap">
+      <div className={own.deckFoot}>
         {track && <Chip tone={ROLE_TRACK_META[track].tone}>{ROLE_TRACK_META[track].label}</Chip>}
         <Button size="sm" variant="secondary" icon={<Plus size={14} />} aria-label={`Add ${title}`} disabled={busy} onClick={onAdd}>Add</Button>
       </div>

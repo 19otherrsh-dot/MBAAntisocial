@@ -85,8 +85,8 @@
 .statStrip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: var(--s-4);
-  padding: var(--s-5);
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-4) var(--s-5);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -115,7 +115,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-  padding: var(--s-4) var(--s-4) var(--s-3);
+  min-height: 48px;
+  padding: var(--s-2) var(--s-4);
   border-bottom: 1px solid var(--line);
 }
 
@@ -143,7 +144,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: var(--s-3);
+  padding: 9px var(--s-3);
   border-radius: var(--r-md);
   transition: background var(--dur-fast) var(--ease);
 }
@@ -233,17 +234,12 @@
   align-items: flex-start;
   gap: var(--s-3);
   padding: var(--s-3) var(--s-4);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  transition: border-color var(--dur-fast) var(--ease), opacity var(--dur) var(--ease);
+  transition: background var(--dur-fast) var(--ease);
 }
-.taskRow:hover { border-color: var(--line-strong); }
+.taskRow + .taskRow { border-top: 1px solid var(--line); }
+.taskRow:hover { background: var(--surface-hover); }
 
-.taskDone { background: transparent; }
 .taskDone .taskTitle { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--text-muted); }
-
-.taskOverdue { border-color: color-mix(in srgb, var(--rose) 40%, transparent); }
 
 .taskCheck {
   display: flex;
@@ -396,6 +392,10 @@
 .commentAction { font-size: var(--t-xs); color: var(--text-muted); font-weight: 550; min-height: 24px; }
 .commentAction:hover { color: var(--accent-text); }
 
+/* A place in a split that nobody has taken yet. */
+.emptyPlace { width: 26px; height: 26px; border: 1px dashed var(--line-strong); border-radius: 50%; }
+.whisperText { margin: var(--s-2) 0; max-width: 72ch; font-size: var(--t-base); line-height: 1.55; overflow-wrap: anywhere; }
+
 /* ───────────────────────── Competitions ───────────────────────── */
 
 .compCard {
@@ -429,6 +429,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-2);
+  margin-top: auto;
   padding-top: var(--s-3);
   border-top: 1px solid var(--line);
   flex-wrap: wrap;
@@ -442,6 +443,9 @@
   border-radius: var(--r-lg);
   overflow: hidden;
 }
+
+/* What is late says so by its frame, without shouting on every line. */
+.boardLate { border-color: color-mix(in srgb, var(--rose) 40%, transparent); }
 
 .boardRow {
   display: grid;
@@ -470,6 +474,7 @@
 .boardRankTop { color: var(--accent); }
 
 .boardPerson { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.boardFacts { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-2); }
 .boardName { font-weight: 560; font-size: var(--t-base); }
 .boardSub { font-size: var(--t-xs); color: var(--text-muted); }
 
@@ -573,9 +578,10 @@
   font-weight: 550;
 }
 
+/* Short things to tick, two or more to a row on any screen. */
+.checkGrid:has(> .checkTile) { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+
 /* ───────────────────────── Placement pipeline ───────────────────────── */
-
-
 
 .appCard {
   display: flex;
@@ -606,6 +612,16 @@
 }
 
 .appRole { font-size: var(--t-sm); color: var(--text-secondary); margin-top: 1px; }
+
+.appChips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
+@media (max-width: 560px) {
+  /* A long title and two labels do not fit side by side. */
+  .appTop:has(> .appChips) { flex-direction: column; gap: var(--s-2); }
+  .appChips { justify-content: flex-start; }
+}
+
+.jobText { max-width: 78ch; font-size: var(--t-base); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jobFoot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-3); min-height: 32px; }
 
 /* The round strip: a horizontal run of the process, so where someone is in a
    pipeline reads without opening anything. */
@@ -873,7 +889,6 @@
 .funnelLabel {
   font-size: var(--t-xs);
   font-weight: 550;
-  text-transform: capitalize;
   color: var(--text-secondary);
 }
 
@@ -908,6 +923,8 @@
 
 .sparkBar {
   flex: 1;
+  /* The first weeks of a season are a few thin bars, not one wide block. */
+  max-width: 28px;
   background: var(--accent);
   border-radius: 2px 2px 0 0;
   min-height: 2px;
@@ -1016,14 +1033,14 @@
 
 /* ───────────────────────── Impact & campus pulse ───────────────────────── */
 
-.impactLead { font-size: var(--t-lg); font-weight: 650; line-height: 1.35; padding: var(--s-4) var(--s-4) 0; }
+.impactLead { font-size: var(--t-md); font-weight: 620; line-height: 1.45; padding: var(--s-4); }
 .impactLead em { font-style: normal; color: var(--teal-text); }
 
 .impactGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-2);
-  padding: var(--s-3) var(--s-4) var(--s-4);
+  padding: 0 var(--s-4) var(--s-4);
 }
 
 .impactCell { padding: var(--s-3); border-radius: var(--r-md); background: var(--bg-sunken); }
@@ -1077,12 +1094,12 @@
 .todayGameQuests { display: flex; flex-direction: column; gap: var(--s-2); }
 
 .todayGameSkeleton { height: 218px; border-radius: var(--r-lg); }
-.statStripSkeleton { height: 122px; border-radius: var(--r-lg); }
+.statStripSkeleton { height: 94px; border-radius: var(--r-lg); }
 
 @media (max-width: 900px) {
   .todayGame { grid-template-columns: minmax(0, 1fr); }
   .todayGameSkeleton { height: 358px; }
-  .statStripSkeleton { height: 201px; }
+  .statStripSkeleton { height: 158px; }
 }
 
 /* Lists deal their cards in. */

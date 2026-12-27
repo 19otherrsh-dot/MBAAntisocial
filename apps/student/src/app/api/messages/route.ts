@@ -4,12 +4,11 @@ import { route, ok, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { objectId } from '@/lib/validation';
 import { assertCanMessage } from '@/lib/connections';
-import Message from '@campus/core/models/Message';
 import User from '@campus/core/models/User';
 import { publish } from '@campus/core/pusherServer';
 import { userChannel } from '@campus/core/realtime';
 import { apartFrom } from '@campus/core/safety/blocks';
-import { conversationsOf, markRead, sendMessage } from '@campus/core/messaging/conversations';
+import { conversationsOf, markRead, sendMessage, threadBetween } from '@campus/core/messaging/conversations';
 
 /**
  * Direct messages, gated by `lib/connections.ts`.
@@ -22,6 +21,8 @@ import { conversationsOf, markRead, sendMessage } from '@campus/core/messaging/c
 
 const querySchema = z.object({
   peerId: objectId.optional(),
+  /** For what came before the oldest message on the page. */
+  before: z.coerce.date().optional(),
 });
 
 const sendSchema = z.object({
@@ -41,19 +42,12 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
 
   const [peer, thread] = await Promise.all([
     User.findById(query.peerId).select('name image campus batch portal course department years year senior role memberships').lean(),
-    Message.find({
-      $or: [
-        { sender: actor.id, receiver: query.peerId },
-        { sender: query.peerId, receiver: actor.id },
-      ],
-    })
-      .sort({ createdAt: -1 })
-      .limit(200)
-      .lean(),
+    threadBetween(actor.id, query.peerId, query.before),
   ]);
   if (!peer) throw ApiError.notFound('That person could not be found.');
 
-  await markRead(actor.id, query.peerId);
+  // Reading back through old messages says nothing about the new ones.
+  if (!query.before) await markRead(actor.id, query.peerId);
 
   /*
    * The peer comes back with the thread so a conversation can be opened before
@@ -64,8 +58,8 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   return ok({
     peer: { _id: String(peer._id), name: peer.name, image: peer.image ?? '', year, role },
     reason,
-    // Newest 200, returned oldest-first for display.
-    messages: thread.reverse().map((message) => ({
+    hasEarlier: thread.hasEarlier,
+    messages: thread.messages.map((message) => ({
       _id: String(message._id),
       sender: String(message.sender),
       receiver: String(message.receiver),

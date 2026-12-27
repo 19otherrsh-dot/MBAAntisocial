@@ -1,7 +1,7 @@
 import { route, ok, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import Contact from '@campus/core/models/Contact';
-import { createContactSchema, updateContactSchema } from '@/lib/validation';
+import { createContactSchema, objectId, updateContactSchema } from '@/lib/validation';
 
 /**
  * A user's private contact list.
@@ -32,6 +32,13 @@ export const POST = route(
     return created({ contact: { ...contact.toObject(), _id: String(contact._id) } });
   }
 );
+
+export const DELETE = route({ rateLimit: 'write' }, async ({ actor, request }) => {
+  const id = objectId.parse(new URL(request.url).searchParams.get('id') ?? '');
+  const { deletedCount } = await Contact.deleteOne({ _id: id, owner: actor.id });
+  if (deletedCount === 0) throw ApiError.notFound('That contact is not in your list.');
+  return ok({ deleted: true });
+});
 
 export const PATCH = route(
   { body: updateContactSchema, rateLimit: 'write' },

@@ -17,7 +17,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 62px;
+  width: 84px;
   padding: var(--s-2);
   border-radius: var(--r-md);
   background: var(--bg-sunken);
@@ -71,6 +71,17 @@
   flex-wrap: wrap;
   align-items: center;
   margin-top: var(--s-1);
+}
+.actions:empty { display: none; }
+
+/* Taking a slot is the one thing to do with an open one: beside it, or right under it on a phone. */
+.take { align-self: center; }
+@media (max-width: 560px) {
+  .card { gap: var(--s-3); padding: var(--s-3); }
+  .when { width: 74px; padding-inline: 0; }
+  .card:has(> .take) { flex-wrap: wrap; }
+  .card:has(> .take) > .main { flex: 1 1 calc(100% - 74px - var(--s-3)); }
+  .take { width: 100%; padding-left: calc(74px + var(--s-3)); }
 }
 
 .facts {

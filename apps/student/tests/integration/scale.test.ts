@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import { it, isolatedDatabase } from '@campus/core/testing/db';
 
 const load = async () => ({
+  Message: (await import('@campus/core/models/Message')).default,
   User: (await import('@campus/core/models/User')).default,
   Task: (await import('@campus/core/models/Task')).default,
   ReminderLog: (await import('@campus/core/models/ReminderLog')).default,
@@ -84,4 +85,24 @@ it('an answer is worked out once for everyone asking, and a failure is not kept'
   assert.equal(await lib.cache.remember('a:1', 1000, work, 2001), 3);
   await assert.rejects(lib.cache.remember('b', 1000, async () => { throw new Error('no'); }));
   assert.equal(await lib.cache.remember('b', 1000, async () => 'yes'), 'yes');
+});
+
+it('a long conversation comes a page at a time, in order, with nothing missing or twice', async () => {
+  const [me, peer, other] = [await person('chat'), await person('chat'), await person('chat')];
+  const start = Date.now() - 200 * 60_000;
+  await lib.Message.insertMany(
+    Array.from({ length: 150 }, (_, i) => ({ sender: i % 3 ? me : peer, receiver: i % 3 ? peer : me, content: `m${i}`, createdAt: new Date(start + i * 60_000), updatedAt: new Date() })),
+    { timestamps: false }
+  );
+  await lib.messaging.sendMessage(other, me, 'not part of it');
+
+  const seen: string[] = [];
+  let before: Date | undefined;
+  for (;;) {
+    const page = await lib.messaging.threadBetween(me, peer, before);
+    seen.unshift(...page.messages.map(({ content }) => content));
+    before = page.messages[0].createdAt;
+    if (!page.hasEarlier) break;
+  }
+  assert.deepEqual(seen, Array.from({ length: 150 }, (_, i) => `m${i}`));
 });

@@ -2,17 +2,19 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Flag, Heart, MessageCircle, Trash2 } from 'lucide-react';
+import { Ban, Flag, Heart, MessageCircle, Trash2 } from 'lucide-react';
 import { hostnameOf, pluralise, timeAgo } from '@campus/core/utils';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
-import BlockPerson from '@campus/ui/security/BlockPerson';
+import Menu from '@campus/ui/Menu';
+import { useBlock } from '@campus/ui/security/useBlock';
 import { Avatar, Banner, Chip } from '@campus/ui/Display';
 import { Input, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
 import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import type { FeedPost } from '@/lib/feed/service';
 import styles from '@/app/(app)/app.module.css';
 import ShowMore from '@campus/ui/ShowMore';
@@ -24,17 +26,18 @@ function Name({ author }: { author: FeedPost['author'] }) {
 export default function Post({ post, onChange, onRemoved }: { post: FeedPost; onChange: (post: FeedPost) => void; onRemoved: (id: string) => void }) {
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
+  const { block, dialog: blockDialog } = useBlock(() => onRemoved(post.id));
   const [open, setOpen] = useState(false);
   const [reply, setReply] = useState('');
   const [reporting, setReporting] = useState(false);
   const path = `/api/feed/${post.id}`;
 
-  const like = useAction(async () => onChange(await api.patch<FeedPost>(path, { action: 'like', liked: !post.liked })));
+  const like = useButtonAction(async () => onChange(await api.patch<FeedPost>(path, { action: 'like', liked: !post.liked })));
   const send = useAction(async () => {
     onChange(await api.patch<FeedPost>(path, { action: 'reply', text: reply }));
     setReply('');
   });
-  const unsend = useAction(async (replyId: string) => onChange(await api.patch<FeedPost>(path, { action: 'remove_reply', replyId })));
+  const unsend = useButtonAction(async (replyId: string) => onChange(await api.patch<FeedPost>(path, { action: 'remove_reply', replyId })));
   const remove = async () => {
     if (!(await confirm({ title: 'Delete this post?', body: 'Its replies go with it.', confirmLabel: 'Delete', destructive: true }))) return;
     try {
@@ -55,7 +58,21 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
             <span>{post.author.batch} · <time dateTime={String(post.at)}>{timeAgo(post.at)}</time></span>
           </div>
         </div>
-        <Chip outline>{post.audience}</Chip>
+        <div className="row gap-1">
+          <Chip outline>{post.audience}</Chip>
+          <Menu
+            label="More for this post"
+            items={[
+              ...(post.canRemove ? [{ label: 'Delete', icon: <Trash2 size={15} />, danger: true, onSelect: () => void remove() }] : []),
+              ...(!post.mine && !post.official
+                ? [
+                    { label: 'Report', icon: <Flag size={15} />, onSelect: () => setReporting(true) },
+                    { label: `Block ${post.author.name}`, icon: <Ban size={15} />, onSelect: () => void block(post.author) },
+                  ]
+                : []),
+            ]}
+          />
+        </div>
       </div>
       <p className={styles.postText}>{post.text}</p>
       {post.link && <a className={styles.postLink} href={post.link} target="_blank" rel="noopener noreferrer nofollow">{hostnameOf(post.link)}</a>}
@@ -66,9 +83,6 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
         <Button size="sm" variant="ghost" aria-expanded={open} icon={<MessageCircle size={15} />} onClick={() => setOpen(!open)}>
           {post.replyCount ? pluralise(post.replyCount, 'reply', 'replies') : 'Reply'}
         </Button>
-        {post.canRemove && <Button size="sm" variant="ghost" icon={<Trash2 size={15} />} onClick={remove}>Delete</Button>}
-        {!post.mine && !post.official && <Button size="sm" variant="ghost" icon={<Flag size={15} />} onClick={() => setReporting(true)}>Report</Button>}
-        {!post.mine && !post.official && <BlockPerson person={post.author} onBlocked={() => onRemoved(post.id)} />}
       </div>
 
       {open && (
@@ -92,6 +106,7 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
       )}
       {reporting && <Report path={path} onClose={() => setReporting(false)} />}
       {dialog}
+      {blockDialog}
     </article>
   );
 }

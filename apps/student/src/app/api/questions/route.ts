@@ -36,7 +36,7 @@ async function bankOf(campus: string) {
  * last December" can only exist where the graph is a single batch.
  */
 export const GET = route({ query: questionQuerySchema }, async ({ actor, query }) => {
-  const { skip, limit } = paginate(query);
+  const { skip } = paginate(query);
 
   const filter: QueryFilter<IInterviewQuestion> = {
     campus: actor.campus,

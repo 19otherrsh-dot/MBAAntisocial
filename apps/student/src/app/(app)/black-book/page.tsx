@@ -1,15 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { BookUser, Plus, RefreshCw, Star, Flame, Snowflake, Edit3 } from 'lucide-react';
+import { BookUser, Flame, Pencil, Plus, Snowflake, Star, Trash2 } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
-import { EmptyState, Chip } from '@campus/ui/Display';
+import { Avatar, Banner, EmptyState, Chip } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
+import { useConfirm } from '@campus/ui/useConfirm';
 import { useApiQuery, useAction, useNow } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { api } from '@campus/ui/client/api';
 import { timeAgo } from '@campus/core/utils';
+import { Row, Rows } from '@/components/rows/Rows';
 import styles from '../app.module.css';
 import { usePortal } from '@/lib/client/portal';
 
@@ -25,6 +28,12 @@ interface Contact {
   notes: string;
 }
 
+const STATUS = {
+  cold: { label: 'Cold', tone: 'slate', icon: Snowflake },
+  warm: { label: 'Warm', tone: 'amber', icon: Flame },
+  advocate: { label: 'Advocate', tone: 'teal', icon: Star },
+} as const;
+
 export default function BlackBookPage() {
   const now = useNow();
   const [showAdd, setShowAdd] = useState(false);
@@ -32,18 +41,11 @@ export default function BlackBookPage() {
   const { data, loading, error, refetch } = useApiQuery<{ contacts: Contact[] }>('/api/network');
   const toast = useToast();
 
-  const bumpAction = useAction(async (contactId: string) => {
+  const bumpAction = useButtonAction(async (contactId: string) => {
     await api.patch('/api/network', { contactId, bumpLastContacted: true });
-    toast.success('Logged interaction', 'Last contacted date bumped.');
+    toast.success('Noted', 'Last in touch: today.');
     refetch();
   });
-
-  const getStatusIcon = (status: string) => {
-    if (status === 'cold') return <Snowflake size={14} />;
-    if (status === 'warm') return <Flame size={14} />;
-    if (status === 'advocate') return <Star size={14} />;
-    return null;
-  };
 
   // `now` comes from the clock hook rather than `Date.now()` during render, so
   // the staleness flag stays idempotent and re-evaluates on its own each minute.
@@ -54,13 +56,11 @@ export default function BlackBookPage() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>The Black Book</h2>
-          <p className={styles.pageSubtitle}>
-            Your personal networking CRM. Track coffees, manage relationships, and follow up.
-          </p>
+          <h2 className={styles.pageTitle}>Black book</h2>
+          <p className={styles.pageSubtitle}>The people you have met, and who to write to next. Only you see this.</p>
         </div>
         <Button variant="primary" icon={<Plus size={16} />} onClick={() => setShowAdd(true)}>
-          Add Contact
+          Add a contact
         </Button>
       </div>
 
@@ -72,64 +72,40 @@ export default function BlackBookPage() {
         <EmptyState
           art={<BookUser size={40} strokeWidth={1.4} />}
           title="Your network is empty"
-          body="Start building your Black Book. Log your coffee chats here instead of a spreadsheet."
+          body="Log your coffee chats here instead of in a spreadsheet, and it will tell you when someone has gone quiet."
           action={<Button variant="primary" onClick={() => setShowAdd(true)}>Add your first contact</Button>}
         />
       ) : (
-        <div className={styles.cardList}>
-          {data?.contacts.map((contact) => (
-            <article key={contact._id} className={styles.slotCard} style={{ borderLeft: isStale(contact.lastContactedAt) ? '2px solid var(--danger)' : 'none' }}>
-              <div className={styles.slotMain}>
-                <div className={styles.slotTop}>
-                  <Chip tone={contact.status === 'advocate' ? 'teal' : contact.status === 'warm' ? 'amber' : 'slate'}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      {getStatusIcon(contact.status)} {contact.status.charAt(0).toUpperCase() + contact.status.slice(1)}
-                    </span>
-                  </Chip>
-                  {isStale(contact.lastContactedAt) && <Chip tone="rose">Needs Follow-up</Chip>}
-                </div>
-
-                <div className={styles.slotPerson} style={{ marginTop: 'var(--s-3)' }}>
-                  <div style={{
-                    width: 40, height: 40, borderRadius: '50%',
-                    background: 'var(--accent)', display: 'flex',
-                    alignItems: 'center', justifyContent: 'center', color: 'var(--on-accent)'
-                  }}>
-                    {contact.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className={styles.slotName} style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)' }}>
-                      {contact.name}
-                      <button className="icon-btn" aria-label={`Edit ${contact.name}`} onClick={() => setEditing(contact)}>
-                         <Edit3 size={14} className="dim" />
-                      </button>
-                    </div>
-                    <div className={styles.slotRole}>
-                      {contact.role} @ {contact.company}
-                    </div>
-                  </div>
-                </div>
-
-                {contact.notes && <p className={styles.slotNote} style={{ marginTop: 'var(--s-3)' }}>{contact.notes}</p>}
-
-                <div className={styles.slotActions} style={{ marginTop: 'var(--s-4)', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="dim" style={{ fontSize: 'var(--t-xs)' }}>
-                    Last contacted {timeAgo(contact.lastContactedAt)}
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="soft"
-                    icon={<RefreshCw size={14} />}
-                    loading={bumpAction.pending}
-                    onClick={() => bumpAction.run(contact._id)}
-                  >
-                    Log Interaction
-                  </Button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+        <Rows label="Contacts">
+          {data?.contacts.map((contact) => {
+            const status = STATUS[contact.status];
+            return (
+              <Row
+                key={contact._id}
+                lead={<Avatar name={contact.name} seed={contact._id} size={36} />}
+                title={
+                  <>
+                    {contact.name}
+                    <Chip tone={status.tone} icon={<status.icon size={11} />}>{status.label}</Chip>
+                    {isStale(contact.lastContactedAt) && <Chip tone="rose">Time to write</Chip>}
+                  </>
+                }
+                meta={`${[contact.role, contact.company].filter(Boolean).join(', ')} · in touch ${timeAgo(contact.lastContactedAt)}`}
+                wide
+                aside={
+                  <>
+                    <Button size="sm" variant="secondary" loading={bumpAction.pending} onClick={() => bumpAction.run(contact._id)}>
+                      We talked
+                    </Button>
+                    <Button size="sm" variant="ghost" icon={<Pencil size={15} />} aria-label={`Edit ${contact.name}`} onClick={() => setEditing(contact)} />
+                  </>
+                }
+              >
+                {contact.notes && <p className={styles.slotNote} style={{ marginTop: 'var(--s-2)' }}>{contact.notes}</p>}
+              </Row>
+            );
+          })}
+        </Rows>
       )}
 
       {showAdd && (
@@ -145,6 +121,7 @@ export default function BlackBookPage() {
 function ContactDialog({ onClose, onDone, existing }: { onClose: () => void; onDone: () => void; existing?: Contact }) {
   const portal = usePortal();
   const toast = useToast();
+  const { confirm, dialog } = useConfirm();
   const [name, setName] = useState(existing?.name || '');
   const [company, setCompany] = useState(existing?.company || '');
   const [role, setRole] = useState(existing?.role || '');
@@ -170,8 +147,15 @@ function ContactDialog({ onClose, onDone, existing }: { onClose: () => void; onD
         status,
         notes: notes.trim(),
       });
-      toast.success('Contact added', 'Your Black Book is growing.');
+      toast.success('Contact added');
     }
+    onDone();
+  });
+
+  const remove = useButtonAction(async () => {
+    if (!(await confirm({ title: `Remove ${existing!.name}?`, body: 'Your notes about them go too.', confirmLabel: 'Remove', destructive: true }))) return;
+    await api.delete('/api/network', { id: existing!._id });
+    toast.success('Removed');
     onDone();
   });
 
@@ -181,33 +165,40 @@ function ContactDialog({ onClose, onDone, existing }: { onClose: () => void; onD
     <Dialog
       open
       onClose={onClose}
-      title={existing ? "Edit Contact" : "Add to Black Book"}
-      description={existing ? "Update details or upgrade their relationship status." : "Who did you just have coffee with?"}
+      title={existing ? 'Edit contact' : 'Add a contact'}
+      description={existing ? undefined : 'Who did you just have coffee with?'}
       footer={
         <>
+          {existing && (
+            <Button variant="dangerGhost" icon={<Trash2 size={15} />} style={{ marginRight: 'auto' }} loading={remove.pending} onClick={() => remove.run()}>
+              Remove
+            </Button>
+          )}
           <Button variant="ghost" onClick={onClose} disabled={submit.pending}>Cancel</Button>
           <Button variant="primary" onClick={() => submit.run()} loading={submit.pending} disabled={!canSubmit}>
-            {existing ? 'Save Changes' : 'Save Contact'}
+            {existing ? 'Save changes' : 'Save contact'}
           </Button>
         </>
       }
     >
-      <Input label="Name" placeholder="Jane Doe" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-      
+      {submit.error && <Banner variant="danger">{submit.error}</Banner>}
+
+      <Input label="Name" placeholder="Rhea Kapoor" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+
       <div className={styles.checkGrid}>
         <Input label={portal.words.employer} placeholder={portal.examples.employer} value={company} onChange={(e) => setCompany(e.target.value)} />
         <Input label="Role" placeholder="Partner" value={role} onChange={(e) => setRole(e.target.value)} />
       </div>
 
-      <Select 
-        label="Status" 
-        value={status} 
+      <Select
+        label="Where things stand"
+        value={status}
         onChange={(e) => setStatus(e.target.value as ContactStatus)}
         options={[
-          { value: 'cold', label: 'Cold (No response / First Outreach)' },
-          { value: 'warm', label: 'Warm (Coffee Chat Done)' },
-          { value: 'advocate', label: 'Advocate (Pushing my resume)' }
-        ]} 
+          { value: 'cold', label: 'Cold: no answer yet' },
+          { value: 'warm', label: 'Warm: you have talked' },
+          { value: 'advocate', label: 'Advocate: speaks up for you' }
+        ]}
       />
 
       <Textarea
@@ -218,6 +209,7 @@ function ContactDialog({ onClose, onDone, existing }: { onClose: () => void; onD
         rows={3}
         optional
       />
+      {dialog}
     </Dialog>
   );
 }

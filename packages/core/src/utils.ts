@@ -29,7 +29,7 @@ export function timeAgo(input: Date | string): string {
   const date = new Date(input);
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
 
-  if (seconds < 45) return 'just now';
+  if (seconds < 60) return 'just now';
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
   if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h ago`;
   if (seconds < 604_800) return `${Math.floor(seconds / 86_400)}d ago`;

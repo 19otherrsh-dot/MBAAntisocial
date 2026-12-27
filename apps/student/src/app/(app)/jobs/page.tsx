@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Briefcase, Building, Send, Plus, Trash2 } from 'lucide-react';
+import { Briefcase, Send, Plus, Trash2 } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
@@ -91,21 +91,15 @@ export default function JobsPage() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Campus opportunities</h2>
+          <h2 className={styles.pageTitle}>Opportunities</h2>
           <p className={styles.pageSubtitle}>
-            Clubs, projects, assistant roles and internships — from {me?.campus ?? 'your campus'}.
+            Clubs, projects, assistant roles and internships at {me?.campus ?? 'your campus'}. The ones no job board lists.
           </p>
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>
           Post something
         </Button>
       </div>
-
-      <Banner variant="info">
-        Deliberately not a job board. External listings are somebody else&rsquo;s game and they do
-        it at a scale we never will — this is the supply that only exists here, and that no
-        placement portal lists.
-      </Banner>
 
       <Segmented
         ariaLabel="Opportunity kinds"
@@ -134,75 +128,50 @@ export default function JobsPage() {
       ) : (
         <div className={styles.cardList}>
           {jobs.map((job) => (
-            <article key={job._id} className={styles.slotCard}>
-              <div className={styles.slotMain}>
-                <div className={styles.appTop}>
-                  <div style={{ minWidth: 0 }}>
-                    <h3 className={styles.appCompany}>{job.title}</h3>
-                    {job.org && (
-                      <p className={styles.appRole}>
-                        <Building size={13} style={{ display: 'inline', marginRight: 4 }} />
-                        {job.org}
-                      </p>
-                    )}
-                  </div>
-                  <div className="row gap-2 wrap" style={{ justifyContent: 'flex-end' }}>
-                    <Chip tone={OPPORTUNITY_KIND_META[job.kind].tone}>
-                      {OPPORTUNITY_KIND_META[job.kind].label}
-                    </Chip>
-                    <Chip outline>{COMMITMENT_META[job.commitment].label}</Chip>
-                  </div>
+            <article key={job._id} className={styles.qCard}>
+              <div className={styles.appTop}>
+                <div style={{ minWidth: 0 }}>
+                  <h3 className={styles.appCompany}>{job.title}</h3>
+                  {job.org && <p className={styles.appRole}>{job.org}</p>}
                 </div>
-
-                <div className={styles.slotPerson}>
-                  <Avatar name={job.author.name} image={job.author.image} seed={job.author._id} size={32} />
-                  <div>
-                    <div className={styles.slotName}>{job.author.name}</div>
-                    <div className={styles.slotRole}>
-                      {job.author.role === 'alumni' ? `Alum · ${job.author.batch}` : job.author.batch}
-                    </div>
-                  </div>
+                <div className={styles.appChips}>
+                  <Chip tone={OPPORTUNITY_KIND_META[job.kind].tone}>{OPPORTUNITY_KIND_META[job.kind].label}</Chip>
+                  <Chip outline>{COMMITMENT_META[job.commitment].label}</Chip>
                 </div>
+              </div>
 
-                <p style={{ margin: '12px 0', fontSize: '0.9375rem', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-                  {job.description}
-                </p>
+              <p className={styles.jobText}>{job.description}</p>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    Posted {timeAgo(job.createdAt)}
-                  </div>
-                  
-                  <div className="row gap-2 wrap">
-                    {job.isOwn ? (
-                      <Button
-                        size="sm"
-                        variant="dangerGhost"
-                        icon={<Trash2 size={14} />}
-                        onClick={() => handleDelete(job._id)}
-                      >
-                        Take it down
-                      </Button>
-                    ) : (
-                      <>
-                        {job.link && (
-                          <ButtonLink href={job.link} target="_blank" rel="noreferrer noopener" size="sm" variant="secondary">
-                              Details
-                            </ButtonLink>
-                        )}
-                        {/* Posting with "happy to be contacted" is the explicit
-                            opt-in the messaging gate honours, so this button is
-                            never a cold DM. */}
-                        {job.invitesContact && (
-                          <ButtonLink href={`/messages?peer=${job.author._id}&draft=${encodeURIComponent(
-                              `Hi ${job.author.name.split(' ')[0]} — I saw "${job.title}" on Opportunities and would like to know more.`
-                            )}`} size="sm" icon={<Send size={14} />}>
-                              Get in touch
-                            </ButtonLink>
-                        )}
-                      </>
-                    )}
-                  </div>
+              <div className={styles.jobFoot}>
+                <span className={styles.qAttribution}>
+                  <Avatar name={job.author.name} image={job.author.image} seed={job.author._id} size={24} />
+                  <span>
+                    {job.author.name}
+                    {job.author.role === 'alumni' ? `, alum of ${job.author.batch}` : job.author.batch && `, ${job.author.batch}`} · {timeAgo(job.createdAt)}
+                  </span>
+                </span>
+                <div className="row gap-2 wrap">
+                  {job.isOwn ? (
+                    <Button size="sm" variant="dangerGhost" icon={<Trash2 size={14} />} onClick={() => handleDelete(job._id)}>
+                      Take it down
+                    </Button>
+                  ) : (
+                    <>
+                      {job.link && <ButtonLink href={job.link} target="_blank" rel="noreferrer noopener" size="sm" variant="secondary">Details</ButtonLink>}
+                      {/* Posting with "happy to be contacted" is the explicit
+                          opt-in the messaging gate honours, so this button is
+                          never a cold DM. */}
+                      {job.invitesContact && (
+                        <ButtonLink
+                          href={`/messages?peer=${job.author._id}&draft=${encodeURIComponent(`Hi ${job.author.name.split(' ')[0]}, I saw "${job.title}" on Opportunities and would like to know more.`)}`}
+                          size="sm"
+                          icon={<Send size={14} />}
+                        >
+                          Get in touch
+                        </ButtonLink>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
             </article>

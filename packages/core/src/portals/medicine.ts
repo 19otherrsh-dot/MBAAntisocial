@@ -20,7 +20,7 @@ export const MEDICINE: Portal = {
   seniorFrom: 3,
   words: {
     careers: 'Postings and careers', employer: 'Hospital', anEmployer: 'a hospital', employers: 'Hospitals', contests: 'Quizzes and conferences', contestsHint: 'Quizzes, conferences and paper calls',
-    mocks: 'Mock Vivas', mocksHint: 'Book a senior for a viva', aiPractice: 'AI Viva', student: 'student of medicine and health',
+    mocks: 'Mock vivas', mocksHint: 'Book a senior for a viva', aiPractice: 'AI viva', student: 'student of medicine and health',
   },
   tracks: ['clinical', 'surgery', 'diagnostics', 'community_health', 'nursing', 'pharmacy', 'allied_health', 'hospital_admin', 'research', 'higher_studies'],
   rounds: ['shortlist', 'written_exam', 'viva', 'practical', 'counselling', 'hr', 'final'],

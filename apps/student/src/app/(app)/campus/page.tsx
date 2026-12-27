@@ -5,12 +5,11 @@ import {
   Download,
   ShieldCheck,
   TriangleAlert,
-  Info,
   RefreshCw,
 } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
-import { Banner, Chip, EmptyState, Stat } from '@campus/ui/Display';
+import { Banner, Chip, EmptyState, Explain, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { STAFF_ROLES, APPLICATION_STAGE_META, type ApplicationStage } from '@campus/core/constants';
@@ -98,11 +97,10 @@ export default function CampusReportPage() {
         </div>
       </div>
 
-      <Banner variant="info" icon={<Info size={16} />}>
-        Placement portals record <em>outcomes</em>, which are only knowable once it is too late to
-        act on them. Everything here is a leading indicator — the state of preparation while there
-        is still a term left to change it.
-      </Banner>
+      <Explain title="What these figures are for">
+        Placement portals record outcomes, which are only known once it is too late to act on them. Everything here comes earlier: the state of
+        preparation while there is still a term left to change it.
+      </Explain>
 
       <Readiness />
 

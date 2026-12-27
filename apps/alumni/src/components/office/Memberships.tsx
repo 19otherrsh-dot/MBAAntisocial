@@ -14,6 +14,7 @@ import { Input, Select, Textarea } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { useConfirm } from '@campus/ui/useConfirm';
 import styles from '@/app/(app)/app.module.css';
 import Head from './Head';
@@ -84,7 +85,7 @@ function Members() {
   const [giving, setGiving] = useState(false);
   const query = { q: useDebounced(q.trim()), state, limit: 25 };
   const { data, error, mutate, refetch } = useApiQuery<MemberList>('/api/office/members', query);
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<MemberList>('/api/office/members', { ...query, page: data!.pagination.page + 1 });
     mutate((current) => ({ ...next, members: [...current.members, ...next.members] }));
   });

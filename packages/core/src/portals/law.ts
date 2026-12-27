@@ -15,7 +15,7 @@ export const LAW: Portal = {
   seniorFrom: 3,
   words: {
     careers: 'Internships and careers', employer: 'Firm or chamber', anEmployer: 'a firm or chamber', employers: 'Firms and chambers', contests: 'Moots and competitions', contestsHint: 'Moots, debates and paper calls',
-    mocks: 'Mock Prep', mocksHint: 'Book a senior for a moot or an interview', aiPractice: 'AI Interview', student: 'law student',
+    mocks: 'Mock prep', mocksHint: 'Book a senior for a moot or an interview', aiPractice: 'AI interview', student: 'law student',
   },
   tracks: ['litigation', 'corporate_law', 'in_house', 'judiciary', 'policy', 'ip_law', 'research', 'higher_studies', 'government'],
   rounds: ['shortlist', 'drafting_test', 'written_exam', 'technical', 'hr', 'final'],

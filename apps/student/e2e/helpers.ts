@@ -34,6 +34,12 @@ export async function dismissCelebrations(page: Page) {
   }
 }
 
+/** Chooses something behind the three dots. */
+export async function fromMenu(page: Page, label: string, item: string | RegExp) {
+  await page.getByRole('button', { name: label }).first().click();
+  await page.getByRole('menuitem', { name: item }).click();
+}
+
 export async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Search, Upload, Library, ArrowBigUp, Download, History, FileText } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
@@ -63,14 +64,30 @@ const FILE_TONE: Record<string, Tone> = {
 };
 
 export default function ResourcesPage() {
+  // `useSearchParams` needs a Suspense boundary to keep the route prerenderable.
+  return (
+    <Suspense fallback={<div className="skeleton" style={{ height: 320 }} />}>
+      <Asked />
+    </Suspense>
+  );
+}
+
+/** Starts again for each search that quick find sends here, also from this page. */
+function Asked() {
+  const asked = (useSearchParams().get('search') ?? '').slice(0, 120);
+  return <Resources key={asked} asked={asked} />;
+}
+
+function Resources({ asked }: { asked: string }) {
   const toast = useToast();
   const { me, refresh } = useMe();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(asked);
   const [course, setCourse] = useState('');
   const [kind, setKind] = useState<ResourceKind | ''>('');
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'downloads'>('newest');
-  const [mine, setMine] = useState(true);
+  // A search from outside the page looked everywhere, so this has to as well or it would come up empty.
+  const [mine, setMine] = useState(!asked);
   const portal = usePortal();
   const [uploadOpen, setUploadOpen] = useState(false);
 

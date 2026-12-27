@@ -7,6 +7,7 @@ import Button from '@campus/ui/Button';
 import { Switch, Textarea } from '@campus/ui/Field';
 import { Banner, Chip } from '@campus/ui/Display';
 import { useAction } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import { ROLE_TRACK_META, SESSION_TYPE_META, type SessionType } from '@campus/core/constants';
@@ -63,7 +64,7 @@ export default function OnboardingPage() {
     leave();
   });
 
-  const skip = useAction(async () => {
+  const skip = useButtonAction(async () => {
     await api.patch('/api/me', { markOnboarded: true });
     leave();
   });

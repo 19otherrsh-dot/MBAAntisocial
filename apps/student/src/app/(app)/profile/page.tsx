@@ -82,7 +82,7 @@ function ProfileEditor({ me }: { me: Me }) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
           <Avatar name={me.name} image={me.image} seed={me.id} size={64} />
           <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer', opacity: uploadingAvatar ? 0.5 : 1 }}>
-            {uploadingAvatar ? 'Uploading...' : 'Change Avatar'}
+            {uploadingAvatar ? 'Uploading…' : 'Change picture'}
             <input 
               type="file" 
               accept="image/*" 

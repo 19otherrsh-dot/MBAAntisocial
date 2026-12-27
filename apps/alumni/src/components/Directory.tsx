@@ -10,7 +10,8 @@ import Button from '@campus/ui/Button';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
-import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useButtonAction } from '@campus/ui/client/useButtonAction';
 import type { Person } from '@/lib/people/directory';
 import styles from '@/app/(app)/app.module.css';
 
@@ -35,7 +36,7 @@ export default function Directory() {
   const query = { q: typed, gradFrom: filters.year, gradTo: filters.year, city: filters.city, helpWith: filters.helpWith, chapter, limit: 24 };
   const { data, error, mutate } = useApiQuery<Results>('/api/directory', query);
   const { data: options } = useApiQuery<Options>('/api/directory/options');
-  const more = useAction(async () => {
+  const more = useButtonAction(async () => {
     const next = await api.get<Results>('/api/directory', { ...query, page: data!.pagination.page + 1 });
     mutate((current) => ({ people: [...current.people, ...next.people], pagination: next.pagination }));
   });

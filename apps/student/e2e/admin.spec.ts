@@ -1,6 +1,6 @@
 import { test, expect, request } from '@playwright/test';
 import { authFile } from './global-setup';
-import { as, open, setUpTwoStep } from './helpers';
+import { as, fromMenu, open, setUpTwoStep } from './helpers';
 
 test.describe('as an admin', () => {
   test.use(as('admin'));
@@ -18,7 +18,8 @@ test('an admin sets up two-step verification, changes a role, and the change app
   await setUpTwoStep(page, '/admin');
 
   await page.getByLabel('Search people').fill('Tanvi');
-  await page.getByRole('button', { name: 'Role for Tanvi Rao' }).click();
+  await expect(page.getByRole('list', { name: 'People' }).getByRole('listitem')).toHaveCount(1);
+  await fromMenu(page, 'Actions for Tanvi Rao', 'Change role');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Role', { exact: true }).selectOption('moderator');
   await dialog.getByLabel('Note for the record').fill('Runs the consult club');

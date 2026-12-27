@@ -1,16 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { VolumeX, Plus, Star, Dumbbell, Clock, Flag, ShieldCheck } from 'lucide-react';
+import { VolumeX, Plus, Flag } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
-import { EmptyState, Chip, Banner } from '@campus/ui/Display';
+import { EmptyState, Chip, Banner, Explain } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useApiQuery, useAction } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { REPORT_REASONS, REPORT_REASON_META, type ReportReason } from '@campus/core/constants';
-import { timeAgo } from '@campus/core/utils';
+import { pluralise, timeAgo } from '@campus/core/utils';
+import { Row, Rows } from '@/components/rows/Rows';
 import styles from '../app.module.css';
 
 interface WhisperStat {
@@ -104,6 +105,20 @@ interface WhisperResponse {
   minReviews: number;
 }
 
+const KIND = { course: 'Course', professor: 'Professor' } as const;
+
+/** Out of five. A high rating is good news; a high difficulty or workload is not. */
+function Marks({ rating, difficulty, workload }: { rating: number; difficulty: number; workload: number }) {
+  const tone = (good: number) => (good >= 4 ? 'teal' : good <= 2 ? 'rose' : 'amber');
+  return (
+    <div className="row gap-2 wrap">
+      <Chip tone={tone(rating)}>Rating {rating}/5</Chip>
+      <Chip tone={tone(6 - difficulty)}>Difficulty {difficulty}/5</Chip>
+      <Chip tone={tone(6 - workload)}>Workload {workload}/5</Chip>
+    </div>
+  );
+}
+
 export default function WhisperNetworkPage() {
   const toast = useToast();
   const [showAdd, setShowAdd] = useState(false);
@@ -114,7 +129,7 @@ export default function WhisperNetworkPage() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>The Whisper Network</h2>
+          <h2 className={styles.pageTitle}>Whispers</h2>
           <p className={styles.pageSubtitle}>
             Anonymous course and professor reviews. Honest, not a pile-on.
           </p>
@@ -124,13 +139,11 @@ export default function WhisperNetworkPage() {
         </Button>
       </div>
 
-      <Banner variant="warning" icon={<ShieldCheck size={16} />} title="These name real people">
-        Your name is never shown, but it <em>is</em> recorded — so a review that
-        crosses into abuse can be taken down and acted on. Anonymity without that is
-        just an unaccountable channel pointed at named staff. One review each per
-        course or professor, and an average only appears once{' '}
+      <Explain title="These name real people, so there are rules">
+        Your name is never shown, but it is recorded, so a review that crosses into abuse can be taken down and acted on. Anonymity without that is
+        just an unaccountable channel pointed at named staff. One review each for a course or professor, and an average only appears once{' '}
         {data?.minReviews ?? 3} people have written one.
-      </Banner>
+      </Explain>
 
       {error && <div className={styles.errorBox}>{error}</div>}
 
@@ -138,91 +151,53 @@ export default function WhisperNetworkPage() {
         <div className="skeleton" style={{ height: 400 }} />
       ) : (
         <>
-          <section className={styles.section} style={{ marginTop: 'var(--s-6)' }}>
-            <h3 className={styles.sectionHead}>Elective cheat sheet</h3>
-            <div className={styles.cardList}>
-              {data?.stats.map((stat) => (
-                <article key={`${stat.targetType}-${stat.targetName}`} className={styles.slotCard}>
-                  <div className={styles.slotMain}>
-                    <div className={styles.slotTop}>
-                      <Chip outline>{stat.targetType === 'course' ? 'Course' : 'Professor'}</Chip>
-                      <Chip tone="slate">{stat.count} Reviews</Chip>
-                    </div>
-                    <div className={styles.slotName} style={{ marginTop: 'var(--s-3)' }}>
-                      {stat.targetName}
-                    </div>
-                    
-                    <div className={styles.statStrip} style={{ background: 'var(--bg)', padding: 'var(--s-3)', borderRadius: 'var(--r-md)', marginTop: 'var(--s-4)' }}>
-                      <div>
-                         <div className="dim" style={{ fontSize: 'var(--t-xs)', display: 'flex', alignItems: 'center', gap: 4 }}><Star size={12}/> Rating</div>
-                         <div style={{ fontSize: 'var(--t-lg)', fontWeight: 600 }}>{stat.avgRating}/5</div>
-                      </div>
-                      <div>
-                         <div className="dim" style={{ fontSize: 'var(--t-xs)', display: 'flex', alignItems: 'center', gap: 4 }}><Dumbbell size={12}/> Difficulty</div>
-                         <div style={{ fontSize: 'var(--t-lg)', fontWeight: 600 }}>{stat.avgDifficulty}/5</div>
-                      </div>
-                      <div>
-                         <div className="dim" style={{ fontSize: 'var(--t-xs)', display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={12}/> Workload</div>
-                         <div style={{ fontSize: 'var(--t-lg)', fontWeight: 600 }}>{stat.avgWorkload}/5</div>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              ))}
-              {data?.stats.length === 0 && (
-                <p className="dim">No reviews reported yet.</p>
-              )}
-            </div>
-          </section>
+          {data!.stats.length > 0 && (
+            <section className={styles.section}>
+              <h3 className={styles.sectionHead}>Elective cheat sheet</h3>
+              <Rows label="Elective cheat sheet">
+                {data!.stats.map((stat) => (
+                  <Row
+                    key={`${stat.targetType}-${stat.targetName}`}
+                    title={stat.targetName}
+                    meta={`${KIND[stat.targetType]} · ${pluralise(stat.count, 'review')}`}
+                    wide
+                    aside={<Marks rating={Number(stat.avgRating)} difficulty={Number(stat.avgDifficulty)} workload={Number(stat.avgWorkload)} />}
+                  />
+                ))}
+              </Rows>
+            </section>
+          )}
 
           <section className={styles.section}>
-            <h3 className={styles.sectionHead}>Recent Whispers</h3>
-            {data?.recent.length === 0 ? (
+            <h3 className={styles.sectionHead}>Recent whispers</h3>
+            {data!.recent.length === 0 ? (
               <EmptyState
                 art={<VolumeX size={40} strokeWidth={1.4} />}
                 title="Silence"
-                body="Nobody has dropped any intel yet. Be the first to warn the batch."
-                action={<Button variant="primary" onClick={() => setShowAdd(true)}>Drop a Whisper</Button>}
+                body="Nobody has written one yet. The batch choosing electives next term would thank you."
+                action={<Button onClick={() => setShowAdd(true)}>Write a review</Button>}
               />
             ) : (
-              <div className={styles.cardList}>
-                {data?.recent.map((whisper) => (
-                  <article key={whisper._id} className={styles.slotCard}>
-                    <div className={styles.slotMain}>
-                      <div className={styles.slotTop}>
-                        <Chip outline>{whisper.targetType === 'course' ? 'Course' : 'Professor'}</Chip>
-                        <Chip outline>{timeAgo(whisper.createdAt)}</Chip>
-                      </div>
-
-                      <div className={styles.slotName} style={{ marginTop: 'var(--s-3)' }}>
-                        {whisper.targetName}
-                      </div>
-
-                      <div className={styles.checkGrid} style={{ marginTop: 'var(--s-3)', gap: 'var(--s-3)' }}>
-                         <Chip tone={whisper.rating >= 4 ? 'teal' : whisper.rating <= 2 ? 'rose' : 'amber'}>Rating: {whisper.rating}/5</Chip>
-                         <Chip tone={whisper.difficulty >= 4 ? 'rose' : whisper.difficulty <= 2 ? 'teal' : 'amber'}>Difficulty: {whisper.difficulty}/5</Chip>
-                         <Chip tone={whisper.workload >= 4 ? 'rose' : whisper.workload <= 2 ? 'teal' : 'amber'}>Workload: {whisper.workload}/5</Chip>
-                      </div>
-
-                      <p className={styles.slotNote} style={{ marginTop: 'var(--s-4)', fontStyle: 'italic' }}>
-                        &ldquo;{whisper.content}&rdquo;
-                      </p>
-
-                      {/* These name real people. A takedown route has to be one
-                          click away, not buried, or anonymity has no counterweight. */}
-                      <div className={styles.slotActions}>
-                        <button
-                          className={styles.commentAction}
-                          onClick={() => setReporting(whisper._id)}
-                        >
-                          <Flag size={12} style={{ display: 'inline', marginRight: 4 }} />
-                          Report this
-                        </button>
-                      </div>
+              <Rows label="Recent whispers">
+                {data!.recent.map((whisper) => (
+                  <Row
+                    key={whisper._id}
+                    title={whisper.targetName}
+                    meta={`${KIND[whisper.targetType]} · ${timeAgo(whisper.createdAt)}`}
+                  >
+                    <div style={{ marginTop: 'var(--s-2)' }}>
+                      <Marks rating={whisper.rating} difficulty={whisper.difficulty} workload={whisper.workload} />
                     </div>
-                  </article>
+                    <p className={styles.whisperText}>{whisper.content}</p>
+                    {/* These name real people. A takedown route has to be one
+                        click away, not buried, or anonymity has no counterweight. */}
+                    <button type="button" className={styles.commentAction} onClick={() => setReporting(whisper._id)}>
+                      <Flag size={12} style={{ display: 'inline', marginRight: 4 }} />
+                      Report this
+                    </button>
+                  </Row>
                 ))}
-              </div>
+              </Rows>
             )}
           </section>
         </>
@@ -264,7 +239,7 @@ function AddWhisperDialog({ onClose, onDone }: { onClose: () => void; onDone: ()
       workload: parseInt(workload, 10),
       content: content.trim(),
     });
-    toast.success('Whisper dropped', 'Your secret is safe with the network.');
+    toast.success('Posted', 'Nobody on campus sees that it was you.');
     onDone();
   });
 
@@ -274,19 +249,21 @@ function AddWhisperDialog({ onClose, onDone }: { onClose: () => void; onDone: ()
     <Dialog
       open
       onClose={onClose}
-      title="Drop a Whisper"
-      description="Tell the truth about this course or professor. No userId is stored. This is 100% untraceable."
+      title="Write a review"
+      description="Say what the next batch should know. Your name is not shown to anyone on campus. It is kept with the review, so that one that crosses into abuse can be taken down and acted on."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={submit.pending}>Cancel</Button>
-          <Button variant="danger" onClick={() => submit.run()} loading={submit.pending} disabled={!canSubmit}>
-            Drop Anonymously
+          <Button onClick={() => submit.run()} loading={submit.pending} disabled={!canSubmit}>
+            Post without my name
           </Button>
         </>
       }
     >
+      {submit.error && <Banner variant="danger">{submit.error}</Banner>}
+
       <div className={styles.checkGrid}>
-        <Input label="Name" placeholder="Corporate Finance" value={targetName} onChange={(e) => setTargetName(e.target.value)} autoFocus />
+        <Input label="Course or professor" placeholder="Corporate Finance" value={targetName} onChange={(e) => setTargetName(e.target.value)} autoFocus />
         <Select
           label="Type"
           value={targetType}
@@ -299,14 +276,14 @@ function AddWhisperDialog({ onClose, onDone }: { onClose: () => void; onDone: ()
       </div>
 
       <div className={styles.checkGrid}>
-        <Select label="Overall Rating (1-5)" value={rating} onChange={(e) => setRating(e.target.value)} options={['1','2','3','4','5'].map(v => ({ value: v, label: v }))} />
-        <Select label="Difficulty (1-5)" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} options={['1','2','3','4','5'].map(v => ({ value: v, label: v }))} />
-        <Select label="Workload (1-5)" value={workload} onChange={(e) => setWorkload(e.target.value)} options={['1','2','3','4','5'].map(v => ({ value: v, label: v }))} />
+        <Select label="Rating, out of 5" value={rating} onChange={(e) => setRating(e.target.value)} options={['1','2','3','4','5'].map(v => ({ value: v, label: v }))} />
+        <Select label="Difficulty, out of 5" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} options={['1','2','3','4','5'].map(v => ({ value: v, label: v }))} />
+        <Select label="Workload, out of 5" value={workload} onChange={(e) => setWorkload(e.target.value)} options={['1','2','3','4','5'].map(v => ({ value: v, label: v }))} />
       </div>
 
       <Textarea
-        label="The Brutal Truth"
-        placeholder="Easy A if you just memorize the past papers. The professor literally just reads off the slides. Do not take this if you actually want to learn modelling."
+        label="What it is really like"
+        placeholder="Past papers cover most of the exam. The lectures follow the slides closely, so take it for the grade and not for the modelling."
         value={content}
         onChange={(e) => setContent(e.target.value)}
         rows={4}

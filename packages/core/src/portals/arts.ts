@@ -21,7 +21,7 @@ export const ARTS: Portal = {
   seniorFrom: 3,
   words: {
     careers: 'Internships and careers', employer: 'Organisation', anEmployer: 'an organisation', employers: 'Organisations', contests: 'Competitions', contestsHint: 'Debates, quizzes, papers and festivals',
-    mocks: 'Mock Prep', mocksHint: 'Book a senior for a mock or advice', aiPractice: 'AI Interview', student: 'student of commerce, arts or science',
+    mocks: 'Mock prep', mocksHint: 'Book a senior for a mock or advice', aiPractice: 'AI interview', student: 'student of commerce, arts or science',
   },
   tracks: ['accounting', 'banking', 'finance', 'government', 'teaching', 'media', 'marketing', 'hr', 'analytics', 'design', 'research', 'higher_studies', 'own_business'],
   rounds: ['shortlist', 'aptitude', 'written_exam', 'group_discussion', 'technical', 'hr', 'final'],

@@ -15,6 +15,9 @@ export function formatInr(value: number): string {
   return `₹${Math.round(value)}`;
 }
 
+/** To the rupee, for what someone is about to agree to pay: 1750 → "₹1,750". */
+export const exactInr = (value: number): string => `₹${Math.round(value).toLocaleString('en-IN')}`;
+
 export interface Band {
   low: number;
   high: number;

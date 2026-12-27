@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { leave } from '@/lib/client/leave';
 import { LogOut, UserRound, X } from 'lucide-react';
-import { menuFor, TABS, canSee, isActive, sectionForPath } from './navigation';
+import { menuFor, TABS, canSee, isActive, sectionForPath, type Tab } from './navigation';
+import { viewerOf } from './viewer';
 import ThemeToggle from './ThemeToggle';
 import College from '@campus/ui/College';
 import type { ShellBrand } from './AppShell';
 import { useMe } from '@/lib/client/me';
-import { MODERATOR_ROLES, STAFF_ROLES } from '@campus/core/constants';
 import { cn } from '@campus/core/utils';
 import styles from './shell.module.css';
 import { usePortal } from '@/lib/client/portal';
@@ -29,14 +29,11 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
-  const viewer = {
-    canModerate: me ? MODERATOR_ROLES.includes(me.role) : false,
-    isStaff: me ? STAFF_ROLES.includes(me.role) : false,
-    isAdmin: me?.role === 'admin',
-    isOperator: me?.isOperator,
-    canAsk: me?.canAskAlumni,
-  };
+  const viewer = viewerOf(me);
   const section = sectionForPath(pathname);
+  const inTab = (tab: Tab) => tab.href !== null && ((section !== null && tab.sections.includes(section)) || isActive(pathname, tab.href));
+  // Whatever has no tab of its own was reached through "More".
+  const elsewhere = !TABS.some(inTab);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -50,9 +47,7 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
       <nav className={styles.mobileNav} aria-label="Sections">
         {TABS.map((tab) => {
           const Icon = tab.icon;
-          const active = tab.href
-            ? (section !== null && tab.sections.includes(section)) || isActive(pathname, tab.href)
-            : open || (section !== null && tab.sections.includes(section)) || pathname.startsWith('/profile');
+          const active = tab.href ? inTab(tab) : open || elsewhere;
           const dot = tab.label === 'More' && unreadMessages > 0;
 
           const body = (
@@ -111,7 +106,7 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
             if (items.length === 0) return null;
             return (
               <section key={group.key}>
-                <div className={styles.navGroupLabel}>{group.label || 'You'}</div>
+                <div className={styles.navGroupLabel}>{group.label || 'Every day'}</div>
                 <div className={styles.sheetGrid}>
                   {items.map((item) => {
                     const Icon = item.icon;

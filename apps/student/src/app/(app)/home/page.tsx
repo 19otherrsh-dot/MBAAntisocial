@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useApiQuery, useNow } from '@campus/ui/client/hooks';
-import { endOfDay } from '@campus/core/time';
+import { isLaterRepeat } from '@/lib/tasks/repeats';
 import { useMe } from '@/lib/client/me';
 import { useGame } from '@/lib/client/game';
 import SeasonPanel from '@/components/season/SeasonPanel';
@@ -173,28 +173,12 @@ export default function HomePage() {
   const season = useApiQuery<SeasonOverview>('/api/season');
   const inSeason = season.data !== null && season.data.phase.state !== 'off';
 
-  const firstName = me?.name.split(' ')[0] ?? 'there';
-
   const upcoming = (bookings.data?.slots ?? [])
     .filter((slot) => slot.status === 'booked' && new Date(slot.startAt).getTime() > now)
     .slice(0, 3);
 
-  /*
-   * A daily habit is materialised two weeks ahead, so the raw list shows "Read
-   * business news" once for every coming day. Today only cares about today's
-   * instance: one per habit, and none from later days.
-   */
-  const endOfToday = endOfDay(new Date(now)).getTime();
-  const seenHabits = new Set<string>();
   const nextTasks = (tasks.data?.tasks ?? [])
-    .filter((task) => {
-      if (task.status === 'completed') return false;
-      if (!task.recurrenceParent) return true;
-      if (task.dueAt && new Date(task.dueAt).getTime() > endOfToday) return false;
-      if (seenHabits.has(task.recurrenceParent)) return false;
-      seenHabits.add(task.recurrenceParent);
-      return true;
-    })
+    .filter((task) => task.status !== 'completed' && !isLaterRepeat(task, new Date(now)))
     .slice(0, 5);
 
   const summary = tasks.data?.summary;
@@ -207,7 +191,8 @@ export default function HomePage() {
     <>
       <div>
         <h2 className={styles.greeting}>
-          {greetingFor()}, {firstName}
+          {/* Until the account is here the page came from the server, whose clock is not theirs. */}
+          {me ? `${greetingFor()}, ${me.name.split(' ')[0]}` : 'Hello'}
         </h2>
         <p className={styles.pageSubtitle}>
           {summary
@@ -339,6 +324,8 @@ export default function HomePage() {
               )}
             </div>
           </section>
+
+          <CampusPulsePanel />
         </div>
 
         <div className="stack gap-5">
@@ -381,6 +368,8 @@ export default function HomePage() {
             </div>
           </section>
 
+          <ImpactPanel />
+
           {me && !me.mentorProfile.acceptingBookings && me.canMentor && (
             <Banner
               variant="info"
@@ -407,8 +396,6 @@ export default function HomePage() {
             </Banner>
           )}
 
-          <ImpactPanel />
-          <CampusPulsePanel />
         </div>
       </div>
 
@@ -439,7 +426,7 @@ function ImpactPanel() {
   if (!data) return null;
 
   const cells = [
-    { value: data.questionUpvotes, label: 'times your interview intel helped someone prep', show: data.questionsLogged > 0 },
+    { value: data.questionUpvotes, label: data.questionUpvotes === 1 ? 'time your interview intel helped someone prep' : 'times your interview intel helped someone prep', show: data.questionsLogged > 0 },
     { value: data.sessionsHosted, label: data.sessionsHosted === 1 ? 'mock you hosted' : 'mocks you hosted', show: data.sessionsHosted > 0 },
     { value: data.resourceDownloads, label: 'downloads of notes you shared', show: data.resourcesShared > 0 },
     { value: data.answersMarkedUseful, label: 'feed answers marked useful', show: data.answersMarkedUseful > 0 },
@@ -464,7 +451,11 @@ function ImpactPanel() {
       ) : (
         <>
           <p className={styles.impactLead}>
-            {data.peopleHelped > 0 ? (
+            {cells.length === 1 && cells[0].value > 0 ? (
+              <>
+                <em>{cells[0].value}</em> {cells[0].label}.
+              </>
+            ) : data.peopleHelped > 0 ? (
               <>
                 You have helped <em>{pluralise(data.peopleHelped, 'person', 'people')}</em> on your
                 campus.
@@ -477,14 +468,14 @@ function ImpactPanel() {
               <>Your contributions are in. The first thanks usually takes a week.</>
             )}
           </p>
-          <div className={styles.impactGrid}>
+          {cells.length > 1 && <div className={styles.impactGrid}>
             {cells.map((cell) => (
               <div key={cell.label} className={styles.impactCell}>
                 <div className={styles.impactValue}>{cell.value}</div>
                 <div className={styles.impactLabel}>{cell.label}</div>
               </div>
             ))}
-          </div>
+          </div>}
         </>
       )}
     </section>

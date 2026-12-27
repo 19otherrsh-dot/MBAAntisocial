@@ -44,7 +44,7 @@ interface CampusStats {
 }
 
 const TARGET_LABEL: Record<ReportTarget, string> = {
-  post: 'post', comment: 'comment', resource: 'resource', user: 'person', whisper: 'whisper', practice: 'practice topic', practice_note: 'practice feedback', deck: 'flashcard deck', ai: 'AI answer',
+  post: 'Post', comment: 'Reply', resource: 'Resource', user: 'Person', whisper: 'Whisper', practice: 'Practice topic', practice_note: 'Practice feedback', deck: 'Flashcard deck', ai: 'AI answer',
 };
 
 interface Report {
@@ -111,30 +111,25 @@ function Moderation() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Admin Dashboard</h2>
+          <h2 className={styles.pageTitle}>Moderation</h2>
           <p className={styles.pageSubtitle}>
-            {me?.campus} campus moderation and analytics.
+            Reports from {me?.campus}. Hiding something never deletes it, so a wrong call can be put right.
           </p>
         </div>
       </div>
 
       <Segmented
-        ariaLabel="Admin tools"
+        ariaLabel="Moderation"
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'queue', label: 'Moderation Queue' },
+          { value: 'queue', label: 'Queue' },
           { value: 'analytics', label: 'Analytics' },
         ]}
       />
 
       {tab === 'queue' && (
         <>
-          <Banner variant="info">
-        Hiding content never deletes it. The record stays reviewable — including when the call was
-        wrong.
-      </Banner>
-
       {error && <div className={styles.errorBox}>{error}</div>}
 
       {loading ? (
@@ -235,11 +230,6 @@ function Moderation() {
           <div className="skeleton" style={{ height: 240 }} />
         ) : statsData ? (
           <>
-            <Banner variant="info">
-              Placement portals report outcomes. This reports <em>preparation</em> — the thing
-              nobody else can see, because nobody else holds the data.
-            </Banner>
-
             <section className={styles.section}>
               <h3 className={styles.sectionHead}>Batch readiness</h3>
               <div className={styles.statStrip}>

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import { appPages, barriersEverywhere, NARROW, rounds } from '@campus/core/testing/access';
+import { appPages, barriers, barriersEverywhere, NARROW, rounds, sticksOut } from '@campus/core/testing/access';
 import { PORTAL_IDS } from '@campus/core/portals';
 import { authFile, type AccountName } from './global-setup';
 import { dismissCelebrations, setUpTwoStep } from './helpers';
@@ -97,5 +97,34 @@ test('a pop-up keeps your place while you type, and gives it back when it closes
   await page.getByRole('button', { name: 'Set one up' }).first().click();
   expect((await dialog.getByRole('tablist').boundingBox())!.height).toBeGreaterThan(24);
   await dialog.getByRole('tab', { name: 'Case practice' }).click();
+  await context.close();
+});
+
+test('quick find and the menu on a post keep nobody out, and work without a mouse', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: authFile('sneha'), viewport: NARROW, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/feed');
+  await dismissCelebrations(page);
+
+  const find = page.getByRole('button', { name: 'Search or jump to' });
+  await find.press('Enter');
+  const box = page.getByRole('combobox', { name: 'Search or jump to' });
+  await box.fill('season');
+  await expect(page.getByRole('option').first()).toContainText('Season');
+  expect(await barriers(page)).toEqual([]);
+  expect(await sticksOut(page)).toBe(0);
+  await box.press('Escape');
+  await expect(find).toBeFocused();
+
+  const more = page.getByRole('button', { name: 'More for this post' }).first();
+  await more.press('Enter');
+  const items = page.getByRole('menuitem');
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(items.last()).toBeFocused();
+  expect(await barriers(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(items.first()).toBeHidden();
+  await expect(more).toBeFocused();
   await context.close();
 });

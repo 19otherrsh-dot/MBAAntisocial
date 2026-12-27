@@ -38,7 +38,7 @@ export default function PracticePage() {
       <div className={styles.pageHead}>
         <div>
           <h2 className={styles.pageTitle}>Group practice</h2>
-          <p className={styles.pageSubtitle}>{portal.practice.map((kind) => KIND_META[kind].label).join(', ')}: with classmates, against a clock. You mark each other, and nobody sees who said what.</p>
+          <p className={styles.pageSubtitle}>With classmates, against a clock: {portal.practice.map((kind) => KIND_META[kind].label.toLowerCase()).join(' and ')}. You mark each other, and nobody sees who said what.</p>
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>Set one up</Button>
       </div>
@@ -74,7 +74,7 @@ export default function PracticePage() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className={styles.section} aria-label={title}><h3 className={styles.sectionHead}>{title}</h3><div className={styles.cardList}>{children}</div></section>;
+  return <section className={styles.section} aria-label={title}><h3 className={styles.sectionHead}>{title}</h3><div className={styles.cardGrid}>{children}</div></section>;
 }
 
 function Group({ row }: { row: Row }) {

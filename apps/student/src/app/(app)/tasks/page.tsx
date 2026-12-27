@@ -10,6 +10,7 @@ import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
 import { useApiQuery, useAction, useNow } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
+import { isLaterRepeat } from '@/lib/tasks/repeats';
 import {
   TASK_TYPES,
   TASK_TYPE_META,
@@ -21,7 +22,7 @@ import {
   type TaskPriority,
   type RecurrencePattern,
 } from '@campus/core/constants';
-import { cn, describeDeadline, formatDayLabel, pluralise, toDateTimeLocalValue } from '@campus/core/utils';
+import { cn, describeDeadline, formatDayLabel, toDateTimeLocalValue } from '@campus/core/utils';
 import styles from '../app.module.css';
 
 interface Task {
@@ -64,7 +65,7 @@ export default function TasksPage() {
 
   // Memoised so the fallbacks are referentially stable; a fresh `[]` each render
   // would invalidate every downstream memo.
-  const tasks = useMemo(() => data?.tasks ?? [], [data]);
+  const tasks = useMemo(() => (data?.tasks ?? []).filter((task) => !isLaterRepeat(task, new Date(now))), [data, now]);
   const habits = useMemo(() => data?.habits ?? [], [data]);
   const summary = data?.summary;
 
@@ -150,14 +151,8 @@ export default function TasksPage() {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h2 className={styles.pageTitle}>Tasks &amp; deadlines</h2>
-          <p className={styles.pageSubtitle}>
-            {summary
-              ? `${pluralise(summary.pending, 'open')} · ${summary.completed} done${
-                  summary.overdue > 0 ? ` · ${summary.overdue} overdue` : ''
-                }`
-              : 'Loading…'}
-          </p>
+          <h2 className={styles.pageTitle}>Tasks</h2>
+          <p className={styles.pageSubtitle}>Assignments, exams, deadlines and habits, in one list.</p>
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setComposeOpen(true)}>
           Add task
@@ -303,7 +298,7 @@ function TaskGroup({
         {title}
         <span className={styles.sectionCount}>{tasks.length}</span>
       </h3>
-      <div className={styles.cardList}>
+      <div className={cn(styles.board, title === 'Overdue' && styles.boardLate)}>
         {tasks.map((task) => (
           <TaskRow key={task._id} task={task} onToggle={onToggle} onDelete={onDelete} />
         ))}
@@ -329,11 +324,7 @@ function TaskRow({
 
   return (
     <div
-      className={cn(
-        styles.taskRow,
-        done && styles.taskDone,
-        !done && deadline.urgency === 'overdue' && styles.taskOverdue
-      )}
+      className={cn(styles.taskRow, done && styles.taskDone)}
     >
       <button
         className={cn(styles.taskCheck, done && styles.taskCheckDone)}

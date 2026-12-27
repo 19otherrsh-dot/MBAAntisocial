@@ -278,12 +278,15 @@
 /* ───────────────────────── Segmented control / tabs ───────────────────────── */
 
 .segmented {
+  position: relative;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
   background: var(--bg-sunken);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
+  /* As wide as its choices, also where a column would stretch it across the page. */
+  width: fit-content;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -583,7 +586,7 @@
 }
 
 .statValue {
-  font-size: var(--t-2xl);
+  font-size: var(--t-xl);
   font-weight: 650;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -630,9 +633,10 @@
 .bannerIcon { flex-shrink: 0; margin-top: 2px; }
 .bannerTitle { font-weight: 580; }
 .bannerAction { margin-left: auto; flex-shrink: 0; }
-/* Beside a button there is no room left for the words on a phone, so it goes under them. */
+/* Beside the words while there is room for both, and under them in a narrow card or on a phone. */
+.banner:has(> .bannerAction) { flex-wrap: wrap; }
+.banner:has(> .bannerAction) > :global(.grow) { flex: 1 1 340px; max-width: 100%; }
 @media (max-width: 560px) {
-  .banner:has(> .bannerAction) { flex-wrap: wrap; }
   .banner:has(> .bannerAction) > :global(.grow) { flex-basis: 70%; }
   .banner > .bannerAction { margin-left: 0; }
 }
@@ -642,8 +646,69 @@
 .bannerDanger { background: var(--rose-soft); border-color: color-mix(in srgb, var(--rose) 28%, transparent); color: var(--rose-text); }
 .bannerSuccess { background: var(--teal-soft); border-color: color-mix(in srgb, var(--teal) 28%, transparent); color: var(--teal-text); }
 
-/* The browser's own file button, centred in the field. */
-.control[type='file'] { padding-block: 7px; font-size: var(--t-sm); }
+/* The browser's own file button, dressed like ours and centred in the field. */
+.control[type='file'] { padding: 4px; font-size: var(--t-sm); color: var(--text-secondary); }
+.control[type='file']::file-selector-button {
+  height: 28px;
+  margin-right: var(--s-3);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: calc(var(--r-md) - 4px);
+  background: var(--surface-hover);
+  color: var(--text);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.control[type='file']::file-selector-button:hover { background: var(--surface-active); }
+
+/* ───────────────────────── Menu ───────────────────────── */
+
+.menuButton { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: var(--text-muted); }
+.menuButton:hover, .menuButton[aria-expanded='true'] { background: var(--surface-hover); color: var(--text); }
+.menu {
+  position: fixed;
+  inset: auto;
+  min-width: 168px;
+  max-width: min(280px, calc(100vw - 2 * var(--s-4)));
+  margin: 0;
+  padding: var(--s-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+}
+.menuItem { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 38px; padding: 0 var(--s-3); border-radius: var(--r-sm); font-size: var(--t-sm); font-weight: 540; text-align: left; overflow-wrap: anywhere; }
+.menuItem svg { flex: none; color: var(--text-secondary); }
+.menuItem:hover, .menuItem:focus-visible { background: var(--surface-hover); outline: none; }
+.menuDanger, .menuDanger svg { color: var(--danger); }
+
+/* ───────────────────────── Explain ───────────────────────── */
+
+.explain { font-size: var(--t-sm); color: var(--text-secondary); }
+.explain > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  color: var(--text-secondary);
+  font-weight: 540;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r-sm);
+}
+.explain > summary::-webkit-details-marker { display: none; }
+.explain > summary:hover { color: var(--text); }
+.explainArrow { transition: transform var(--dur-fast) var(--ease); }
+.explain[open] .explainArrow { transform: rotate(180deg); }
+.explainBody {
+  max-width: 74ch;
+  margin-top: var(--s-2);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--line-strong);
+  line-height: 1.6;
+}
 
 /* ───────────────────────── Checkbox ───────────────────────── */
 

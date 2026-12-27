@@ -73,12 +73,18 @@ interface IntelResponse {
 export default function IntelPage() {
   return (
     <Suspense fallback={<div className="skeleton" style={{ height: 320 }} />}>
-      <IntelView />
+      <Asked />
     </Suspense>
   );
 }
 
-function IntelView() {
+/** Starts again for each search that quick find sends here, also from this page. */
+function Asked() {
+  const asked = (useSearchParams().get('search') ?? '').slice(0, 120);
+  return <IntelView key={asked} asked={asked} />;
+}
+
+function IntelView({ asked }: { asked: string }) {
   const portal = usePortal();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -87,7 +93,7 @@ function IntelView() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const company = searchParams.get('company') ?? '';
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(asked);
   const [roundType, setRoundType] = useState<RoundType | ''>('');
   const [track, setTrack] = useState<RoleTrack | ''>('');
   const [sort, setSort] = useState<'recent' | 'useful'>('recent');
@@ -162,20 +168,14 @@ function IntelView() {
         <div>
           <h2 className={styles.pageTitle}>Interview intel</h2>
           <p className={styles.pageSubtitle}>
-            What panels actually asked at {me?.campus ?? 'your campus'} — logged by the people who
-            were in the room.
+            What panels actually asked at {me?.campus ?? 'your campus'}, logged by the people who were in the room. Every round you log helps the
+            batch behind you.
           </p>
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setAddOpen(true)}>
           Log a question
         </Button>
       </div>
-
-      <Banner variant="info" icon={<BookOpen size={16} />}>
-        This exists because it is scoped to one campus. A national marketplace has its users spread
-        across every institute, so it can never say what <em>this</em> panel asked <em>here</em>.
-        Every round you debrief makes it better for the batch behind you.
-      </Banner>
 
       {companies.length > 0 && (
         <div className={styles.companyRail}>

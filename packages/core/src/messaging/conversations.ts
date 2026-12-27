@@ -31,6 +31,17 @@ export async function conversationsOf(me: string, apart: readonly Id[] = []) {
   });
 }
 
+/** A screenful and a bit. Longer threads are read back from here. */
+export const THREAD_PAGE = 60;
+
+/** What two people wrote, the newest page of it or the one before a given time, oldest first. */
+export async function threadBetween(me: Id, peer: Id, before?: Date): Promise<{ messages: IMessage[]; hasEarlier: boolean }> {
+  // Read from each direction by its own index and put together here, so a long thread costs no more than a short one.
+  const from = (sender: Id, receiver: Id) => Message.find({ sender, receiver, ...(before ? { createdAt: { $lt: before } } : {}) }).sort({ createdAt: -1 }).limit(THREAD_PAGE + 1).lean<IMessage[]>();
+  const newest = (await Promise.all([from(me, peer), from(peer, me)])).flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  return { messages: newest.slice(0, THREAD_PAGE).reverse(), hasEarlier: newest.length > THREAD_PAGE };
+}
+
 export async function markRead(me: string, peer: string): Promise<void> {
   await Promise.all([
     Message.updateMany({ sender: peer, receiver: me, read: false }, { $set: { read: true } }),

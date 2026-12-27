@@ -7,7 +7,7 @@ import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
-import { cn, formatCount, pluralise } from '@campus/core/utils';
+import { cn, formatCount } from '@campus/core/utils';
 import { BADGE_BY_ID } from '@campus/core/constants';
 import g from '@/components/game/game.module.css';
 import styles from '../app.module.css';
@@ -28,6 +28,12 @@ interface Row {
   campus?: string;
   weekXp?: number;
 }
+
+const ABOUT: Record<Track, string> = {
+  week: 'XP earned since Monday. It starts again every week, so anyone can top it.',
+  karma: 'Only from helping other people: hosting sessions, writing feedback, sharing notes.',
+  points: 'Your own work: tasks finished, streaks held, sessions attended.',
+};
 
 interface LeaderboardResponse {
   track: Track;
@@ -74,7 +80,7 @@ function Standings() {
         <div>
           <h2 className={styles.pageTitle}>Standings</h2>
           <p className={styles.pageSubtitle}>
-            {data?.campus ?? me?.campus} · {pluralise(rows.length, 'person', 'people')} taking part
+            {ABOUT[track]}
           </p>
         </div>
       </div>
@@ -102,14 +108,6 @@ function Standings() {
           />
         </div>
       </div>
-
-      <Banner variant="info">
-        {track === 'week'
-          ? 'The weekly league: XP earned since Monday. It resets every week, so anyone can top it.'
-          : track === 'karma'
-          ? 'Karma comes only from helping other people — hosting sessions, writing feedback, sharing notes. It is the one worth ranking.'
-          : 'Points track your own work: tasks finished, streaks held, sessions attended. Useful to you, less interesting to everyone else.'}
-      </Banner>
 
       {!optedIn && !loading && (
         <Banner
@@ -159,14 +157,14 @@ function Standings() {
                       {row.name}
                       {isMe && <span className="dim"> · you</span>}
                     </div>
-                    <div className={cn(styles.boardSub, 'row', 'gap-2')}>
+                    <div className={cn(styles.boardSub, styles.boardFacts)}>
                       <span>{studiesLine(row)}</span>
                       {scope === 'global' && row.campus && (
                         <span>· {row.campus}</span>
                       )}
                       {row.streak > 2 && (
                         <span className="row gap-1">
-                          <Flame size={10} style={{ color: 'var(--amber)' }} />
+                          <Flame size={11} style={{ color: 'var(--amber)', flex: 'none' }} />
                           {row.streak}
                         </span>
                       )}

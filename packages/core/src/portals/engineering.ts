@@ -21,7 +21,7 @@ export const ENGINEERING: Portal = {
   seniorFrom: 3,
   words: {
     careers: 'Internships and placements', employer: 'Company', anEmployer: 'a company', employers: 'Companies', contests: 'Hackathons and contests', contestsHint: 'Hackathons, coding contests and robotics',
-    mocks: 'Mock Interviews', mocksHint: 'Book a senior for a technical mock', aiPractice: 'AI Interview', student: 'engineering student',
+    mocks: 'Mock interviews', mocksHint: 'Book a senior for a technical mock', aiPractice: 'AI interview', student: 'engineering student',
   },
   tracks: ['software', 'data_ai', 'core_engineering', 'electronics', 'design', 'product', 'analytics', 'consulting', 'research', 'higher_studies', 'government'],
   rounds: ['shortlist', 'coding_test', 'aptitude', 'technical', 'group_discussion', 'hr', 'final'],

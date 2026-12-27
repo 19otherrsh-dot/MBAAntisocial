@@ -14,7 +14,7 @@ export const MANAGEMENT: Portal = {
   seniorFrom: 2,
   words: {
     careers: 'Placements', employer: 'Company', anEmployer: 'a company', employers: 'Companies', contests: 'Competitions', contestsHint: 'Case comps worth entering',
-    mocks: 'Mock Prep', mocksHint: 'Book a senior for a mock', aiPractice: 'AI Interview', student: 'management student',
+    mocks: 'Mock prep', mocksHint: 'Book a senior for a mock', aiPractice: 'AI interview', student: 'management student',
   },
   tracks: ['consulting', 'product', 'marketing', 'finance', 'operations', 'analytics', 'general_management', 'hr'],
   rounds: ['shortlist', 'aptitude', 'group_discussion', 'case', 'technical', 'hr', 'final'],

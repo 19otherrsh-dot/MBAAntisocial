@@ -27,7 +27,7 @@ const coursesOn = async (campus: string, portal: PortalId | null) =>
 
 /** Browse and search the campus resource library. */
 export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }) => {
-  const { skip, limit } = paginate(query);
+  const { skip } = paginate(query);
 
   // Scoped to the caller's campus for every role. Alumni used to be exempt,
   // and "alumni" is a box anyone can tick at sign-up.

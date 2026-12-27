@@ -3,7 +3,7 @@
 import { Calendar, CalendarCheck2, CalendarX2, Clock, Link2, Link2Off, MessageCircle, MessageSquareQuote, Star, UserX, Video } from 'lucide-react';
 import { downloadIcs } from '@campus/core/calendar';
 import { CANCELLATION_NOTICE_HOURS, rubricFor, SESSION_TYPE_META, type SlotStatus, type Tone } from '@campus/core/constants';
-import { cn, formatDayLabel, formatDuration, formatTimeRange, hostnameOf } from '@campus/core/utils';
+import { cn, formatDayLabel, formatTimeRange, hostnameOf } from '@campus/core/utils';
 import Button from '../Button';
 import ButtonLink from '../ButtonLink';
 import BlockPerson from '../security/BlockPerson';
@@ -28,6 +28,12 @@ function about(person: Person, asHost: boolean, alum: boolean): string {
   if (!asHost) return who;
   const { sum, count } = person.mentorRating ?? { sum: 0, count: 0 };
   return [who, count > 0 && `${(sum / count).toFixed(1)}/5 from ${count} ${count === 1 ? 'session' : 'sessions'}`, !alum && person.mentorProfile?.headline].filter(Boolean).join(' · ');
+}
+
+/** "Tomorrow" when it is near, and otherwise the day of the week. The date itself is right above. */
+function dayName(start: Date): string {
+  const near = formatDayLabel(start);
+  return /\d/.test(near) ? start.toLocaleDateString('en-IN', { weekday: 'long' }) : near;
 }
 
 interface SlotCardProps {
@@ -62,14 +68,13 @@ export default function SlotCard({ slot, view, busy, onAction, messageHref, onBl
       <div className={styles.when}>
         <span className={styles.month}>{start.toLocaleDateString('en-IN', { month: 'short' })}</span>
         <span className={styles.day}>{start.getDate()}</span>
-        <span className={styles.label}>{formatDayLabel(start)}</span>
+        <span className={styles.label}>{dayName(start)}</span>
       </div>
 
       <div className={styles.main}>
         <div className={styles.top}>
           <Chip tone={meta.tone}>{meta.label}</Chip>
           <Chip outline>{formatTimeRange(slot.startAt, slot.endAt)}</Chip>
-          <Chip outline>{formatDuration(slot.startAt, slot.endAt)}</Chip>
           {status && <Chip tone={status.tone}>{status.label}</Chip>}
           {live && view !== 'open' && <Chip tone="blue">Confirmed</Chip>}
           {slot.status === 'booked' && slot.feedbackOpen && <Chip tone="amber">How did it go?</Chip>}
@@ -119,7 +124,6 @@ export default function SlotCard({ slot, view, busy, onAction, messageHref, onBl
         )}
 
         <div className={styles.actions}>
-          {view === 'open' && slot.status === 'available' && <Button size="sm" onClick={act('book')} loading={busy}>Book this slot</Button>}
           {view === 'hosting' && slot.status === 'available' && (
             <>
               <Button size="sm" variant="secondary" onClick={act('move')}>Move</Button>
@@ -153,7 +157,7 @@ export default function SlotCard({ slot, view, busy, onAction, messageHref, onBl
                   `session_${slot._id}.ics`
                 )}
               >
-                Add to Calendar
+                Add to calendar
               </Button>
               <Button size="sm" variant="dangerGhost" icon={<CalendarX2 size={15} />} onClick={act('cancel')}>Cancel</Button>
             </>
@@ -166,6 +170,7 @@ export default function SlotCard({ slot, view, busy, onAction, messageHref, onBl
           {mine && <span className={cn(styles.fact, 'dim')}><Star size={13} aria-hidden /> Feedback submitted</span>}
         </div>
       </div>
+      {view === 'open' && slot.status === 'available' && <div className={styles.take}><Button size="sm" onClick={act('book')} loading={busy}>Book this slot</Button></div>}
     </article>
   );
 }
