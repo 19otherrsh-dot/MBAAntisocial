@@ -7,7 +7,7 @@ import ButtonLink from '@campus/ui/ButtonLink';
 import { Input, Select } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
-import { useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { nextPage, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import UploadDialog from './UploadDialog';
@@ -20,6 +20,7 @@ import {
 import { cn, formatFileSize, hostnameOf, timeAgo, pluralise } from '@campus/core/utils';
 import styles from '../app.module.css';
 import { usePortal } from '@/lib/client/portal';
+import ShowMore from '@campus/ui/ShowMore';
 
 interface Resource {
   _id: string;
@@ -46,6 +47,7 @@ interface Resource {
 interface ResourceResponse {
   resources: Resource[];
   courses: string[];
+  pagination: { page: number; hasMore: boolean };
 }
 
 /** File-type colour, so a PDF is recognisable before you read the label. */
@@ -146,8 +148,7 @@ export default function ResourcesPage() {
         <div>
           <h2 className={styles.pageTitle}>Resources</h2>
           <p className={styles.pageSubtitle}>
-            {me?.campus ?? 'Your campus'} — {pluralise(resources.length, 'result')}
-            {courses.length > 0 && ` across ${pluralise(courses.length, 'course')}`}
+            Notes and past papers from {me?.campus ?? 'your campus'}{courses.length > 0 && `, across ${pluralise(courses.length, 'course')}`}.
           </p>
         </div>
         <Button icon={<Upload size={16} />} onClick={() => setUploadOpen(true)}>
@@ -333,6 +334,8 @@ export default function ResourcesPage() {
           })}
         </div>
       )}
+
+      <ShowMore {...nextPage('/api/resources', query, { data, mutate }, 'resources')} />
 
       <UploadDialog
         open={uploadOpen}

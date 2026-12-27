@@ -46,7 +46,7 @@ async function person(campus: string, portal: PortalId, role: Actor['role'] = 's
 const write = async (by: Actor, audience: PostAudience, content = `${audience} from ${by.portal}`) =>
   lib.Post.create({ author: by.id, campus: by.campus, portal: by.portal, batch: by.batch, audience, content });
 const reads = async (who: Actor, scope?: 'all' | 'college' | 'portal') =>
-  (await lib.Post.find((await lib.access.feedFor(who, scope)).filter).sort({ _id: 1 }).lean()).map(({ content }) => content);
+  (await lib.Post.find({ $or: (await lib.access.feedFor(who, scope)).parts }).sort({ _id: 1 }).lean()).map(({ content }) => content);
 const refuses = (status: number) => (error: { status?: number }) => error.status === status;
 
 it('people read what was written for them, and nothing else', async () => {

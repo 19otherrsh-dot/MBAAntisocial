@@ -50,9 +50,10 @@ async function present(viewer: string, posts: IPost[], apart: Types.ObjectId[]) 
  * already shown, so a page far down costs what the first one does.
  */
 export async function readFeed(actor: Actor, { scope, category, before, limit }: z.infer<typeof feedQuerySchema>) {
-  const { filter, open, apart } = await feedFor(actor, scope);
-  const rows = await Post.find({ ...filter, ...(category === 'all' ? {} : { category }), ...(before ? { createdAt: { $lt: before } } : {}) })
-    .sort({ createdAt: -1 }).limit(limit + 1).populate('author', AUTHOR_FIELDS).lean<IPost[]>();
+  const { parts, open, apart } = await feedFor(actor, scope);
+  const wanted = { ...(category === 'all' ? {} : { category }), ...(before ? { createdAt: { $lt: before } } : {}) };
+  const found = await Promise.all(parts.map((part) => Post.find({ ...part, ...wanted }).sort({ createdAt: -1 }).limit(limit + 1).populate('author', AUTHOR_FIELDS).lean<IPost[]>()));
+  const rows = found.flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit + 1);
   return { posts: await present(actor.id, rows.slice(0, limit), apart), more: rows.length > limit, open };
 }
 

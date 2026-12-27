@@ -72,6 +72,7 @@ const MailDeliverySchema = new Schema<IMailDelivery>(
 MailDeliverySchema.index({ campaign: 1, email: 1 }, { unique: true });
 MailDeliverySchema.index({ campus: 1, email: 1, createdAt: -1 });
 MailDeliverySchema.index({ campus: 1, createdAt: -1 });
+MailDeliverySchema.index({ email: 1 });
 MailDeliverySchema.index({ providerId: 1 }, { partialFilterExpression: { providerId: { $exists: true } } });
 MailDeliverySchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 });
 

@@ -129,6 +129,7 @@ export const POST = route({ body: createQuestionSchema, rateLimit: 'write' }, as
   });
 
   forget(bankKey(actor.campus));
+  forget(`companies:${actor.campus}`);
   await award(actor.id, 'question_contributed', { entityType: 'question', entity: question._id });
 
   const contributed = await InterviewQuestion.countDocuments({

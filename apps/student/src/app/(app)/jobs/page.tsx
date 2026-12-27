@@ -9,7 +9,7 @@ import { Input, Textarea, Select, Switch } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
-import { useApiQuery } from '@campus/ui/client/hooks';
+import { nextPage, useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api, ApiClientError } from '@campus/ui/client/api';
 import {
@@ -23,6 +23,7 @@ import {
 import { timeAgo } from '@campus/core/utils';
 import styles from '../app.module.css';
 import { usePortal } from '@/lib/client/portal';
+import ShowMore from '@campus/ui/ShowMore';
 
 interface JobAuthor {
   _id: string;
@@ -50,7 +51,7 @@ interface JobRow {
 
 interface JobsResponse {
   jobs: JobRow[];
-  pagination: { page: number; limit: number; total: number; pages: number };
+  pagination: { page: number; hasMore: boolean };
 }
 
 type KindFilter = OpportunityKind | 'all';
@@ -62,7 +63,7 @@ export default function JobsPage() {
   const [kind, setKind] = useState<KindFilter>('all');
   const [creating, setCreating] = useState(false);
 
-  const { data, loading, error, refetch } = useApiQuery<JobsResponse>('/api/jobs', { kind });
+  const { data, loading, error, refetch, mutate } = useApiQuery<JobsResponse>('/api/jobs', { kind });
 
   const jobs = data?.jobs ?? [];
 
@@ -208,6 +209,8 @@ export default function JobsPage() {
           ))}
         </div>
       )}
+
+      <ShowMore {...nextPage('/api/jobs', { kind }, { data, mutate }, 'jobs')} />
 
       {creating && (
         <CreateJobDialog onClose={() => setCreating(false)} onCreated={() => { setCreating(false); refetch(); }} />

@@ -24,6 +24,13 @@ export async function apartFrom(id: string): Promise<Types.ObjectId[]> {
   return rows.map(({ by, who }) => (String(by) === id ? who : by));
 }
 
+/**
+ * Leaves out what these people wrote. Said in a way no index can serve, on
+ * purpose: given the chance, the database goes through everything in order of
+ * author to skip a handful of them, rather than reading the newest first.
+ */
+export const notBy = (people: readonly unknown[]) => (people.length ? { $expr: { $not: [{ $in: ['$author', people] }] } } : {});
+
 export const areApart = async (one: string, other: string): Promise<boolean> =>
   Boolean(await Block.exists({ $or: [{ by: one, who: other }, { by: other, who: one }] }));
 

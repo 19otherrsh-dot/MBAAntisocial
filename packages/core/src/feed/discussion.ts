@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 import { REACTION_KINDS, type ReactionKind } from '../constants';
 import { PostReaction, PostReply, type IPostReply } from '../models/Discussion';
 import Post, { type IPost } from '../models/Post';
+import { notBy } from '../safety/blocks';
 
 type Id = Types.ObjectId | string;
 
@@ -40,14 +41,14 @@ export async function reactionsBy(user: string, posts: Id[]): Promise<(post: unk
 
 /** Oldest first, as a conversation reads. `after` is the time of the last one already shown. */
 export async function repliesTo(post: Id, { apart = [], after }: { apart?: readonly Id[]; after?: Date } = {}, authorFields = 'name image'): Promise<{ replies: IPostReply[]; more: boolean }> {
-  const rows = await PostReply.find({ post, ...STANDING, author: { $nin: apart as Id[] }, ...(after ? { createdAt: { $gt: after } } : {}) })
+  const rows = await PostReply.find({ post, ...STANDING, ...notBy(apart), ...(after ? { createdAt: { $gt: after } } : {}) })
     .sort({ createdAt: 1 }).limit(REPLIES_AT_ONCE + 1).populate('author', authorFields).lean<IPostReply[]>();
   return { replies: rows.slice(0, REPLIES_AT_ONCE), more: rows.length > REPLIES_AT_ONCE };
 }
 
 /** For each of a page of posts, what the one who asked said had answered it. */
 export async function answersTo(posts: Id[], apart: readonly Id[], authorFields: string): Promise<Map<string, IPostReply>> {
-  const rows = await PostReply.find({ post: { $in: posts }, markedUseful: true, ...STANDING, author: { $nin: apart as Id[] } }).sort({ createdAt: -1 }).limit(100).populate('author', authorFields).lean<IPostReply[]>();
+  const rows = await PostReply.find({ post: { $in: posts }, markedUseful: true, ...STANDING, ...notBy(apart) }).sort({ createdAt: -1 }).limit(100).populate('author', authorFields).lean<IPostReply[]>();
   return new Map(rows.map((row) => [String(row.post), row]));
 }
 

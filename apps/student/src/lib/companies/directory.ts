@@ -6,6 +6,7 @@ import CompanyVisit from '@campus/core/models/CompanyVisit';
 import Contact from '@campus/core/models/Contact';
 import InterviewQuestion from '@campus/core/models/InterviewQuestion';
 import Offer from '@campus/core/models/Offer';
+import { A_MINUTE, remember } from '@campus/core/cache';
 
 export interface CompanyEntry {
   key: string;
@@ -37,8 +38,8 @@ export async function companyDirectory(actor: Actor, now: Date = new Date()): Pr
       .sort({ startsAt: 1 })
       .select('company companyKey startsAt')
       .lean(),
-    InterviewQuestion.aggregate<Row>(byCompany({ campus: actor.campus, hiddenAt: { $exists: false } })),
-    Offer.aggregate<Row>(byCompany({ campus: actor.campus })),
+    remember(`companies:${actor.campus}:questions`, A_MINUTE, () => InterviewQuestion.aggregate<Row>(byCompany({ campus: actor.campus, hiddenAt: { $exists: false } }))),
+    remember(`companies:${actor.campus}:offers`, A_MINUTE, () => Offer.aggregate<Row>(byCompany({ campus: actor.campus }))),
     Application.find({ user: actor.id }).select('company companyKey stage').lean(),
     Contact.find({ owner: actor.id }).select('company companyKey').lean(),
   ]);

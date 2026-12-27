@@ -63,6 +63,7 @@ const AlumniPostSchema = new Schema<IAlumniPost>(
 );
 AlumniPostSchema.index({ campus: 1, audience: 1, createdAt: -1 });
 AlumniPostSchema.index({ author: 1, createdAt: -1 });
+AlumniPostSchema.index({ 'replies.author': 1 });
 
 const AlumniPost =
   (mongoose.models.AlumniPost as Model<IAlumniPost>) || mongoose.model<IAlumniPost>('AlumniPost', AlumniPostSchema);

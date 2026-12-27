@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { answerTo, askAgain, change, keyFor, NOTHING, read } from './answers';
-import { ApiClientError, errorMessage } from './api';
+import { api, ApiClientError, errorMessage } from './api';
 
 interface QueryResult<T> {
   data: T | null;
@@ -45,6 +45,21 @@ export function useApiQuery<T>(
     error: answer.error,
     refetch,
     mutate,
+  };
+}
+
+interface Paged {
+  pagination: { page: number; hasMore: boolean };
+}
+
+/** What `ShowMore` needs to add the next page of a list to the one on screen. */
+export function nextPage<T extends Paged>(path: string, query: Record<string, string | number | boolean | undefined | null>, { data, mutate }: Pick<QueryResult<T>, 'data' | 'mutate'>, list: { [K in keyof T]: T[K] extends unknown[] ? K : never }[keyof T]) {
+  return {
+    when: data?.pagination.hasMore ?? false,
+    async onMore() {
+      const next = await api.get<T>(path, { ...query, page: data!.pagination.page + 1 });
+      mutate((current) => ({ ...current, [list]: [...(current[list] as unknown[]), ...(next[list] as unknown[])], pagination: next.pagination }));
+    },
   };
 }
 

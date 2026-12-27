@@ -10,7 +10,7 @@ import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
-import { useApiQuery, useAction, useDebounced } from '@campus/ui/client/hooks';
+import { nextPage, useApiQuery, useAction, useDebounced } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import HelpBadge from '@campus/ui/help/HelpBadge';
 import type { HelpGiven } from '@campus/core/reputation/levels';
@@ -30,6 +30,7 @@ import { cn, formatDate, timeAgo, toDateTimeLocalValue } from '@campus/core/util
 import FlashcardDialog from './FlashcardDialog';
 import styles from '../app.module.css';
 import { offered, usePortal } from '@/lib/client/portal';
+import ShowMore from '@campus/ui/ShowMore';
 
 interface Contributor {
   _id: string;
@@ -64,7 +65,9 @@ interface Question {
 interface IntelResponse {
   questions: Question[];
   companies: Array<{ key: string; company: string; count: number }>;
-  pagination: { total: number };
+  /** The whole bank, whatever is picked. */
+  total: number;
+  pagination: { page: number; hasMore: boolean };
 }
 
 export default function IntelPage() {
@@ -181,7 +184,7 @@ function IntelView() {
             onClick={() => setCompany('')}
           >
             All companies
-            <span className={styles.companyChipCount}>{data?.pagination.total ?? 0}</span>
+            <span className={styles.companyChipCount}>{data?.total ?? 0}</span>
           </button>
           {companies.map((entry) => (
             <button
@@ -272,6 +275,8 @@ function IntelView() {
           ))}
         </div>
       )}
+
+      <ShowMore {...nextPage('/api/questions', query, { data, mutate }, 'questions')} />
 
       <AddQuestionDialog
         open={addOpen}

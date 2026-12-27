@@ -3,7 +3,7 @@ import type { QueryFilter } from 'mongoose';
 import type { Actor } from '@campus/core/api/handler';
 import { sharedFeedOf } from '@campus/core/feed/reach';
 import Post, { type IPost } from '@campus/core/models/Post';
-import { apartFrom } from '@campus/core/safety/blocks';
+import { apartFrom, notBy } from '@campus/core/safety/blocks';
 
 /** What the reader asked to see of what they may. */
 export type Scope = 'all' | 'college' | 'portal';
@@ -13,7 +13,13 @@ export interface FeedAccess {
   /** Whether other colleges are in it. */
   open: boolean;
   apart: Types.ObjectId[];
-  filter: QueryFilter<IPost>;
+  /**
+   * The feed in parts that do not overlap: what is written here, and what is
+   * written elsewhere for everyone. A page asks for each part newest first and
+   * puts them together, which the database can do from an index. Asked for both
+   * at once it sorts everything there is.
+   */
+  parts: Array<QueryFilter<IPost>>;
 }
 
 /**
@@ -23,20 +29,11 @@ export interface FeedAccess {
  */
 export async function feedFor(reader: Reader, scope: Scope = 'all'): Promise<FeedAccess> {
   const [apart, shared] = await Promise.all([apartFrom(reader.id), sharedFeedOf(reader.campus)]);
-  const here: QueryFilter<IPost> = { campus: reader.campus, $or: [{ audience: { $ne: 'portal' } }, { portal: reader.portal }, { author: reader.id }] };
-  const elsewhere: QueryFilter<IPost> = { audience: 'everyone', campus: { $in: shared ?? [] } };
-  return {
-    open: shared !== null,
-    apart,
-    filter: {
-      hiddenAt: { $exists: false },
-      heldAt: { $exists: false },
-      author: { $nin: apart },
-      ...(scope === 'portal' ? { portal: reader.portal } : {}),
-      $or: shared && scope !== 'college' ? [here, elsewhere] : [here],
-    },
-  };
+  const standing = { hiddenAt: { $exists: false }, heldAt: { $exists: false }, ...notBy(apart), ...(scope === 'portal' ? { portal: reader.portal } : {}) };
+  const here: QueryFilter<IPost> = { campus: reader.campus, ...standing, $or: [{ audience: { $ne: 'portal' } }, { portal: reader.portal }, { author: reader.id }] };
+  const elsewhere: QueryFilter<IPost> = { audience: 'everyone', campus: { $in: (shared ?? []).filter((campus) => campus !== reader.campus) }, ...standing };
+  return { open: shared !== null, apart, parts: shared && scope !== 'college' ? [here, elsewhere] : [here] };
 }
 
 /** The post someone wants to do something with, if they may read it. */
-export const readablePost = async (reader: Reader, id: string) => Post.findOne({ $and: [{ _id: id }, (await feedFor(reader)).filter] }).lean<IPost>();
+export const readablePost = async (reader: Reader, id: string) => Post.findOne({ $and: [{ _id: id }, { $or: (await feedFor(reader)).parts }] }).lean<IPost>();

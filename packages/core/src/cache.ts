@@ -17,7 +17,8 @@ const answers = new Map<string, Remembered>();
 export function remember<T>(key: string, forMs: number, workOut: () => Promise<T>, now = Date.now()): Promise<T> {
   const known = answers.get(key);
   if (known && known.until > now) return known.value as Promise<T>;
-  const value = workOut();
+  // Awaited here, because a database query that is only passed along is asked again by everyone who reads it.
+  const value = (async () => await workOut())();
   answers.delete(key);
   answers.set(key, { until: now + forMs, value });
   // A failure is not an answer.

@@ -9,7 +9,7 @@ import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { Banner, EmptyState, Segmented, Chip } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
-import { useApiQuery, useAction } from '@campus/ui/client/hooks';
+import { nextPage, useApiQuery, useAction } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
 import SessionList, { type Slot } from '@campus/ui/sessions/SessionList';
@@ -23,6 +23,7 @@ import {
 import { toDateTimeLocalValue, formatDateTime } from '@campus/core/utils';
 import styles from '../app.module.css';
 import { offered, usePortal } from '@/lib/client/portal';
+import ShowMore from '@campus/ui/ShowMore';
 
 type View = 'open' | 'bookings' | 'hosting';
 
@@ -65,7 +66,7 @@ function SessionsView() {
     [view, typeFilter]
   );
 
-  const { data, loading, error, refetch } = useApiQuery<{ slots: Slot[] }>('/api/sessions', query);
+  const { data, loading, error, refetch, mutate } = useApiQuery<{ slots: Slot[]; pagination: { page: number; hasMore: boolean } }>('/api/sessions', query);
   const slots = data?.slots ?? [];
 
   const setView = (next: View) => {
@@ -184,6 +185,8 @@ function SessionsView() {
       ) : (
         <SessionList slots={slots} view={view} onChanged={refetch} onBook={setBookingSlot} messageHref={(person) => `/messages?peer=${person._id}`} />
       )}
+
+      <ShowMore {...nextPage('/api/sessions', query, { data, mutate }, 'slots')} />
 
       <PublishDialog
         open={publishOpen}

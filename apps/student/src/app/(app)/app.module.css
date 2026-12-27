@@ -72,9 +72,7 @@
   font-size: var(--t-sm);
 }
 
-.skeletonRow { height: 84px; }
 .skeletonCard { height: 190px; }
-.skeletonWide { height: 130px; }
 
 /* ───────────────────────── Home ───────────────────────── */
 
@@ -176,40 +174,9 @@
 .slotCard:hover { border-color: var(--line-strong); }
 
 /* Left rail: the date, as a tear-off calendar block. */
-.slotWhen {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 62px;
-  padding: var(--s-2);
-  border-radius: var(--r-md);
-  background: var(--bg-sunken);
-  border: 1px solid var(--line);
-  flex-shrink: 0;
-  align-self: flex-start;
-}
 
-.slotDay {
-  font-size: var(--t-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-  font-weight: 600;
-}
 
-.slotDate {
-  font-size: var(--t-xl);
-  font-weight: 680;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
 
-.slotTime {
-  font-size: var(--t-xs);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
 
 .slotMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
 
@@ -412,75 +379,7 @@
   color: var(--teal-text);
 }
 
-/* ───────────────────────── Feed ───────────────────────── */
-
-.feedColumn {
-  max-width: 660px;
-  width: 100%;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-}
-
-.composer {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: var(--s-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-}
-
-.composerRow { display: flex; gap: var(--s-3); align-items: flex-start; }
-
-.composerInput {
-  flex: 1;
-  min-height: 40px;
-  border: none;
-  background: none;
-  resize: none;
-  font-size: var(--t-base);
-  line-height: 1.55;
-  padding: 8px 0;
-  outline: none;
-}
-/* The field has no edge of its own, so its card shows that it is being written in. */
-.composer:has(.composerInput:focus-visible) { border-color: var(--accent); box-shadow: var(--shadow-focus); }
-.composerInput::placeholder { color: var(--text-muted); }
-
-.composerFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  flex-wrap: wrap;
-}
-
-.postCard {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: var(--s-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-}
-
-.postHead { display: flex; align-items: flex-start; gap: var(--s-3); }
-.postAuthor { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.postName { font-weight: 580; font-size: var(--t-base); display: flex; align-items: center; gap: var(--s-2); }
-.postTime { font-size: var(--t-xs); color: var(--text-muted); }
-
-.postBody {
-  font-size: var(--t-base);
-  line-height: 1.65;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.postLinks { display: flex; flex-direction: column; gap: var(--s-2); }
+/* ───────────────────────── Links and small actions ───────────────────────── */
 
 .postLink {
   display: flex;
@@ -494,89 +393,8 @@
   color: var(--accent-text);
 }
 .postLink:hover { border-color: var(--accent); }
-
-.reactionBar {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  flex-wrap: wrap;
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--line);
-}
-
-.reactionBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--r-full);
-  border: 1px solid var(--line);
-  font-size: var(--t-xs);
-  font-weight: 550;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-  transition: all var(--dur-fast) var(--ease);
-}
-.reactionBtn:hover { border-color: var(--line-strong); color: var(--text); }
-
-.reactionActive {
-  animation: check-pop 360ms var(--ease-spring);
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
-  color: var(--accent-text);
-}
-
-.commentList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--line);
-}
-
-.comment { display: flex; gap: var(--s-2); align-items: flex-start; }
-
-.commentBubble {
-  background: var(--bg-sunken);
-  border-radius: var(--r-md);
-  padding: var(--s-2) var(--s-3);
-  flex: 1;
-  min-width: 0;
-}
-
-.commentUseful {
-  border: 1px solid color-mix(in srgb, var(--teal) 35%, transparent);
-  background: var(--teal-soft);
-}
-
-.commentName { font-size: var(--t-sm); font-weight: 570; }
-.commentText { font-size: var(--t-sm); line-height: 1.55; overflow-wrap: anywhere; }
-.commentFoot { display: flex; gap: var(--s-3); align-items: center; margin-top: 3px; }
-.commentTime { font-size: var(--t-xs); color: var(--text-muted); }
-
-.commentAction {
-  font-size: var(--t-xs);
-  color: var(--text-muted);
-  font-weight: 550;
-}
+.commentAction { font-size: var(--t-xs); color: var(--text-muted); font-weight: 550; min-height: 24px; }
 .commentAction:hover { color: var(--accent-text); }
-/* Beside each other under a post, so each is big enough to be the one that is pressed. */
-.reactionBar .commentAction { min-width: 30px; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; }
-
-.commentForm { display: flex; gap: var(--s-2); align-items: center; }
-
-.commentInput {
-  flex: 1;
-  height: 34px;
-  padding: 0 var(--s-3);
-  border-radius: var(--r-full);
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  font-size: var(--t-sm);
-  outline: none;
-  transition: border-color var(--dur-fast) var(--ease);
-}
-.commentInput:focus { border-color: var(--accent); box-shadow: var(--shadow-focus); }
 
 /* ───────────────────────── Competitions ───────────────────────── */
 
@@ -757,19 +575,7 @@
 
 /* ───────────────────────── Placement pipeline ───────────────────────── */
 
-.pipeGroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-}
 
-.pipeGroupHead {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  font-size: var(--t-sm);
-  font-weight: 620;
-}
 
 .appCard {
   display: flex;
