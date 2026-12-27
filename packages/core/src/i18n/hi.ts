@@ -8,6 +8,7 @@ import type { Phrases } from './say';
  * has been, above all the parts under "Agreeing", which people are held to.
  */
 const FRAME: Phrases = {
+  'Show more': 'और दिखाएँ',
   '{app} home': '{app}, होम',
   'You graduated. You did not leave.': 'आपने पढ़ाई पूरी की है, साथ नहीं छोड़ा।',
   'Find your people': 'अपने लोगों को खोजें',

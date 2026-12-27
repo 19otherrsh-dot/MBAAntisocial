@@ -60,7 +60,12 @@ async function bylines(campus: string, ids: Types.ObjectId[]) {
   };
 }
 
-async function present(member: Member, posts: IAlumniPost[]) {
+/** A post as a page of the feed asks for it: the last few replies, and how many there are of everything. */
+type Listed = IAlumniPost & { likeCount?: number; replyCount?: number };
+/** Replies that come with a post. The rest are asked for by whoever opens it. */
+const REPLIES_SHOWN = 3;
+
+async function present(member: Member, posts: Listed[]) {
   const { id: me, campus, campusName, isAlumniOffice } = member.actor;
   const [apart, chapterName, byline] = await Promise.all([
     apartFrom(me).then((ids) => new Set(ids.map(String))),
@@ -71,8 +76,9 @@ async function present(member: Member, posts: IAlumniPost[]) {
     id: String(post._id), text: post.text, link: post.link, at: post.createdAt, official: post.official,
     author: post.official ? { id: '', name: campusName ?? campus, batch: 'From the alumni office', hasPage: false } : byline(post.author),
     audience: audienceLabel(post.audience, chapterName),
-    likes: post.likes.length, liked: post.likes.some((id) => String(id) === me),
+    likes: post.likeCount ?? post.likes.length, liked: post.likes.some((id) => String(id) === me),
     mine: String(post.author) === me, canRemove: String(post.author) === me || Boolean(post.official && isAlumniOffice),
+    replyCount: post.replyCount ?? post.replies.filter((reply) => !apart.has(String(reply.author))).length,
     replies: post.replies.filter((reply) => !apart.has(String(reply.author))).map((reply) => ({
       id: String(reply._id), text: reply.text, at: reply.createdAt, author: byline(reply.author), mine: String(reply.author) === me,
     })),
@@ -82,9 +88,23 @@ export type FeedPost = Awaited<ReturnType<typeof present>>[number];
 
 /** Newest first. `before` is the time of the last post already shown. */
 export async function readFeed(member: Member, { audience, before }: { audience?: string; before?: Date }) {
-  const rows = await AlumniPost.find({ ...(await readable(member)), ...(audience ? { audience } : {}), ...(before ? { createdAt: { $lt: before } } : {}) })
-    .sort({ createdAt: -1 }).limit(PAGE + 1).lean<IAlumniPost[]>();
+  const [where, apart] = await Promise.all([readable(member), apartFrom(member.actor.id)]);
+  // Cut down inside the database, so a post with hundreds of replies costs what any other does.
+  const standing = { $filter: { input: '$replies', as: 'reply', cond: { $not: [{ $in: ['$$reply.author', apart] }] } } };
+  const rows = await AlumniPost.aggregate<Listed>([
+    { $match: { ...where, ...(audience ? { audience } : {}), ...(before ? { createdAt: { $lt: before } } : {}) } },
+    { $sort: { createdAt: -1 } }, { $limit: PAGE + 1 },
+    { $set: { likeCount: { $size: '$likes' }, likes: { $filter: { input: '$likes', as: 'one', cond: { $eq: ['$$one', mine(member)] } } }, replies: standing } },
+    { $set: { replyCount: { $size: '$replies' }, replies: { $slice: ['$replies', -REPLIES_SHOWN] } } },
+  ]);
   return { posts: await present(member, rows.slice(0, PAGE)), hasMore: rows.length > PAGE };
+}
+
+/** One post with everything under it. */
+export async function readPost(member: Member, id: string): Promise<FeedPost> {
+  const post = await AlumniPost.findOne({ $and: [await readable(member), { _id: id }] }).lean<IAlumniPost>();
+  if (!post) throw ApiError.notFound('That post is no longer here.');
+  return (await present(member, [post]))[0];
 }
 
 /** The audiences someone can read, and the ones they can write to. */

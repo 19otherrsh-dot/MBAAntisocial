@@ -343,6 +343,8 @@ export function averageRating(summary?: RatingSummary): number | null {
 
 // Member lists, and one college's people by role.
 UserSchema.index({ 'memberships.campus': 1, 'memberships.role': 1 });
+// The few who are suspended, whom every list leaves out.
+UserSchema.index({ 'memberships.campus': 1, 'memberships.suspendedAt': 1 });
 // Leaderboard reads: campus + opted-in, sorted by a ledger.
 UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, karma: -1, name: 1 });
 UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, points: -1, name: 1 });

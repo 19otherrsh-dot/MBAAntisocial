@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ok } from '@campus/core/api/handler';
 import { memberRoute } from '@/lib/member';
-import { likePost, removePost, removeReply, replySchema, replyTo, reportPost } from '@/lib/feed/service';
+import { likePost, readPost, removePost, removeReply, replySchema, replyTo, reportPost } from '@/lib/feed/service';
 import { objectId } from '@/lib/joining/schemas';
 
 const body = z.discriminatedUnion('action', [
@@ -10,6 +10,8 @@ const body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('remove_reply'), replyId: objectId }),
   z.object({ action: z.literal('report'), reason: z.string().trim().min(3, 'Say what is wrong.').max(300) }),
 ]);
+
+export const GET = memberRoute({}, async ({ member, params }) => ok(await readPost(member, objectId.parse(params.id))));
 
 export const PATCH = memberRoute({ body, rateLimit: 'write' }, async ({ member, params: { id }, body }) => {
   switch (body.action) {

@@ -15,6 +15,7 @@ import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
 import type { FeedPost } from '@/lib/feed/service';
 import styles from '@/app/(app)/app.module.css';
+import ShowMore from '@campus/ui/ShowMore';
 
 function Name({ author }: { author: FeedPost['author'] }) {
   return author.hasPage ? <Link href={`/people/${author.id}`} className={styles.personName}>{author.name}</Link> : <span className={styles.personName}>{author.name}</span>;
@@ -63,7 +64,7 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
           {post.likes ? pluralise(post.likes, 'like') : 'Like'}
         </Button>
         <Button size="sm" variant="ghost" aria-expanded={open} icon={<MessageCircle size={15} />} onClick={() => setOpen(!open)}>
-          {post.replies.length ? pluralise(post.replies.length, 'reply', 'replies') : 'Reply'}
+          {post.replyCount ? pluralise(post.replyCount, 'reply', 'replies') : 'Reply'}
         </Button>
         {post.canRemove && <Button size="sm" variant="ghost" icon={<Trash2 size={15} />} onClick={remove}>Delete</Button>}
         {!post.mine && !post.official && <Button size="sm" variant="ghost" icon={<Flag size={15} />} onClick={() => setReporting(true)}>Report</Button>}
@@ -72,6 +73,7 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
 
       {open && (
         <div className={styles.replies}>
+          <ShowMore when={post.replyCount > post.replies.length} label={`Show all ${post.replyCount} replies`} onMore={async () => onChange(await api.get<FeedPost>(path))} />
           {post.replies.map((entry) => (
             <div key={entry.id} className={styles.reply}>
               <Avatar name={entry.author.name} size={28} />
