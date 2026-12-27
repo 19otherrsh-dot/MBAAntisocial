@@ -49,7 +49,13 @@ export default function PrivacyPage() {
           with your name. The person who wrote it is not told who reported them.
         </li>
         <li>
-          <strong>Only you.</strong> Your pipeline, shortlists, and Black Book. A company’s page mixes
+          <strong>What you post without your name.</strong> A course review never shows who wrote it, and
+          an interview question does not if you ask for that. We still keep your name with it, so that
+          you can take back a question and so that abuse can be acted on. An offer you report is
+          different: nothing ties it to you, and your account only counts how many you have sent.
+        </li>
+        <li>
+          <strong>Only you.</strong> Your pipeline, shortlists, and Black book. A company’s page mixes
           them in for you alone; nobody else can see that you are chasing it.
         </li>
         <li>
