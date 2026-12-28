@@ -7,6 +7,7 @@ export const ACCOUNTS = {
   meera: 'meera@iima.ac.in',
   priya: 'priya@iima.ac.in',
   admin: 'admin@iima.ac.in',
+  /** Signed out everywhere by sessions.spec, so a file that comes after it cannot borrow him. */
   arjun: 'arjun@iima.ac.in',
   placements: 'placements@iima.ac.in',
   /** Ticked "alumni" at sign-up; not confirmed until admin.spec does it. */

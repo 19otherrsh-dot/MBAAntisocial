@@ -8,7 +8,7 @@ test.describe('as an admin', () => {
 
   test('what people report is decided once for everyone who reported it, and can be put back', async ({ page, baseURL }) => {
     const student = (name: AccountName) => request.newContext({ baseURL, storageState: authFile(name), extraHTTPHeaders: { origin: baseURL! } });
-    const [author, ...readers] = await Promise.all((['arjun', 'sneha', 'meera'] as const).map(student));
+    const [author, ...readers] = await Promise.all((['priya', 'sneha', 'meera'] as const).map(student));
     const content = `Selling last year’s answers, ask me ${Date.now().toString(36)}`;
     const { post } = await (await author.post('/api/feed', { data: { content, category: 'ask', audience: 'campus' } })).json();
     for (const reader of readers) expect((await reader.post('/api/reports', { data: { targetType: 'post', target: post._id, reason: 'academic_integrity', detail: 'This is cheating.' } })).status()).toBe(201);
@@ -21,7 +21,7 @@ test.describe('as an admin', () => {
     await page.getByRole('region', { name: 'Waiting for you' }).getByRole('link', { name: 'Decide' }).click();
     await setUpTwoStep(page, '/moderation');
 
-    const report = page.getByRole('article', { name: 'Post, Arjun Bhatia' }).filter({ hasText: content });
+    const report = page.getByRole('article', { name: 'Post, Priya Deshmukh' }).filter({ hasText: content });
     await expect(report.getByText('Reported by 2 people')).toBeVisible();
     await report.getByRole('button', { name: 'Hide it' }).click();
     const dialog = page.getByRole('dialog', { name: 'Hide this?' });
