@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Plus, Users, Globe2, Clock } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select } from '@campus/ui/Field';
@@ -49,7 +50,7 @@ export default function RoomsPage() {
         </Button>
       </div>
 
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className={styles.cardGrid}>

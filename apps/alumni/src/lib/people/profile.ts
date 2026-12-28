@@ -34,6 +34,7 @@ export async function ownProfile(member: Member) {
   const { name, programme, department, gradYear, employer, jobTitle, industry, city, phone, about, skills, helpWith, visibility, listed, collegeEmail } = own(member);
   return {
     name, programme, department, gradYear, employer, jobTitle, industry, city, phone, about, skills, helpWith, visibility, listed, collegeEmail,
+    id: member.actor.id, image: (await User.findById(member.actor.id).select('image').lean())?.image ?? '',
     email: member.actor.email, consents: await consentHistory(member.actor.id, member.actor.campus),
   };
 }

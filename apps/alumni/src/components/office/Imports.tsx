@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { formatDateTime } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Banner, Chip, EmptyState } from '@campus/ui/Display';
+import { Chip, EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { ImportSummary } from '@/lib/imports/service';
 import styles from '@/app/(app)/app.module.css';
@@ -34,7 +35,7 @@ export default function Imports() {
   return (
     <>
       <Head title="Import" body="Upload the spreadsheet you have. You see what it would do before anything changes, and you can undo it for 30 days." />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 260 }} />}
       {data && (showing ? <ImportRun key={showing} id={showing} onLeave={back} /> : <ImportStart onStarted={setChosen} />)}
       {data && !showing && (

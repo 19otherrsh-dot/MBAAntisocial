@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Trophy, Flame, EyeOff } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -125,7 +126,7 @@ function Standings() {
         </Banner>
       )}
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className="skeleton" style={{ height: 320 }} />

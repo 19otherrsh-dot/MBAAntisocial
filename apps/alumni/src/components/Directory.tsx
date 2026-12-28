@@ -6,8 +6,9 @@ import { useSearchParams } from 'next/navigation';
 import { Search, UsersRound } from 'lucide-react';
 import { HELP_TOPICS } from '@campus/core/alumni/topics';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
+import { Avatar, Chip, EmptyState } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
 import { useApiQuery, useDebounced } from '@campus/ui/client/hooks';
@@ -60,7 +61,7 @@ export default function Directory() {
       <p className={styles.hint} role="status" style={{ marginBottom: 'var(--s-3)', minHeight: '1.5em' }}>
         {data ? pluralise(data.pagination.total, 'person', 'people') : ''}{chapter && data && <> in this chapter. <Link href="/directory" className={styles.postLink}>Show everyone</Link></>}
       </p>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className={styles.people}>{[0, 1, 2].map((row) => <div key={row} className="skeleton" style={{ height: 96 }} />)}</div>}
       {data?.people.length === 0 && (
         <EmptyState art={<UsersRound size={28} />} title={filtered ? 'Nobody matches that' : 'Nobody is listed yet'} body={filtered ? 'Try fewer words, or another year.' : 'People appear here once they join and choose to be found.'} />
@@ -69,7 +70,7 @@ export default function Directory() {
         <div className={styles.people}>
           {data.people.map((person) => (
             <Link key={person.id} href={`/people/${person.id}`} className={styles.person}>
-              <Avatar name={person.name} size={44} />
+              <Avatar name={person.name} image={person.image} seed={person.id} size={44} />
               <span className={styles.personText}>
                 <span className={styles.personName}>{person.name}</span>
                 <span>{[person.programme, person.gradYear].filter(Boolean).join(', ')}</span>

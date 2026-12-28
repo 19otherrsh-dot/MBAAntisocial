@@ -8,6 +8,7 @@ import { DONOR_ID_META, FIRST_DAY, maskId } from '@campus/core/giving/law';
 import type { ShownAs } from '@campus/core/models/Giving';
 import { inRupees, toPaise } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
@@ -49,7 +50,7 @@ export default function Gifts({ desk, onChanged }: { desk: GivingDesk; onChanged
         <Select label="Appeal" value={appeal} onChange={(event) => setAppeal(event.target.value)} options={[{ value: '', label: 'All' }, ...begun.map(({ id, title }) => ({ value: id, label: title }))]} />
         <Select label="Show" value={show} onChange={(event) => setShow(event.target.value)} options={[{ value: 'given', label: 'Given' }, { value: 'no_id', label: 'Without a tax number' }, { value: 'returned', label: 'Sent back' }]} />
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 200 }} />}
       {data?.gifts.length === 0 && <EmptyState art={<Gift size={28} />} title="None here" body="Gifts made in the app show up by themselves. Record cheques and transfers here." />}
       {data && data.gifts.length > 0 && (

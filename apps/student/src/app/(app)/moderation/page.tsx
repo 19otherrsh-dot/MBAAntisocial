@@ -1,5 +1,7 @@
 'use client';
 
+import ShowMore from '@campus/ui/ShowMore';
+import LoadProblem from '@campus/ui/LoadProblem';
 import StepUpGate from '@campus/ui/security/StepUpGate';
 import { useState } from 'react';
 import { ShieldCheck, EyeOff, Check, UserX } from 'lucide-react';
@@ -8,7 +10,7 @@ import Dialog from '@campus/ui/Dialog';
 import { Textarea } from '@campus/ui/Field';
 import { Avatar, Banner, Chip, EmptyState, Segmented, Stat } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
-import { useApiQuery } from '@campus/ui/client/hooks';
+import { nextPage, useApiQuery } from '@campus/ui/client/hooks';
 import type { ReportTarget } from '@campus/core/models/Report';
 import { useMe } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
@@ -81,7 +83,7 @@ function Moderation() {
 
   const canModerate = me ? MODERATOR_ROLES.includes(me.role) : false;
 
-  const { data, loading, error, refetch } = useApiQuery<{ reports: Report[] }>(
+  const { data, loading, error, refetch, mutate } = useApiQuery<{ reports: Report[]; pagination: { page: number; hasMore: boolean } }>(
     canModerate ? '/api/reports' : null
   );
 
@@ -130,7 +132,7 @@ function Moderation() {
 
       {tab === 'queue' && (
         <>
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className="skeleton" style={{ height: 200 }} />
@@ -212,6 +214,7 @@ function Moderation() {
           ))}
         </div>
       )}
+      <ShowMore {...nextPage('/api/reports', {}, { data, mutate }, 'reports')} />
 
         <ResolveDialog
           state={resolving}

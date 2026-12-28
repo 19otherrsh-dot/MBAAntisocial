@@ -7,8 +7,9 @@ import { ROLE_TRACK_META } from '@campus/core/constants';
 import type { BoardOpening, MyRequest } from '@campus/core/referrals/service';
 import { REFERRAL_STATUS_META } from '@campus/core/referrals/states';
 import { describeDeadline, hostnameOf, pluralise, timeAgo } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
+import { Avatar, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
@@ -77,7 +78,7 @@ function OpenBoard({ onAsked }: { onAsked: () => void }) {
         </div>
       )}
 
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className={styles.cardList}>{[0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 170 }} />)}</div>}
       {data?.openings.length === 0 && (
         <EmptyState art={<Handshake size={40} strokeWidth={1.4} />} title={q || track ? 'Nothing matches that' : 'No openings right now'} body={q || track ? 'Try a wider search.' : 'Alumni post here when their company is hiring. In the meantime, a chat with a mentor often leads to one.'} />
@@ -127,7 +128,7 @@ function Opening({ opening, onAsk }: { opening: BoardOpening; onAsk: () => void 
 
 function Mine({ onBrowse }: { onBrowse: () => void }) {
   const { data, error, refetch } = useApiQuery<{ requests: MyRequest[] }>('/api/referrals/mine');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 200 }} />;
   if (data.requests.length === 0) return <EmptyState art={<Handshake size={40} strokeWidth={1.4} />} title="You have not asked for one yet" body="When you do, you can follow it here from yes or no through to the result." action={<Button onClick={onBrowse}>See openings</Button>} />;
   return (

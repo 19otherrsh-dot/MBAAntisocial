@@ -1,5 +1,6 @@
 'use client';
 
+import LoadProblem from '@campus/ui/LoadProblem';
 import { Banner, Progress, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { AiUsageReport } from '@campus/core/ai-usage/report';
@@ -22,7 +23,7 @@ const monthName = (key: string, style: 'short' | 'long') =>
 export default function AiUsage() {
   const { data, loading, error } = useApiQuery<AiUsageReport>('/api/admin/ai-usage');
 
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (loading || !data) return <div className="skeleton" style={{ height: 420 }} />;
 
   const share = data.limit > 0 ? data.used / data.limit : 1;

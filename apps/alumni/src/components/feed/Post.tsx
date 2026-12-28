@@ -15,6 +15,7 @@ import { useConfirm } from '@campus/ui/useConfirm';
 import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
 import { useButtonAction } from '@campus/ui/client/useButtonAction';
+import { useDraft } from '@campus/ui/client/useDraft';
 import type { FeedPost } from '@/lib/feed/service';
 import styles from '@/app/(app)/app.module.css';
 import ShowMore from '@campus/ui/ShowMore';
@@ -28,7 +29,7 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
   const { confirm, dialog } = useConfirm();
   const { block, dialog: blockDialog } = useBlock(() => onRemoved(post.id));
   const [open, setOpen] = useState(false);
-  const [reply, setReply] = useState('');
+  const [reply, setReply] = useDraft(`comment:${post.id}`);
   const [reporting, setReporting] = useState(false);
   const path = `/api/feed/${post.id}`;
 
@@ -52,7 +53,7 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
     <article className={styles.post} aria-label={`Post by ${post.author.name}`}>
       <div className={styles.cardHead}>
         <div className={styles.byline}>
-          <Avatar name={post.author.name} size={38} />
+          <Avatar name={post.author.name} image={post.author.image} seed={post.author.id || post.author.name} size={38} />
           <div className={styles.bylineText}>
             <Name author={post.author} />
             <span>{post.author.batch} · <time dateTime={String(post.at)}>{timeAgo(post.at)}</time></span>
@@ -90,7 +91,7 @@ export default function Post({ post, onChange, onRemoved }: { post: FeedPost; on
           <ShowMore when={post.replyCount > post.replies.length} label={`Show all ${post.replyCount} replies`} onMore={async () => onChange(await api.get<FeedPost>(path))} />
           {post.replies.map((entry) => (
             <div key={entry.id} className={styles.reply}>
-              <Avatar name={entry.author.name} size={28} />
+              <Avatar name={entry.author.name} image={entry.author.image} seed={entry.author.id} size={28} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <Name author={entry.author} /> <span className="dim">{entry.author.batch} · {timeAgo(entry.at)}</span>
                 <p className={styles.postText}>{entry.text}</p>

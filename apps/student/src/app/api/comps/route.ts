@@ -1,4 +1,4 @@
-import { route, ok } from '@campus/core/api/handler';
+import { ok, oneMore, pageFrom, paginate, route } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { compQuerySchema, compActionSchema } from '@/lib/validation';
 import { award, revoke } from '@/lib/gamification';
@@ -23,10 +23,12 @@ export const GET = route({ query: compQuerySchema }, async ({ actor, query }) =>
   // An empty `campuses` array means the comp is open to everyone.
   filter.$or = [{ campuses: { $size: 0 } }, { campuses: actor.campus }];
 
-  const comps = await CaseComp.find(filter)
-    .sort({ registrationDeadline: 1 })
-    .limit(100)
+  const found = await CaseComp.find(filter)
+    .sort({ registrationDeadline: 1, _id: 1 })
+    .skip(paginate(query).skip)
+    .limit(oneMore(query))
     .lean();
+  const { rows: comps, pagination } = pageFrom(query, found);
 
   const categories = await CaseComp.distinct('category', { archivedAt: { $exists: false } });
 
@@ -39,6 +41,7 @@ export const GET = route({ query: compQuerySchema }, async ({ actor, query }) =>
       saveCount: (comp.savedBy ?? []).length,
       isGlobal: (comp.campuses ?? []).length === 0,
     })),
+    pagination,
     categories: (categories as string[]).sort(),
   });
 });

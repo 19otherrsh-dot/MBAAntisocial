@@ -1,5 +1,7 @@
 'use client';
 
+import { noteMissed, noteReached } from './connection';
+
 /**
  * Browser-side API client.
  *
@@ -26,6 +28,11 @@ export class ApiClientError extends Error {
         : {};
   }
 
+  /** Nothing came back at all, so whether it was done is not known. */
+  get unreachable(): boolean {
+    return this.status === 0;
+  }
+
   get isValidation(): boolean {
     return this.status === 422 || this.code === 'validation_failed';
   }
@@ -38,6 +45,30 @@ interface RequestOptions {
   query?: Record<string, string | number | boolean | undefined | null>;
 }
 
+/** Longer than any page should need, and shorter than anyone waits. Only for reading: a change may still be going through. */
+const READ_WITHIN_MS = 25_000;
+
+/** A fetch that says in our own words why nothing came back. Its status is 0, since there was no answer. */
+async function reach(url: string, init: RequestInit): Promise<Response> {
+  const giveUp = new AbortController();
+  const stop = () => giveUp.abort();
+  init.signal?.addEventListener('abort', stop);
+  let late = false;
+  const timer = init.method === 'GET' ? setTimeout(() => { late = true; stop(); }, READ_WITHIN_MS) : undefined;
+  try {
+    const response = await fetch(url, { ...init, signal: giveUp.signal });
+    noteReached();
+    return response;
+  } catch (caught) {
+    if (init.signal?.aborted) throw caught;
+    noteMissed();
+    throw new ApiClientError(0, 'unreachable', late ? 'This is taking too long. Check your connection and try again.' : 'We could not reach the server. Check your connection and try again.');
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener('abort', stop);
+  }
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal, query } = options;
 
@@ -48,7 +79,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
   }
 
-  const response = await fetch(url.toString(), {
+  const response = await reach(url.toString(), {
     method,
     signal,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,

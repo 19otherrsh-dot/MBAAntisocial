@@ -5,10 +5,12 @@ import { HELP_TOPICS, HELP_TOPIC_IDS, type HelpTopic } from '@campus/core/alumni
 import { CHOICE_IDS, PURPOSES, type Choice } from '@campus/core/alumni/purposes';
 import { GUARDED, GUARDED_FIELDS, LEVELS, LEVEL_IDS } from '@campus/core/alumni/visibility';
 import { formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner } from '@campus/ui/Display';
 import { Checkbox, Input, Select, Switch, Textarea } from '@campus/ui/Field';
+import PicturePick from '@campus/ui/PicturePick';
 import { useToast } from '@campus/ui/Toast';
 import BlockedPeople from '@campus/ui/security/BlockedPeople';
 import SecuritySettings from '@campus/ui/security/SecuritySettings';
@@ -24,7 +26,7 @@ import Emails from './Emails';
 
 export default function Me() {
   const viewer = useViewer();
-  const { data, error, refetch } = useApiQuery<OwnProfile>(viewer.isAlum ? '/api/me/profile' : null);
+  const { data, error, refetch, mutate } = useApiQuery<OwnProfile>(viewer.isAlum ? '/api/me/profile' : null);
   return (
     <>
       <div className={styles.head}>
@@ -38,9 +40,9 @@ export default function Me() {
         </div>
       </div>
       <div className={styles.narrow}>
-        {error && <Banner variant="danger">{error}</Banner>}
+        <LoadProblem error={error} />
         {viewer.isAlum && !data && !error && <div className="skeleton" style={{ height: 420 }} />}
-        {data && <Details profile={data} />}
+        {data && <Details profile={data} onPicture={(image) => mutate((profile) => ({ ...profile, image }))} />}
         {data && <Privacy profile={data} onChanged={refetch} />}
         <Emails />
         <BlockedPeople />
@@ -51,7 +53,7 @@ export default function Me() {
   );
 }
 
-function Details({ profile }: { profile: OwnProfile }) {
+function Details({ profile, onPicture }: { profile: OwnProfile; onPicture: (image: string) => void }) {
   const toast = useToast();
   const [form, setForm] = useState(() => ({
     name: profile.name, employer: profile.employer, jobTitle: profile.jobTitle, industry: profile.industry, city: profile.city, phone: profile.phone, about: profile.about,
@@ -72,6 +74,10 @@ function Details({ profile }: { profile: OwnProfile }) {
         <p className={styles.hint}>{[profile.programme, `class of ${profile.gradYear}`].filter(Boolean).join(', ')}. Your college keeps this part; ask its alumni office if it is wrong.</p>
       </div>
       {save.error && Object.keys(save.fieldErrors).length === 0 && <Banner variant="danger">{save.error}</Banner>}
+      <div>
+        <PicturePick name={profile.name} image={profile.image} seed={profile.id} onChange={onPicture} />
+        <p className={styles.hint}>Seen beside your name by anyone who can see what you post or your page, and by students you offer to help.</p>
+      </div>
       <Input label="Name" autoComplete="name" maxLength={80} {...bind('name')} />
       <div className={styles.two}>
         <Input label="Job title" optional autoComplete="organization-title" maxLength={160} {...bind('jobTitle')} />

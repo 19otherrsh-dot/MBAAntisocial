@@ -51,14 +51,18 @@ async function emailsOf(member: Member, profiles: IAlumniProfile[]): Promise<Map
   return new Map(users.map((user) => [String(user._id), user.email]));
 }
 
+/** A picture is there to be seen by whoever may see the page it is on. Someone who would rather not adds none. */
+const picturesOf = async (profiles: IAlumniProfile[]) =>
+  new Map((await User.find({ _id: { $in: profiles.map(({ user }) => user) }, image: { $nin: ['', null] } }).select('image').lean()).map((user) => [String(user._id), user.image]));
+
 async function present(member: Member, profiles: IAlumniProfile[]) {
-  const emails = await emailsOf(member, profiles);
+  const [emails, pictures] = await Promise.all([emailsOf(member, profiles), picturesOf(profiles)]);
   return profiles.map((profile) => {
     // Named one by one, so a field added to the model later is not shown by accident.
     const { user, name, programme, department, gradYear, employer, jobTitle, industry, city, phone, about, skills, helpWith, chapters } =
       redact(member.viewer, profile) as Partial<IAlumniProfile> & Pick<IAlumniProfile, 'user' | 'name' | 'gradYear' | 'chapters'>;
     return {
-      id: String(user), name, programme, department, gradYear, employer, jobTitle, industry, city, phone, about, skills, helpWith,
+      id: String(user), image: pictures.get(String(user)), name, programme, department, gradYear, employer, jobTitle, industry, city, phone, about, skills, helpWith,
       chapters: chapters.map(String), email: emails.get(String(user)),
     };
   });

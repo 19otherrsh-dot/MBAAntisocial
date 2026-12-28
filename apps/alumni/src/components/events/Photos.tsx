@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import type { PhotoList, PhotoView } from '@campus/core/events/photos';
 import { UPLOAD_KINDS } from '@campus/core/uploads/kinds';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Progress } from '@campus/ui/Display';
@@ -69,7 +70,7 @@ export default function Photos({ eventId }: { eventId: string }) {
           </>
         )}
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {sending && <div role="status"><p className={appStyles.hint}>Sending {sending.done + 1} of {sending.of}</p><Progress value={sending.done} max={sending.of} label="Photos sent" /></div>}
       {problems.length > 0 && <Banner variant="warning" title="Some did not go">{problems.map((problem) => <p key={problem}>{problem}</p>)}</Banner>}
       {data?.photos.length === 0 && <p className={appStyles.hint}>Were you there? Add the first one. Everyone this event was open to can see them.</p>}

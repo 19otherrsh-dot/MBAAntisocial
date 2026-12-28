@@ -17,7 +17,7 @@ export function useLive<T>(path: string, everyMs: number) {
       setError(null);
     } catch (caught) {
       // A dropped connection fixes itself; being told no does not.
-      if (caught instanceof ApiClientError && caught.status < 500) setError(errorMessage(caught));
+      if (caught instanceof ApiClientError && caught.status >= 400 && caught.status < 500) setError(errorMessage(caught));
     }
   }, [path]);
   useEffect(() => {

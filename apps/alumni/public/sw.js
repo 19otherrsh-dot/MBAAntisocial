@@ -67,9 +67,12 @@ async function networkFirst(request, path) {
 async function offlinePage() {
   const kept = await (await caches.open(PAGE_CACHE)).keys();
   const links = kept.map((request) => new URL(request.url).pathname).map((path) => `<li><a href="${encodeURI(path)}">${labelFor(path)}</a></li>`);
-  const body = links.length ? `<p>These are saved on this phone:</p><ul>${links.join('')}</ul>` : '<p>Try again when you have a signal.</p>';
+  const body = links.length ? `<p>These are saved on this phone:</p><ul>${links.join('')}</ul>` : '';
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>You are offline</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:26rem;margin:20vh auto;padding:0 1rem;color-scheme:light dark}a{font-size:1.1rem;line-height:2.4}</style><h1>You are offline</h1>${body}</html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>You are offline</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:26rem;margin:20vh auto;padding:0 1.25rem;color-scheme:light dark}h1{font-size:1.5rem;margin:0 0 .25rem}a{font-size:1.1rem;line-height:2.4}ul{padding-left:1.2rem}button{font:inherit;font-weight:600;padding:.6rem 1.1rem;border:0;border-radius:.7rem;background:#0f6b57;color:#fff}</style>
+<h1>You are offline</h1><p>This page opens by itself as soon as there is a connection.</p>${body}<p><button onclick="location.reload()">Try again</button></p>
+<script>const again=()=>location.reload();addEventListener('online',again);setInterval(()=>fetch('/robots.txt',{method:'HEAD',cache:'no-store'}).then(again,()=>{}),5000)</script></html>`,
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }

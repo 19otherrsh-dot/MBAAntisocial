@@ -4,6 +4,7 @@ import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MessagesSquare } from 'lucide-react';
 import { POST_CATEGORIES, POST_CATEGORY_META, type PostCategory, type ReactionKind } from '@campus/core/constants';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner, EmptyState, Segmented } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
@@ -125,7 +126,7 @@ function Feed() {
         />
       </div>
 
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {loading ? (
         <Loading />
       ) : data && data.posts.length === 0 ? (

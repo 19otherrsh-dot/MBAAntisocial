@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
@@ -24,7 +25,7 @@ export default function ChapterPage({ id }: { id: string }) {
   const { data: chapter, error, refetch } = useApiQuery<ChapterView>(`/api/chapters/${id}`);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!chapter) return <div className="skeleton" style={{ height: 300 }} />;
 
   const attempt = (work: Promise<unknown>, done: string) => work.then(() => { toast.success(done); refetch(); }, (caught) => toast.error('That did not go through', errorMessage(caught)));

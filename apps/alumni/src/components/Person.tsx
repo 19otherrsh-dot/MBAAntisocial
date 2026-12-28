@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, UserX } from 'lucide-react';
 import { HELP_TOPICS } from '@campus/core/alumni/topics';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import BlockPerson from '@campus/ui/security/BlockPerson';
@@ -13,11 +14,12 @@ import type { PersonPage } from '@/lib/people/directory';
 import styles from '@/app/(app)/app.module.css';
 
 export default function PersonView({ id }: { id: string }) {
-  const { data: person, error } = useApiQuery<PersonPage>(`/api/people/${id}`);
+  const { data: person, loading, error } = useApiQuery<PersonPage>(`/api/people/${id}`);
   const router = useRouter();
   const back = (
     <Link href="/directory" className="row gap-2 muted" style={{ fontSize: 'var(--t-sm)', width: 'fit-content' }}><ArrowLeft size={15} /> Directory</Link>
   );
+  if (error && loading) return <LoadProblem error={error} />;
   if (error) return <div className={styles.narrow}>{back}<EmptyState art={<UserX size={28} />} title="Not here" body={error} /></div>;
   if (!person) return <div className="skeleton" style={{ height: 320, maxWidth: 680 }} />;
 
@@ -41,7 +43,7 @@ export default function PersonView({ id }: { id: string }) {
       )}
       <article className={styles.card}>
         <div className={styles.byline}>
-          <Avatar name={person.name} size={60} />
+          <Avatar name={person.name} image={person.image} seed={person.id} size={60} />
           <div className={styles.bylineText}>
             <h1 style={{ fontSize: 'var(--t-xl)', color: 'var(--text)' }}>{person.name}</h1>
             <span>{[person.programme, `class of ${person.gradYear}`].filter(Boolean).join(', ')}</span>

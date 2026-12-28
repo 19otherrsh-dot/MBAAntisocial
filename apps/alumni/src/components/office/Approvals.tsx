@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { UserCheck } from 'lucide-react';
 import { timeAgo } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
-import { Banner, Chip, EmptyState } from '@campus/ui/Display';
+import { Chip, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
 import { api, errorMessage } from '@campus/ui/client/api';
@@ -40,7 +41,7 @@ export default function Approvals() {
   return (
     <>
       <Head title="Approvals" body="People who asked to join and could not be matched for certain. Batchmates can let them in too." />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 220 }} />}
       {data?.requests.length === 0 && <EmptyState art={<UserCheck size={28} />} title="Nobody is waiting" body="New requests appear here." />}
       <div className={styles.stack}>

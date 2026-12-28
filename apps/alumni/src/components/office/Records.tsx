@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Link2, Mail, Pencil, Plus, Search, Trash2, UsersRound } from 'lucide-react';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
@@ -116,7 +117,7 @@ function Records() {
           </section>
         )}
         <p className={styles.hint} role="status">{data ? pluralise(data.pagination.total, 'record') : ' '}</p>
-        {error && <Banner variant="danger">{error}</Banner>}
+        <LoadProblem error={error} />
         {!data && !error && <div className="skeleton" style={{ height: 320 }} />}
         {data?.records.length === 0 && <EmptyState art={<UsersRound size={28} />} title="Nobody here" body={q || state || narrowed ? 'Nobody matches that.' : 'Import your list, or add people one at a time.'} />}
         {data && data.records.length > 0 && (

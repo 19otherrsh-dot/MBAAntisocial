@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Hourglass } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import College, { type CollegeChoice } from '@campus/ui/College';
 import { Banner } from '@campus/ui/Display';
 import Button from '@campus/ui/Button';
@@ -47,7 +48,7 @@ export default function Waiting({ brand, colleges }: { brand: { name: string; lo
               {viewer.college} needs to confirm that you graduated there before you can see its alumni, or they can see you.
             </p>
           </div>
-          {error && <Banner variant="danger">{error}</Banner>}
+          <LoadProblem error={error} />
           {data?.status === 'waiting' && (
             <Banner variant="info" icon={<Hourglass size={16} />} title="Your request is in">
               People from your batch and the alumni office can see it. We will email {viewer.email} as soon as someone answers.

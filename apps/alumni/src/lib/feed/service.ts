@@ -45,15 +45,16 @@ async function chapterNames(campus: string): Promise<(id: string) => string> {
 /** Names and batches for a page of posts. Nothing from a profile that its owner controls. */
 async function bylines(campus: string, ids: Types.ObjectId[]) {
   const [users, profiles] = await Promise.all([
-    User.find({ _id: { $in: ids } }).select('name').lean(),
+    User.find({ _id: { $in: ids } }).select('name image').lean(),
     AlumniProfile.find({ campus, user: { $in: ids } }).select('user gradYear programme listed').lean(),
   ]);
   const profile = new Map(profiles.map((entry) => [String(entry.user), entry]));
-  const names = new Map(users.map((user) => [String(user._id), user.name]));
+  const people = new Map(users.map((user) => [String(user._id), user]));
   return (id: Types.ObjectId) => {
     const own = profile.get(String(id));
+    const person = people.get(String(id));
     return {
-      id: String(id), name: names.get(String(id)) ?? 'Someone who has left',
+      id: String(id), name: person?.name ?? 'Someone who has left', image: person?.image || undefined,
       batch: own ? [own.programme, own.gradYear].filter(Boolean).join(', ') : 'Alumni office',
       hasPage: Boolean(own?.listed),
     };
@@ -74,7 +75,7 @@ async function present(member: Member, posts: Listed[]) {
   ]);
   return posts.map((post) => ({
     id: String(post._id), text: post.text, link: post.link, at: post.createdAt, official: post.official,
-    author: post.official ? { id: '', name: campusName ?? campus, batch: 'From the alumni office', hasPage: false } : byline(post.author),
+    author: post.official ? { id: '', name: campusName ?? campus, batch: 'From the alumni office', image: undefined, hasPage: false } : byline(post.author),
     audience: audienceLabel(post.audience, chapterName),
     likes: post.likeCount ?? post.likes.length, liked: post.likes.some((id) => String(id) === me),
     mine: String(post.author) === me, canRemove: String(post.author) === me || Boolean(post.official && isAlumniOffice),

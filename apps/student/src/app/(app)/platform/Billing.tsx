@@ -8,6 +8,7 @@ import { GST_RATES } from '@campus/core/payments/gst';
 import { inRupees, toPaise } from '@campus/core/payments/paise';
 import { PLAN_IDS, PLANS } from '@campus/core/plans/registry';
 import { formatDate, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
@@ -28,7 +29,7 @@ type Desk = { desk: BillingDesk; onChanged: () => void };
 export default function Billing() {
   const { data: desk, error, refetch } = useApiQuery<BillingDesk>(PATH);
   const [section, setSection] = useState<Section>('colleges');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!desk) return <div className="skeleton" style={{ height: 420 }} />;
   return (
     <div className={styles.stack}>

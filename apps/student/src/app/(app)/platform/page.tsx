@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Flag, Globe, Pause, Pencil, Play, Plus, RotateCw, Search, ShieldAlert, UserPlus } from 'lucide-react';
 import { PLANS, type PlanId } from '@campus/core/plans/registry';
 import { pluralise, timeAgo } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState, Stat } from '@campus/ui/Display';
@@ -103,7 +104,7 @@ function Colleges({ onBilling }: { onBilling: () => void }) {
         </div>
       </div>
 
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data ? (
         !error && <div className="skeleton" style={{ height: 420 }} />
       ) : (

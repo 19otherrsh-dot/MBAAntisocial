@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Stat, Banner } from '@campus/ui/Display';
+import LoadProblem from '@campus/ui/LoadProblem';
+import { Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { cn } from '@campus/core/utils';
 import type { Engagement as Data } from '@/lib/admin/engagement';
@@ -20,7 +21,7 @@ export default function Engagement() {
   const { data, loading, error } = useApiQuery<Data>('/api/admin/engagement');
   const [asTable, setAsTable] = useState(false);
 
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (loading || !data) return <div className="skeleton" style={{ height: 420 }} />;
 
   return (

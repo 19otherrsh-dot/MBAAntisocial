@@ -3,6 +3,7 @@
 import type { SafeGroup, Shown } from '@/lib/readiness/protect';
 import type { Readiness as Data, TrendPoint } from '@/lib/readiness/report';
 import { formatDate, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { Banner } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import styles from '../app.module.css';
@@ -15,7 +16,7 @@ const height = (value: Shown): number => (typeof value === 'number' ? value : va
 /** Is this batch ready? Shares of groups, and never a group small enough to name someone. */
 export default function Readiness() {
   const { data, error } = useApiQuery<Data>('/api/campus/readiness');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 320 }} />;
   if (!data.report) return <Banner variant="info" title="Readiness">There are too few students here to show figures without pointing at someone. They appear once ten have joined.</Banner>;
   const { all, byYear, byTrack } = data.report;

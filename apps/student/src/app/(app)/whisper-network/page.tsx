@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { VolumeX, Plus, Flag } from 'lucide-react';
+import ShowMore from '@campus/ui/ShowMore';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { EmptyState, Chip, Banner, Explain } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
-import { useApiQuery, useAction } from '@campus/ui/client/hooks';
+import { nextPage, useAction, useApiQuery } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { REPORT_REASONS, REPORT_REASON_META, type ReportReason } from '@campus/core/constants';
 import { pluralise, timeAgo } from '@campus/core/utils';
@@ -102,6 +104,7 @@ function ReportWhisperDialog({
 interface WhisperResponse {
   stats: WhisperStat[];
   recent: Whisper[];
+  pagination: { page: number; hasMore: boolean };
   minReviews: number;
 }
 
@@ -123,7 +126,10 @@ export default function WhisperNetworkPage() {
   const toast = useToast();
   const [showAdd, setShowAdd] = useState(false);
   const [reporting, setReporting] = useState<string | null>(null);
-  const { data, loading, error, refetch } = useApiQuery<WhisperResponse>('/api/whispers');
+  /** The one course or professor whose reviews are being read. */
+  const [about, setAbout] = useState<{ name: string; kind: keyof typeof KIND } | null>(null);
+  const query = useMemo(() => (about ? { about: about.name, kind: about.kind } : {}), [about]);
+  const { data, error, refetch, mutate } = useApiQuery<WhisperResponse>('/api/whispers', query);
 
   return (
     <>
@@ -145,21 +151,20 @@ export default function WhisperNetworkPage() {
         {data?.minReviews ?? 3} people have written one.
       </Explain>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
-      {loading ? (
-        <div className="skeleton" style={{ height: 400 }} />
-      ) : (
+      {!data && !error && <div className="skeleton" style={{ height: 400 }} />}
+      {data && (
         <>
-          {data!.stats.length > 0 && (
+          {!about && data.stats.length > 0 && (
             <section className={styles.section}>
               <h3 className={styles.sectionHead}>Elective cheat sheet</h3>
               <Rows label="Elective cheat sheet">
-                {data!.stats.map((stat) => (
+                {data.stats.map((stat) => (
                   <Row
                     key={`${stat.targetType}-${stat.targetName}`}
                     title={stat.targetName}
-                    meta={`${KIND[stat.targetType]} · ${pluralise(stat.count, 'review')}`}
+                    meta={<>{KIND[stat.targetType]} · <button type="button" aria-label={`Read ${pluralise(stat.count, 'review')} of ${stat.targetName}`} onClick={() => setAbout({ name: stat.targetName, kind: stat.targetType })}>Read {pluralise(stat.count, 'review')}</button></>}
                     wide
                     aside={<Marks rating={Number(stat.avgRating)} difficulty={Number(stat.avgDifficulty)} workload={Number(stat.avgWorkload)} />}
                   />
@@ -169,8 +174,11 @@ export default function WhisperNetworkPage() {
           )}
 
           <section className={styles.section}>
-            <h3 className={styles.sectionHead}>Recent whispers</h3>
-            {data!.recent.length === 0 ? (
+            <div className="row gap-3 wrap">
+              <h3 className={styles.sectionHead}>{about ? `About ${about.name}` : 'Recent whispers'}</h3>
+              {about && <Button size="sm" variant="ghost" onClick={() => setAbout(null)}>Show everything</Button>}
+            </div>
+            {data.recent.length === 0 ? (
               <EmptyState
                 art={<VolumeX size={40} strokeWidth={1.4} />}
                 title="Silence"
@@ -179,7 +187,7 @@ export default function WhisperNetworkPage() {
               />
             ) : (
               <Rows label="Recent whispers">
-                {data!.recent.map((whisper) => (
+                {data.recent.map((whisper) => (
                   <Row
                     key={whisper._id}
                     title={whisper.targetName}
@@ -199,6 +207,7 @@ export default function WhisperNetworkPage() {
                 ))}
               </Rows>
             )}
+            <ShowMore {...nextPage('/api/whispers', query, { data, mutate }, 'recent')} />
           </section>
         </>
       )}

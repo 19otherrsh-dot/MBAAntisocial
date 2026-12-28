@@ -3,6 +3,7 @@
 import type { MyMembership, PlanView } from '@campus/core/dues/service';
 import { rupees } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
@@ -21,7 +22,7 @@ export default function Membership() {
   return (
     <>
       <Head title="Membership" body={`Being a member of the alumni association of ${viewer.college}.`} />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 240 }} />}
       {data && (
         <div className={styles.stack}>

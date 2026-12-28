@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, CalendarRange, ListChecks, Pencil, Plus, Target } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import PlanList from '@/components/season/PlanList';
@@ -22,7 +23,7 @@ export default function SeasonPage() {
   const [editingSeason, setEditingSeason] = useState(false);
   const [editingVisit, setEditingVisit] = useState<Visit | 'new' | null>(null);
 
-  if (overview.error) return <Banner variant="danger">{overview.error}</Banner>;
+  if (overview.error) return <LoadProblem error={overview.error} />;
   if (!overview.data) return <div className="skeleton" style={{ height: 480 }} />;
 
   const { season, phase, plan, shortlists, readiness, canManage } = overview.data;
@@ -90,10 +91,10 @@ export default function SeasonPage() {
               </Link>
             </div>
             <div className={styles.panelBody}>
-              {calendar.loading ? (
+              {calendar.error ? (
+                <LoadProblem error={calendar.error} />
+              ) : calendar.loading ? (
                 <div className="skeleton" style={{ height: 120 }} />
-              ) : calendar.error ? (
-                <Banner variant="danger">{calendar.error}</Banner>
               ) : visits.length === 0 ? (
                 <EmptyState
                   art={<CalendarRange size={36} strokeWidth={1.4} />}

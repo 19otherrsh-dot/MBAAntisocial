@@ -7,6 +7,7 @@ import {
   TriangleAlert,
   RefreshCw,
 } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState, Explain, Stat } from '@campus/ui/Display';
@@ -71,7 +72,7 @@ export default function CampusReportPage() {
 
       <Readiness />
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading || !report ? (
         <div className={styles.reportGrid}>

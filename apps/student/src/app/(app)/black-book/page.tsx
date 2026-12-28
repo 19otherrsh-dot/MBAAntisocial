@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { BookUser, Flame, Pencil, Plus, Snowflake, Star, Trash2 } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select, Textarea } from '@campus/ui/Field';
@@ -64,7 +65,7 @@ export default function BlackBookPage() {
         </Button>
       </div>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className="skeleton" style={{ height: 400 }} />

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -23,7 +24,7 @@ interface OwnCollege {
 /** A college's own page: how it looks, and what it uses. */
 export default function College() {
   const { data, error } = useApiQuery<OwnCollege>('/api/admin/college');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 420 }} />;
 
   return (

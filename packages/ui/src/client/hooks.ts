@@ -40,8 +40,9 @@ export function useApiQuery<T>(
 
   return {
     data: answer.data as T | null,
-    // A disabled query is never loading; one in flight has not settled yet.
-    loading: Boolean(path) && answer === NOTHING,
+    // A disabled query is never loading; one in flight has not settled yet,
+    // and one that did not come is still being asked for.
+    loading: Boolean(path) && (answer === NOTHING || answer.waiting === true),
     error: answer.error,
     refetch,
     mutate,

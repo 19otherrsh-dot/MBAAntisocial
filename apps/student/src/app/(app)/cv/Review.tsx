@@ -3,7 +3,7 @@
 import { CircleAlert, CircleCheck, Lightbulb } from 'lucide-react';
 import type { CvNote } from '@campus/core/cv/checks';
 import { pluralise } from '@campus/core/utils';
-import { Banner } from '@campus/ui/Display';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import styles from './cv.module.css';
 
@@ -18,7 +18,7 @@ export default function Review({ id, stale }: { id: string; stale: boolean }) {
         {data && <span className={styles.note}>{pluralise(data.pages, 'page')}</span>}
       </div>
       {stale && <p className={styles.note}>Save to check your changes.</p>}
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 120 }} />}
       {data && (
         <>

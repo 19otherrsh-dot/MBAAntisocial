@@ -5,7 +5,8 @@ import { Gift } from 'lucide-react';
 import type { AppealView } from '@campus/core/giving/read';
 import { inRupees } from '@campus/core/payments/paise';
 import { formatDate, pluralise } from '@campus/core/utils';
-import { Banner, Chip, EmptyState, Progress } from '@campus/ui/Display';
+import LoadProblem from '@campus/ui/LoadProblem';
+import { Chip, EmptyState, Progress } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useViewer } from '@/lib/client/viewer';
 import styles from './giving.module.css';
@@ -28,7 +29,7 @@ export default function Giving() {
   return (
     <>
       <Head title="Give" body={`What ${college} is raising money for. It goes straight into the college’s own account.`} />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 240 }} />}
       {data?.appeals.length === 0 && <EmptyState art={<Gift size={28} />} title="Nothing to give to yet" body="When your college opens an appeal, it shows up here." />}
       <div className={styles.appeals}>

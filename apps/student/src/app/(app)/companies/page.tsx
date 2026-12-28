@@ -3,9 +3,10 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Building, CalendarDays, Search } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Input } from '@campus/ui/Field';
-import { Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
+import { Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { companyKeyOf } from '@campus/core/company';
 import { formatDayInline, pluralise } from '@campus/core/utils';
@@ -76,7 +77,7 @@ export default function CompaniesPage() {
         />
       </div>
 
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className={styles.cardGrid}>

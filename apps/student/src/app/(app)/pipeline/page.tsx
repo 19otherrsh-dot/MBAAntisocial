@@ -1,36 +1,24 @@
 'use client';
 
 import { Suspense, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Plus, Target, Trash2, BookOpen, Bot } from 'lucide-react';
+import { Plus, Target } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import Dialog from '@campus/ui/Dialog';
-import { Input, Select, Textarea } from '@campus/ui/Field';
-import { Banner, Chip, EmptyState, Segmented, Stat } from '@campus/ui/Display';
+import { EmptyState, Segmented, Stat } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
-import { useApiQuery, useAction } from '@campus/ui/client/hooks';
+import { useApiQuery } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import RoundDialog from './RoundDialog';
 import IntelDialog from './IntelDialog';
 import OfferCelebration from './OfferCelebration';
-import { nextRound, type Application, type PipelineResponse, type Round } from './types';
-import {
-  APPLICATION_STAGES,
-  APPLICATION_STAGE_META,
-  APPLICATION_SOURCES,
-  APPLICATION_SOURCE_META,
-  ROLE_TRACK_META,
-  ROUND_TYPE_META,
-  type ApplicationStage,
-  type ApplicationSource,
-  type RoleTrack,
-} from '@campus/core/constants';
-import { companyHref } from '@campus/core/company';
-import { cn, describeDeadline, formatDayLabel, pluralise } from '@campus/core/utils';
+import { type Application, type PipelineResponse, type Round } from './types';
+import { type ApplicationStage } from '@campus/core/constants';
 import styles from '../app.module.css';
-import { offered, usePortal } from '@/lib/client/portal';
+import { usePortal } from '@/lib/client/portal';
+import AddApplicationDialog from './AddApplicationDialog';
+import ApplicationCard from './ApplicationCard';
 
 type Filter = 'open' | 'all' | 'offer' | 'rejected';
 
@@ -131,7 +119,7 @@ function Pipeline() {
 
       <Segmented ariaLabel="Filter pipeline" value={filter} onChange={setFilter} options={FILTERS} />
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className={styles.cardList}>
@@ -209,274 +197,5 @@ function Pipeline() {
 
       {confirmDialog}
     </>
-  );
-}
-
-/* ───────────────────────── Card ───────────────────────── */
-
-function ApplicationCard({
-  application,
-  onAddRound,
-  onOpenRound,
-  onRemove,
-  onStage,
-}: {
-  application: Application;
-  onAddRound: () => void;
-  onOpenRound: (round: Round) => void;
-  onRemove: () => void;
-  onStage: (stage: ApplicationStage) => void;
-}) {
-  const stageMeta = APPLICATION_STAGE_META[application.stage];
-  const trackMeta = ROLE_TRACK_META[application.track];
-  const upcoming = nextRound(application);
-
-  const deadline = upcoming?.scheduledAt ? describeDeadline(upcoming.scheduledAt) : null;
-
-  return (
-    <article
-      className={styles.appCard}
-      style={{ borderLeftColor: `var(--${stageMeta.tone})` }}
-    >
-      <div className={styles.appTop}>
-        <div style={{ minWidth: 0 }}>
-          <h3 className={styles.appCompany}>
-            <Link href={companyHref(application.company)}>{application.company}</Link>
-          </h3>
-          <p className={styles.appRole}>{application.role}</p>
-        </div>
-        <div className="row gap-2 wrap" style={{ justifyContent: 'flex-end' }}>
-          <Chip tone={stageMeta.tone}>{stageMeta.label}</Chip>
-        </div>
-      </div>
-
-      <div className="row gap-2 wrap">
-        <Chip tone={trackMeta.tone}>{trackMeta.label}</Chip>
-        <Chip outline>{APPLICATION_SOURCE_META[application.source].label}</Chip>
-        {deadline && upcoming && (
-          <span
-            className={cn(
-              styles.taskDue,
-              deadline.urgency === 'overdue'
-                ? styles.dueOverdue
-                : deadline.urgency === 'urgent'
-                  ? styles.dueUrgent
-                  : deadline.urgency === 'soon'
-                    ? styles.dueSoon
-                    : styles.dueSafe
-            )}
-          >
-            {ROUND_TYPE_META[upcoming.type].label} · {deadline.text}
-          </span>
-        )}
-      </div>
-
-      {/* The process, left to right. Where someone stands reads without opening
-          anything, which is the only way a board like this stays useful. */}
-      <div className={styles.roundStrip}>
-        {application.rounds.map((round) => {
-          const meta = ROUND_TYPE_META[round.type];
-          const isNext = upcoming?._id === round._id;
-          const scheduled = round.scheduledAt ? new Date(round.scheduledAt) : null;
-
-          return (
-            <button
-              key={round._id}
-              className={cn(
-                styles.roundPip,
-                round.outcome === 'cleared' && styles.roundCleared,
-                round.outcome === 'rejected' && styles.roundRejected,
-                isNext && round.outcome === 'pending' && styles.roundNext
-              )}
-              onClick={() => onOpenRound(round)}
-            >
-              <span className={styles.roundPipLabel}>{round.label || meta.label}</span>
-              <span className={styles.roundPipMeta}>
-                {round.outcome !== 'pending'
-                  ? round.questionsLogged > 0
-                    ? `${pluralise(round.questionsLogged, 'question')} logged`
-                    : 'Add what they asked'
-                  : scheduled
-                    ? formatDayLabel(scheduled)
-                    : 'No date'}
-              </span>
-            </button>
-          );
-        })}
-
-        <button className={styles.addRoundPip} onClick={onAddRound}>
-          <Plus size={13} />
-          Round
-        </button>
-      </div>
-
-      <div className={styles.appFoot}>
-        <Link
-          href={`/intel?company=${encodeURIComponent(application.company)}`}
-          className={cn(styles.intelPill, application.intelAvailable === 0 && styles.intelPillEmpty)}
-        >
-          <BookOpen size={12} />
-          {application.intelAvailable > 0
-            ? `${pluralise(application.intelAvailable, 'question')} from your campus`
-            : 'No intel yet — be the first'}
-        </Link>
-
-        {!stageMeta.closed && (
-          <Link
-            href={`/ai-interview?company=${encodeURIComponent(application.company)}&track=${application.track}`}
-            className={styles.intelPill}
-          >
-            <Bot size={12} />
-            Practise
-          </Link>
-        )}
-
-        {!stageMeta.closed && (
-          <Select
-            aria-label={`Stage for ${application.company}`}
-            value={application.stage}
-            onChange={(event) => onStage(event.target.value as ApplicationStage)}
-            options={APPLICATION_STAGES.map((value) => ({
-              value,
-              label: APPLICATION_STAGE_META[value].label,
-            }))}
-            className={styles.stageSelect}
-          />
-        )}
-
-        <button
-          onClick={onRemove}
-          aria-label={`Remove ${application.company}`}
-          style={{ marginLeft: 'auto', color: 'var(--text-muted)', display: 'flex', padding: 4 }}
-        >
-          <Trash2 size={14} />
-        </button>
-      </div>
-    </article>
-  );
-}
-
-/* ───────────────────────── Add ───────────────────────── */
-
-function AddApplicationDialog({
-  open,
-  initialCompany,
-  onClose,
-  onDone,
-}: {
-  open: boolean;
-  initialCompany: string;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const portal = usePortal();
-  const toast = useToast();
-
-  const [company, setCompany] = useState(initialCompany);
-  const [role, setRole] = useState('');
-  // Worked out as it is drawn, because the account, and so the field, may still be loading.
-  const [chosenTrack, setTrack] = useState<RoleTrack | null>(null);
-  const track = chosenTrack ?? portal.tracks[0];
-  const [source, setSource] = useState<ApplicationSource>('campus');
-  const [stage, setStage] = useState<ApplicationStage>('applied');
-  const [notes, setNotes] = useState('');
-
-  const create = useAction(async () => {
-    await api.post('/api/applications', {
-      company: company.trim(),
-      role: role.trim(),
-      track,
-      source,
-      stage,
-      notes: notes.trim(),
-    });
-    toast.success('Tracking it', 'Add the rounds as they get scheduled.');
-    setCompany('');
-    setRole('');
-    setNotes('');
-    onDone();
-  });
-
-  if (!open) return null;
-
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title="Track a company"
-      description="One row per company and role. Rounds go inside it."
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose} disabled={create.pending}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => create.run()}
-            loading={create.pending}
-            disabled={!company.trim() || !role.trim()}
-          >
-            Add to pipeline
-          </Button>
-        </>
-      }
-    >
-      {create.error && <Banner variant="danger">{create.error}</Banner>}
-
-      <Input
-        label="Company"
-        placeholder={portal.examples.employer}
-        value={company}
-        onChange={(event) => setCompany(event.target.value)}
-        maxLength={120}
-        autoFocus
-        hint="Spelling does not matter much. We match it to the company."
-      />
-
-      <Input
-        label="Role"
-        placeholder={portal.examples.role}
-        value={role}
-        onChange={(event) => setRole(event.target.value)}
-        maxLength={120}
-      />
-
-      <div className={styles.checkGrid}>
-        <Select
-          label="Track"
-          value={track}
-          onChange={(event) => setTrack(event.target.value as RoleTrack)}
-          options={offered(portal.tracks, ROLE_TRACK_META, track)}
-        />
-        <Select
-          label="Route"
-          value={source}
-          onChange={(event) => setSource(event.target.value as ApplicationSource)}
-          options={APPLICATION_SOURCES.map((value) => ({
-            value,
-            label: APPLICATION_SOURCE_META[value].label,
-          }))}
-        />
-      </div>
-
-      <Select
-        label="Where you are"
-        value={stage}
-        onChange={(event) => setStage(event.target.value as ApplicationStage)}
-        options={APPLICATION_STAGES.filter(
-          (value) => !APPLICATION_STAGE_META[value].closed
-        ).map((value) => ({ value, label: APPLICATION_STAGE_META[value].label }))}
-      />
-
-      <Textarea
-        label="Notes"
-        placeholder="Referred by a senior. JD emphasises analytics more than the usual."
-        value={notes}
-        onChange={(event) => setNotes(event.target.value)}
-        maxLength={2000}
-        rows={2}
-        optional
-        hint="Private to you."
-      />
-    </Dialog>
   );
 }

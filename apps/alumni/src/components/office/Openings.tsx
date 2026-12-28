@@ -2,8 +2,8 @@
 
 import type { CurrentOpening } from '@campus/core/referrals/service';
 import { timeAgo } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Banner } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -15,7 +15,7 @@ export default function Openings() {
   const { data, error, refetch } = useApiQuery<{ openings: CurrentOpening[] }>('/api/office/openings');
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 80 }} />;
   if (data.openings.length === 0) return <p className={styles.hint}>No referral openings are up right now.</p>;
   const takeDown = async ({ _id, title }: CurrentOpening) => {

@@ -1,4 +1,4 @@
-import { route, ok, created } from '@campus/core/api/handler';
+import { created, ok, oneMore, pageFrom, paginate, paginationSchema, route } from '@campus/core/api/handler';
 import Offer from '@campus/core/models/Offer';
 import { createOfferSchema } from '@/lib/validation';
 import { MIN_REPORTABLE_COHORT } from '@campus/core/constants';
@@ -6,6 +6,7 @@ import { ApiError } from '@campus/core/api/errors';
 import { toBand } from '@campus/core/money';
 import { publicOffer } from '@/lib/offers';
 import User from '@campus/core/models/User';
+import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
 
 /**
  * Anonymous offer reporting.
@@ -31,9 +32,11 @@ import User from '@campus/core/models/User';
  */
 const MAX_REPORTS_PER_USER = 6;
 
-export const GET = route({}, async ({ actor }) => {
+const benchmarksKey = (campus: string) => `offers:${campus}`;
+/** Working these out reads every report the campus has, so it is done once for everybody. */
+const benchmarksAt = async (campus: string) => {
   const stats = await Offer.aggregate([
-    { $match: { campus: actor.campus } },
+    { $match: { campus } },
     {
       $group: {
         _id: { track: '$track', offerType: '$offerType' },
@@ -49,12 +52,15 @@ export const GET = route({}, async ({ actor }) => {
     { $sort: { avgBase: -1 } },
   ]);
 
-  const recent = await Offer.find({ campus: actor.campus })
-    .sort({ createdAt: -1 })
-    .limit(50)
-    .lean();
+  return { stats, totalReports: await Offer.countDocuments({ campus }) };
+};
 
-  const totalReports = await Offer.countDocuments({ campus: actor.campus });
+export const GET = route({ query: paginationSchema }, async ({ actor, query }) => {
+  const [{ stats, totalReports }, found] = await Promise.all([
+    remember(benchmarksKey(actor.campus), FIVE_MINUTES, () => benchmarksAt(actor.campus)),
+    Offer.find({ campus: actor.campus }).sort({ createdAt: -1 }).skip(paginate(query).skip).limit(oneMore(query)).lean(),
+  ]);
+  const { rows: recent, pagination } = pageFrom(query, found);
 
   return ok({
     stats: stats.map((s) => ({
@@ -69,6 +75,7 @@ export const GET = route({}, async ({ actor }) => {
     })),
     recent: recent.map(publicOffer),
     totalReports,
+    pagination,
     minCohort: MIN_REPORTABLE_COHORT,
     suppressedTracks: totalReports > 0 && stats.length === 0,
   });
@@ -102,6 +109,7 @@ export const POST = route(
       createdAt: new Date(),
     });
 
+    forget(benchmarksKey(actor.campus));
     // The created row is deliberately not echoed back — returning it would put
     // the submitter's exact figure in a response tied to their session, which
     // is the one link this feature promises not to make.

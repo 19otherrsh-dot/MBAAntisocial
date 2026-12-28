@@ -4,6 +4,7 @@ import { useId } from 'react';
 import Link from 'next/link';
 import { Download, FileText, Trash2, Upload } from 'lucide-react';
 import { formatDate, formatFileSize } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
@@ -53,7 +54,7 @@ export default function Cvs() {
   const { data, error, refetch } = useCvs();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 160 }} />;
   const remove = async (cv: CvEntry) => {
     if (!(await confirm({ title: `Delete ${cv.name}?`, body: 'Anyone you sent it to can no longer open it.', confirmLabel: 'Delete', destructive: true }))) return;

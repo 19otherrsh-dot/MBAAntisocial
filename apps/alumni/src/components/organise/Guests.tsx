@@ -5,9 +5,10 @@ import { Download, Search } from 'lucide-react';
 import type { GuestList } from '@campus/core/events/manage';
 import { inRupees } from '@campus/core/payments/paise';
 import { formatDateTime, timeAgo } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
-import { Banner, Chip } from '@campus/ui/Display';
+import { Chip } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api, errorMessage } from '@campus/ui/client/api';
@@ -41,7 +42,7 @@ export default function Guests({ id, paid, canRemove, onChanged }: { id: string;
         <Select label="Show" value={status} onChange={(event) => setStatus(event.target.value)} options={STATES.filter(([value]) => paid || value !== 'held').map(([value, label]) => ({ value, label }))} />
         <ButtonLink plain href={`${path}/file`} download variant="secondary" icon={<Download size={15} />}>Download list</ButtonLink>
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 160 }} />}
       {data?.bookings.length === 0 && <p className={styles.hint}>Nobody here.</p>}
       {data && data.bookings.length > 0 && (

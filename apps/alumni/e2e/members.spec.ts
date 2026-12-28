@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
+import { pretendCloudinary } from './money';
 import { another } from './support';
 
 /** Everything the server sends to a page while `visit` runs. */
@@ -128,4 +129,23 @@ test('people can join a chapter and take a copy of their data', async ({ browser
   const copy = await (await page.request.get('/api/me/export')).text();
   expect(copy).toContain('98200 11111');
   expect(copy).not.toContain('farhan@example.com');
+});
+
+test('a face goes beside a name, in the directory and the news', async ({ browser }) => {
+  const page = await another(browser, 'lakshmi');
+  await pretendCloudinary(page);
+  await page.goto('/me');
+  const square = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC', 'base64');
+  await page.getByLabel('Your picture').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: square });
+  await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible();
+
+  const farhan = await another(browser, 'farhan');
+  await pretendCloudinary(farhan);
+  await farhan.goto('/directory');
+  await farhan.getByRole('searchbox', { name: 'Search' }).fill('Lakshmi');
+  const card = farhan.getByRole('link', { name: /Lakshmi/ });
+  await expect(card.locator('img')).toHaveAttribute('src', /res\.cloudinary\.com.*avatars/);
+
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Add a picture' })).toBeVisible();
 });

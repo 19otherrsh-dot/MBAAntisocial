@@ -1,5 +1,6 @@
 'use client';
 
+import LoadProblem from '../LoadProblem';
 import { useState } from 'react';
 import { cn, formatTime } from '@campus/core/utils';
 import { Banner } from '../Display';
@@ -19,7 +20,7 @@ export default function TimePicker({ from, value, onChange }: { from: string; va
   const [path, search] = from.split('?');
   const { data, error } = useApiQuery<{ times: OpenTime[] }>(path, Object.fromEntries(new URLSearchParams(search)));
   const [picked, setPicked] = useState<string | null>(null);
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 150 }} />;
   if (data.times.length === 0) return <Banner variant="info">Nothing is free in the next three weeks. Look again in a few days.</Banner>;
 

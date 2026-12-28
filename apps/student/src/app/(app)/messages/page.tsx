@@ -4,9 +4,11 @@ import { Fragment, Suspense, useEffect, useLayoutEffect, useRef, useState } from
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
 import { useMe } from '@/lib/client/me';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useRealtime } from '@/lib/client/realtime';
 import { api, errorMessage } from '@campus/ui/client/api';
+import { useDraft } from '@campus/ui/client/useDraft';
 import { userChannel } from '@campus/core/realtime';
 import { Avatar, EmptyState } from '@campus/ui/Display';
 import Button from '@campus/ui/Button';
@@ -90,8 +92,8 @@ function Messages() {
   const list = useApiQuery<{ conversations: Conversation[] }>('/api/messages');
   const thread = useApiQuery<Thread>(peerId ? '/api/messages' : null, { peerId });
 
-  // `?draft=` pre-fills the composer when a page links in to start a thread.
-  const [draft, setDraft] = useState(() => (searchParams.get('draft') ?? '').slice(0, 2000));
+  // `?draft=` starts the message off when a page links in to begin a thread.
+  const [draft, setDraft] = useDraft(`message:${peerId}`, (searchParams.get('draft') ?? '').slice(0, 2000));
   // Messages added since the thread loaded: sent here, or arrived over the socket.
   const [extra, setExtra] = useState<{ peerId: string; messages: Message[] }>({ peerId: '', messages: [] });
   const [earlier, setEarlier] = useState<Earlier>({ peerId: '', messages: [], more: false });
@@ -124,7 +126,6 @@ function Messages() {
     // Opening a thread reads it; take its count off the badge straight away.
     const opened = list.data?.conversations.find((conversation) => conversation.user._id === id);
     if (opened?.unreadCount) setUnreadMessages(unreadMessages - opened.unreadCount);
-    setDraft('');
     router.push(id ? `/messages?peer=${id}` : '/messages', { scroll: false });
   };
 
@@ -244,6 +245,8 @@ function Messages() {
             <strong>Pick a conversation</strong>
             <p>New ones open after a session you both finished, or from an opportunity someone posted.</p>
           </div>
+        ) : thread.error && thread.loading ? (
+          <LoadProblem error={thread.error} />
         ) : thread.error ? (
           <div className={chat.placeholder}>
             <strong>This conversation is not open yet</strong>

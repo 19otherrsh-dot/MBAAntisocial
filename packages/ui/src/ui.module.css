@@ -502,6 +502,11 @@
   .toastViewport { left: auto; align-items: flex-end; max-width: 380px; }
 }
 
+/* Above the menu a phone has along the bottom, which has to stay in reach. */
+@media (max-width: 860px) {
+  :global(body:has([data-bottom-bar])) .toastViewport { bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
 .toast {
   display: flex;
   align-items: flex-start;
@@ -515,6 +520,10 @@
   pointer-events: auto;
   animation: rise var(--dur) var(--ease) both;
 }
+
+/* Stays for as long as it is true, so it takes no more room than it needs. */
+.toastSlim { width: auto; align-items: center; padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3); border-radius: var(--r-full); font-size: var(--t-sm); }
+.toastSlim svg { flex: none; color: var(--danger); }
 
 .toastSuccess { border-left: 3px solid var(--teal); }
 .toastError { border-left: 3px solid var(--danger); }

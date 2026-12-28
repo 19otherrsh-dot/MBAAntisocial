@@ -26,6 +26,7 @@ import {
   MAX_COMMENT_LENGTH,
   MAX_SLOT_LEAD_DAYS,
 } from '@campus/core/constants';
+import { paginationSchema } from '@campus/core/api/handler';
 import { studiesSchema } from '@campus/core/portals/schema';
 import { POST_AUDIENCES } from '@campus/core/models/Post';
 
@@ -82,7 +83,6 @@ export const updateProfileSchema = z.object({
   /** Accepted only before onboarding completes — see `PATCH /api/me`. */
   studies: studiesSchema.optional(),
   name: requiredText(2, 80, 'Name').optional(),
-  image: httpsUrl.optional(),
   bio: trimmed(500).optional(),
   specializations: z.array(trimmed(40)).max(8, 'Pick at most eight.').optional(),
   leaderboardOptIn: z.boolean().optional(),
@@ -270,7 +270,7 @@ export const feedQuerySchema = z.object({
 
 // ───────────────────────── Competitions ─────────────────────────
 
-export const compQuerySchema = z.object({
+export const compQuerySchema = paginationSchema.extend({
   category: z.union([z.enum(COMP_CATEGORIES), z.literal('all')]).default('all'),
   saved: z
     .enum(['true', 'false'])
@@ -462,6 +462,12 @@ export const updateContactSchema = z.object({
 });
 
 // ───────────────────────── The Whisper Network ─────────────────────────
+
+/** All of them, or those about one course or professor. */
+export const whisperQuerySchema = paginationSchema.extend({
+  about: z.string().trim().max(100).optional(),
+  kind: z.enum(['course', 'professor']).optional(),
+});
 
 export const createWhisperSchema = z.object({
   targetName: requiredText(2, 100, 'Target name'),

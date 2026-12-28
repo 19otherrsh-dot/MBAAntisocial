@@ -3,12 +3,14 @@
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Swords, ExternalLink, Bookmark, BookmarkCheck, CalendarPlus, Trophy, Users } from 'lucide-react';
+import ShowMore from '@campus/ui/ShowMore';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Select } from '@campus/ui/Field';
 import { Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
-import { useApiQuery } from '@campus/ui/client/hooks';
+import { nextPage, useApiQuery } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { COMP_CATEGORY_META, type CompCategory } from '@campus/core/constants';
 import { cn, describeDeadline, formatDate, pluralise } from '@campus/core/utils';
@@ -63,7 +65,7 @@ function CompsView() {
     [category, savedOnly]
   );
 
-  const { data, loading, error, refetch, mutate } = useApiQuery<{ comps: Comp[] }>(
+  const { data, loading, error, refetch, mutate } = useApiQuery<{ comps: Comp[]; pagination: { page: number; hasMore: boolean } }>(
     '/api/comps',
     query
   );
@@ -81,6 +83,7 @@ function CompsView() {
     const next = !comp.isSaved;
 
     mutate((current) => ({
+      ...current,
       comps: current.comps.map((row) =>
         row._id === comp._id
           ? { ...row, isSaved: next, saveCount: row.saveCount + (next ? 1 : -1) }
@@ -92,6 +95,7 @@ function CompsView() {
       await api.patch('/api/comps', { action: next ? 'save' : 'unsave', compId: comp._id });
     } catch (caught) {
       mutate((current) => ({
+        ...current,
         comps: current.comps.map((row) => (row._id === comp._id ? comp : row)),
       }));
       toast.error('Could not save', caught instanceof Error ? caught.message : undefined);
@@ -119,7 +123,7 @@ function CompsView() {
         <div>
           <h2 className={styles.pageTitle}>{portal.words.contests}</h2>
           <p className={styles.pageSubtitle}>
-            {comps.length > 0 && `${pluralise(comps.length, 'live listing')}. `}Track one and its deadline lands in your task list.
+            Track one and its deadline lands in your task list.
           </p>
         </div>
       </div>
@@ -150,7 +154,7 @@ function CompsView() {
         )}
       </div>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className={styles.cardGrid}>
@@ -264,6 +268,7 @@ function CompsView() {
           })}
         </div>
       )}
+      <ShowMore {...nextPage('/api/comps', query, { data, mutate }, 'comps')} />
     </>
   );
 }

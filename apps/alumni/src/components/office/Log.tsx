@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { Download, ScrollText } from 'lucide-react';
 import { formatDateTime } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
-import { Banner, EmptyState } from '@campus/ui/Display';
+import { EmptyState } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -34,7 +35,7 @@ export default function Log() {
       </Head>
       <div className={styles.stack}>
         <div style={{ maxWidth: 280 }}><Select label="Show" value={action} onChange={(event) => setAction(event.target.value)} options={[{ value: '', label: 'Everything' }, ...Object.entries(OFFICE_ACTION_LABELS).map(([value, label]) => ({ value, label }))]} /></div>
-        {error && <Banner variant="danger">{error}</Banner>}
+        <LoadProblem error={error} />
         {!data && !error && <div className="skeleton" style={{ height: 320 }} />}
         {data?.entries.length === 0 && <EmptyState art={<ScrollText size={28} />} title="Nothing yet" />}
         {data && data.entries.length > 0 && (

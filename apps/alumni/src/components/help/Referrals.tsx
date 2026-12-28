@@ -6,6 +6,7 @@ import { ROLE_TRACK_META, ROLE_TRACKS, type RoleTrack } from '@campus/core/const
 import type { MyOpening } from '@campus/core/referrals/service';
 import { REFERRAL_STATUS_META } from '@campus/core/referrals/states';
 import { formatDate, pluralise, timeAgo } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import BlockPerson from '@campus/ui/security/BlockPerson';
@@ -33,7 +34,7 @@ export default function Referrals() {
       <Head title="Referrals" body="Post a job where you work, or know someone who does. Students send a CV, and you choose who to put forward.">
         <Button icon={<Plus size={16} />} onClick={() => setPosting(true)}>Post an opening</Button>
       </Head>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 200 }} />}
       {data?.openings.length === 0 && <EmptyState art={<Handshake size={32} strokeWidth={1.4} />} title="Nothing posted yet" body="It takes two minutes, and you decide how many requests you want to read." />}
       <div className={styles.stack}>

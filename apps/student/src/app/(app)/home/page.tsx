@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowRight, CalendarClock, CheckCircle2, ListChecks, Sparkles, Swords, TriangleAlert } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { useApiQuery, useNow } from '@campus/ui/client/hooks';
 import { isLaterRepeat } from '@/lib/tasks/repeats';
 import { useMe } from '@/lib/client/me';
@@ -296,7 +297,7 @@ function StudentToday() {
         </div>
       </div>
 
-      {tasks.error && <div className={styles.errorBox}>{tasks.error}</div>}
+      <LoadProblem error={tasks.error} />
     </>
   );
 }

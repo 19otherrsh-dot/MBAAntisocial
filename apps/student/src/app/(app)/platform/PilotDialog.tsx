@@ -6,6 +6,7 @@ import type { PilotProgress, Verdict } from '@campus/core/reporting/pilot';
 import { dayKey } from '@campus/core/time';
 import type { Tone } from '@campus/core/constants';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, Progress } from '@campus/ui/Display';
@@ -43,7 +44,7 @@ export default function PilotDialog({ college, onClose }: { college: CollegeRow;
   };
   return (
     <Dialog open wide onClose={onClose} title={`${college.name}: pilot`} description="Counts only. You do not see who they are.">
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 260 }} />}
       {data && (editing || !data.pilot ? <PilotForm college={college} pilot={data.pilot} onSaved={saved} /> : <Results progress={data.progress!} onEdit={() => setEditing(true)} />)}
     </Dialog>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Compass, Plus } from 'lucide-react';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
@@ -57,7 +58,7 @@ export default function Chapters() {
         </div>
         {viewer.isOffice && <Button icon={<Plus size={16} />} onClick={() => setOpening(true)}>Open a chapter</Button>}
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className={styles.people}>{[0, 1, 2].map((row) => <div key={row} className="skeleton" style={{ height: 130 }} />)}</div>}
       {data?.chapters.length === 0 && <EmptyState art={<Compass size={28} />} title="No chapters yet" body={viewer.isOffice ? 'Open the first one. A city with many alumni is a good start.' : 'Your alumni office opens them.'} />}
       <div className={styles.people}>

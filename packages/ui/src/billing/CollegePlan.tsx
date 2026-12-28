@@ -1,5 +1,6 @@
 'use client';
 
+import LoadProblem from '../LoadProblem';
 import { useState } from 'react';
 import Link from 'next/link';
 import { FileText } from 'lucide-react';
@@ -27,7 +28,7 @@ const goPay = (payment: string) => window.location.assign(`/pay/${payment}`);
 /** A college's own plan, for its admins. The same in both apps. */
 export default function CollegePlan() {
   const { data, error, refetch } = useApiQuery<MyPlan>(PATH);
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 320 }} />;
   return (
     <div className={styles.stack}>

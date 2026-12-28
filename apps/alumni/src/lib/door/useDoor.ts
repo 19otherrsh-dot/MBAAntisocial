@@ -10,7 +10,7 @@ const EVERY = 20_000;
 export type Trouble = { kind: 'signal' | 'code' | 'refused'; message: string } | null;
 
 const troubleFrom = (error: unknown): NonNullable<Trouble> => {
-  if (!(error instanceof ApiClientError) || error.status >= 500 || error.status === 429) return { kind: 'signal', message: '' };
+  if (!(error instanceof ApiClientError) || error.unreachable || error.status >= 500 || error.status === 429) return { kind: 'signal', message: '' };
   return { kind: error.code.startsWith('two_factor') ? 'code' : 'refused', message: errorMessage(error) };
 };
 

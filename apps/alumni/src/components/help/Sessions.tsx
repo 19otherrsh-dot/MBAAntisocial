@@ -4,6 +4,7 @@ import { CalendarClock } from 'lucide-react';
 import type { PortalId } from '@campus/core/portals';
 import type { OfferInput } from '@campus/core/mentoring/offers';
 import { formatDate, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -43,7 +44,7 @@ export default function Sessions() {
               : `${own.usedThisMonth} of ${pluralise(own.offer.monthlyLimit, 'request')} this month.`}
           </p>
         )}
-        {error && <Banner variant="danger">{error}</Banner>}
+        <LoadProblem error={error} />
         {!data && !error && <div className="skeleton" style={{ height: 200 }} />}
         {data?.slots.length === 0 && <EmptyState art={<CalendarClock size={32} strokeWidth={1.4} />} title="Nothing booked" body="When a student picks a time, it appears here and you get an email." />}
         {ahead.length > 0 && <SessionList slots={ahead} view="hosting" onChanged={refetch} />}

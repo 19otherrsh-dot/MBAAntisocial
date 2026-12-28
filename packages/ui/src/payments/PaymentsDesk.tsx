@@ -1,5 +1,6 @@
 'use client';
 
+import LoadProblem from '../LoadProblem';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ReceiptText, Search } from 'lucide-react';
@@ -45,7 +46,7 @@ export default function PaymentsDesk({ path, purposes, sells, empty }: DeskProps
   const section = chosen ?? (setup && !setup.account ? 'setup' : 'list');
   return (
     <>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!setup && !error && <div className="skeleton" style={{ height: 320 }} />}
       {setup && (
         <div className={styles.stack}>
@@ -86,7 +87,7 @@ function List({ path, purposes, empty }: Pick<DeskProps, 'path' | 'purposes' | '
         {purposes.length > 1 && <Select label="For" value={purpose} onChange={(event) => setPurpose(event.target.value)} options={[{ value: '', label: 'Everything' }, ...purposes.map((value) => ({ value, label: PURPOSE[value] }))]} />}
         <Select label="Show" value={status} onChange={(event) => setStatus(event.target.value)} options={[{ value: 'paid', label: 'Paid' }, { value: 'refunded', label: 'Refunded' }, { value: 'waiting', label: 'Not finished' }]} />
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 200 }} />}
       {data?.payments.length === 0 && <EmptyState art={<ReceiptText size={28} />} title="No payments here" body={empty} />}
       {data && data.payments.length > 0 && (

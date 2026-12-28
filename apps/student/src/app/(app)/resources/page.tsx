@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, Upload, Library, ArrowBigUp, Download, History, FileText } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Input, Select } from '@campus/ui/Field';
@@ -242,7 +243,7 @@ function Resources({ asked }: { asked: string }) {
         </div>
       )}
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className={styles.cardGrid}>

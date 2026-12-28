@@ -6,6 +6,7 @@ import { FIRST_DAY, LAW, taxYearLabel, taxYearOf } from '@campus/core/giving/law
 import type { StatementSummary } from '@campus/core/giving/statement';
 import { inRupees } from '@campus/core/payments/paise';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Stat } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
@@ -27,7 +28,7 @@ export default function Statement() {
           <p className={styles.hint}>Once a year your college sends it a statement of donations, {LAW.statement}. That is what gives each donor their certificate, {LAW.certificate}, to claim a deduction with. Both are due by 31 May.</p>
         </div>
         <Select label="Tax year" value={year} onChange={(event) => setYear(event.target.value)} options={years.map((each) => ({ value: each, label: taxYearLabel(Number(each)) }))} />
-        {error && <Banner variant="danger">{error}</Banner>}
+        <LoadProblem error={error} />
         {!data && !error && <div className="skeleton" style={{ height: 160 }} />}
         {data && (
           <>

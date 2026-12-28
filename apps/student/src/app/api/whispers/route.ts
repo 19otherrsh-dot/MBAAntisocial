@@ -1,7 +1,7 @@
-import { route, ok, created } from '@campus/core/api/handler';
+import { created, ok, oneMore, pageFrom, paginate, route } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import Whisper, { targetKeyOf } from '@campus/core/models/Whisper';
-import { createWhisperSchema } from '@/lib/validation';
+import { createWhisperSchema, whisperQuerySchema } from '@/lib/validation';
 import { MIN_REPORTABLE_COHORT } from '@campus/core/constants';
 import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
 
@@ -20,7 +20,7 @@ import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
  */
 const MIN_REVIEWS_TO_PUBLISH_AVERAGE = 3;
 
-export const GET = route({}, async ({ actor }) => {
+export const GET = route({ query: whisperQuerySchema }, async ({ actor, query }) => {
   const stats = await remember(`whispers:${actor.campus}`, FIVE_MINUTES, () => Whisper.aggregate([
     { $match: { campus: actor.campus, hiddenAt: { $exists: false } } },
     {
@@ -42,11 +42,18 @@ export const GET = route({}, async ({ actor }) => {
     { $limit: 200 },
   ]));
 
-  const recent = await Whisper.find({ campus: actor.campus, hiddenAt: { $exists: false } })
+  const found = await Whisper.find({
+    campus: actor.campus,
+    hiddenAt: { $exists: false },
+    ...(query.about ? { targetKey: targetKeyOf(query.about) } : {}),
+    ...(query.kind ? { targetType: query.kind } : {}),
+  })
     .sort({ createdAt: -1 })
-    .limit(50)
+    .skip(paginate(query).skip)
+    .limit(oneMore(query))
     .select('-author -hiddenBy -hiddenReason')
     .lean();
+  const { rows: recent, pagination } = pageFrom(query, found);
 
   return ok({
     stats: stats.map((s) => ({
@@ -69,6 +76,7 @@ export const GET = route({}, async ({ actor }) => {
       content: w.content,
       createdAt: w.createdAt,
     })),
+    pagination,
     minReviews: MIN_REVIEWS_TO_PUBLISH_AVERAGE,
     minCohort: MIN_REPORTABLE_COHORT,
   });

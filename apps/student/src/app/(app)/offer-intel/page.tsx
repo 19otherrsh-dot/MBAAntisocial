@@ -3,12 +3,14 @@
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Plus, Ghost } from 'lucide-react';
+import ShowMore from '@campus/ui/ShowMore';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Input, Select } from '@campus/ui/Field';
 import { EmptyState, Chip, Stat, Banner, Explain } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
-import { useApiQuery, useAction } from '@campus/ui/client/hooks';
+import { nextPage, useAction, useApiQuery } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { ROLE_TRACKS, ROLE_TRACK_META, type RoleTrack } from '@campus/core/constants';
 import { formatInr, formatBand } from '@campus/core/money';
@@ -43,6 +45,7 @@ interface OffersResponse {
   stats: OfferStat[];
   recent: Offer[];
   totalReports: number;
+  pagination: { page: number; hasMore: boolean };
   minCohort: number;
   suppressedTracks: boolean;
 }
@@ -75,7 +78,7 @@ function OfferIntel() {
       ? (params.get('track') as RoleTrack)
       : undefined,
   };
-  const { data, loading, error, refetch } = useApiQuery<OffersResponse>('/api/offers');
+  const { data, error, refetch, mutate } = useApiQuery<OffersResponse>('/api/offers');
 
   return (
     <>
@@ -97,17 +100,16 @@ function OfferIntel() {
         have reported for that track, because one exact salary at a named firm identifies a person on a campus this size.
       </Explain>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
-      {loading ? (
-        <div className="skeleton" style={{ height: 400 }} />
-      ) : (
+      {!data && !error && <div className="skeleton" style={{ height: 400 }} />}
+      {data && (
         <>
-          {data!.totalReports > 0 && <section className={styles.section}>
+          {data.totalReports > 0 && <section className={styles.section}>
             <h3 className={styles.sectionHead}>Benchmarks</h3>
-            {data!.stats.length > 0 ? (
+            {data.stats.length > 0 ? (
               <div className={styles.statStrip}>
-                {data!.stats.map((stat) => (
+                {data.stats.map((stat) => (
                   <Stat
                     key={`${stat.track}-${stat.offerType}`}
                     label={`${ROLE_TRACK_META[stat.track].label}, ${KIND[stat.offerType].label.toLowerCase()}`}
@@ -118,16 +120,16 @@ function OfferIntel() {
               </div>
             ) : (
               <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>
-                {data!.suppressedTracks
-                  ? `Not enough reports yet. A benchmark appears once ${data!.minCohort} people have reported for a track, so that no single figure points at anyone.`
+                {data.suppressedTracks
+                  ? `Not enough reports yet. A benchmark appears once ${data.minCohort} people have reported for a track, so that no single figure points at anyone.`
                   : 'No offers reported yet.'}
               </p>
             )}
           </section>}
 
           <section className={styles.section}>
-            {data!.recent.length > 0 && <h3 className={styles.sectionHead}>Recent reports</h3>}
-            {data!.recent.length === 0 ? (
+            {data.recent.length > 0 && <h3 className={styles.sectionHead}>Recent reports</h3>}
+            {data.recent.length === 0 ? (
               <EmptyState
                 art={<Ghost size={40} strokeWidth={1.4} />}
                 title="It's quiet in here"
@@ -136,7 +138,7 @@ function OfferIntel() {
               />
             ) : (
               <Rows label="Recent reports">
-                {data!.recent.map((offer) => (
+                {data.recent.map((offer) => (
                   <Row
                     key={offer._id}
                     title={
@@ -151,6 +153,7 @@ function OfferIntel() {
                 ))}
               </Rows>
             )}
+            <ShowMore {...nextPage('/api/offers', {}, { data, mutate }, 'recent')} />
           </section>
         </>
       )}

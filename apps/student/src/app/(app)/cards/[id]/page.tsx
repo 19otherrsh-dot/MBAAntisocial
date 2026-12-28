@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { DeckPage } from '@campus/core/cards/service';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, EmptyState } from '@campus/ui/Display';
@@ -24,8 +25,9 @@ export default function DeckView({ params }: { params: Promise<{ id: string }> }
   const router = useRouter();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  const { data, error, refetch } = useApiQuery<DeckPage>(`/api/cards/decks/${id}`);
+  const { data, loading, error, refetch } = useApiQuery<DeckPage>(`/api/cards/decks/${id}`);
   const [open, setOpen] = useState<'deck' | 'add' | DeckPage['cards'][number] | null>(null);
+  if (error && loading) return <LoadProblem error={error} />;
   if (error) return <EmptyState title="That deck does not exist" body="Its owner may have stopped sharing it." action={<ButtonLink href="/cards">See your decks</ButtonLink>} />;
   if (!data) return <div className="skeleton" style={{ height: 400 }} />;
   const attempt = (work: Promise<unknown>, then: () => void) => work.then(then, (caught) => toast.error('That did not work', errorMessage(caught)));

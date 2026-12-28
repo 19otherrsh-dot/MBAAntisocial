@@ -6,8 +6,9 @@ import type { PledgeList } from '@campus/core/giving/office';
 import { RHYTHM_META } from '@campus/core/giving/rhythm';
 import { inRupees } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Banner, Chip, EmptyState } from '@campus/ui/Display';
+import { Chip, EmptyState } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -27,7 +28,7 @@ export default function Pledges() {
     <>
       <p className={styles.hint}>People are reminded three days before a gift is due, on the day, and once more two weeks later. After that, a call from you does more than another email.</p>
       <div className={styles.two}><Select label="Show" value={show} onChange={(event) => setShow(event.target.value)} options={[{ value: 'active', label: 'Going on' }, { value: 'late', label: 'Late' }, { value: 'done', label: 'Kept' }, { value: 'stopped', label: 'Stopped' }]} /></div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 160 }} />}
       {data?.pledges.length === 0 && <EmptyState art={<CalendarClock size={28} />} title="None here" body="People can promise to give later, in parts, or regularly." />}
       {data && data.pledges.length > 0 && (

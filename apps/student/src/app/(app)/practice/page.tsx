@@ -8,8 +8,9 @@ import { KIND_META, type PracticeStatus } from '@campus/core/practice/kinds';
 import type { PracticeList, PracticeSummary } from '@campus/core/practice/service';
 import type { Tone } from '@campus/core/constants';
 import { formatDateTime, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
+import { Avatar, Chip, EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import styles from '../app.module.css';
 import CreateDialog from './CreateDialog';
@@ -42,7 +43,7 @@ export default function PracticePage() {
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>Set one up</Button>
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 320 }} />}
       {data && (
         <>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Mail, Plus } from 'lucide-react';
 import { formatDateTime, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -41,7 +42,7 @@ export default function Emails() {
         <Button variant="secondary" onClick={refetch}>Refresh</Button>
         <Button icon={<Plus size={16} />} onClick={() => setWriting(true)}>Write an email</Button>
       </Head>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 220 }} />}
       {data?.emails.length === 0 && <EmptyState art={<Mail size={28} />} title="Nothing sent yet" body="Start by inviting the people on your list." />}
       <div className={styles.stack}>

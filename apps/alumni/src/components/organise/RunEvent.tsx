@@ -6,6 +6,7 @@ import type { RunView } from '@campus/core/events/manage';
 import type { PhotoView } from '@campus/core/events/photos';
 import { whenIs } from '@campus/core/events/when';
 import { inRupees } from '@campus/core/payments/paise';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, Segmented, Stat } from '@campus/ui/Display';
@@ -41,7 +42,7 @@ export default function RunEvent({ id }: { id: string }) {
     toast.success(action === 'publish' ? 'Published' : 'Cancelled', action === 'publish' ? 'People can book now.' : 'Everyone is being told.');
     refetch();
   });
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!event) return <div className="skeleton" style={{ height: 420 }} />;
   const over = new Date(event.endsAt) <= new Date();
 

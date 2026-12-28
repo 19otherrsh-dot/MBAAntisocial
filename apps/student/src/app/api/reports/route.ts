@@ -1,7 +1,7 @@
 import { membersOf, membershipAt } from '@campus/core/membership/access';
 import { changeMembership } from '@campus/core/membership/service';
 import { Types } from 'mongoose';
-import { route, ok, created } from '@campus/core/api/handler';
+import { created, ok, oneMore, pageFrom, paginate, paginationSchema, route } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import { createReportSchema, resolveReportSchema } from '@/lib/validation';
 import { notify } from '@campus/core/notifications';
@@ -27,12 +27,14 @@ export const POST = route({ body: createReportSchema, rateLimit: 'report' }, asy
 });
 
 /** The moderator queue. */
-export const GET = route({ requireModerator: true }, async ({ actor }) => {
-  const reports = await Report.find({ campus: actor.campus, status: 'open' })
+export const GET = route({ requireModerator: true, query: paginationSchema }, async ({ actor, query }) => {
+  const found = await Report.find({ campus: actor.campus, status: 'open' })
     .sort({ createdAt: -1 })
-    .limit(100)
+    .skip(paginate(query).skip)
+    .limit(oneMore(query))
     .populate('reporter', 'name image')
     .lean();
+  const { rows: reports, pagination } = pageFrom(query, found);
 
   /*
    * Each report carries the thing it is about. The queue used to show only the
@@ -43,6 +45,7 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
 
   return ok({
     reports: reports.map((r, index) => ({ ...r, _id: String(r._id), preview: previews[index] })),
+    pagination,
   });
 });
 

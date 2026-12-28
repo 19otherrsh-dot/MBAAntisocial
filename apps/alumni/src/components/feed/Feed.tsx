@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { Newspaper } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Banner, EmptyState } from '@campus/ui/Display';
+import { EmptyState } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -62,7 +63,7 @@ export default function Feed() {
               options={[{ value: '', label: 'All posts' }, ...choices.reads.map(({ value, label }) => ({ value, label: value === 'college' ? 'Whole college' : label }))]}
             /></div>
           )}
-          {error && <Banner variant="danger">{error}</Banner>}
+          <LoadProblem error={error} />
           {!data && !error && [0, 1].map((row) => <div key={row} className="skeleton" style={{ height: 150 }} />)}
           {data?.posts.length === 0 && (
             <EmptyState art={<Newspaper size={28} />} title="Nothing here yet" body="Be the first. Say where you are and what you are up to." />

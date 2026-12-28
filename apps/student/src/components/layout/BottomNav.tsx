@@ -44,7 +44,7 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
 
   return (
     <>
-      <nav className={styles.mobileNav} aria-label="Sections">
+      <nav className={styles.mobileNav} aria-label="Sections" data-bottom-bar>
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const active = tab.href ? inTab(tab) : open || elsewhere;

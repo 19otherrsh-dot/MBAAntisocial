@@ -7,6 +7,7 @@ import { ArrowLeft, PartyPopper } from 'lucide-react';
 import { GRADES, GRADE_META, type Grade } from '@campus/core/cards/schedule';
 import type { Sitting } from '@campus/core/cards/service';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState, Progress } from '@campus/ui/Display';
@@ -22,7 +23,7 @@ export default function StudyPage() {
 function Study() {
   const deck = useSearchParams().get('deck') ?? '';
   const { data, error } = useApiQuery<Sitting>('/api/cards/study', { deck });
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 400 }} />;
   return <Session cards={data.cards} />;
 }

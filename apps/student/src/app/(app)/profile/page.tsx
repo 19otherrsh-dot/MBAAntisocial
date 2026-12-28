@@ -14,11 +14,12 @@ import YourData from '@campus/ui/security/YourData';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
-import { Avatar, Banner, Chip, Stat } from '@campus/ui/Display';
+import { Banner, Chip, Stat } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useAction } from '@campus/ui/client/hooks';
 import { useMe, type Me } from '@/lib/client/me';
 import { api } from '@campus/ui/client/api';
+import PicturePick from '@campus/ui/PicturePick';
 import {
   BADGES,
   SESSION_TYPE_META,
@@ -52,7 +53,6 @@ function ProfileEditor({ me }: { me: Me }) {
   const portal = usePortal();
   const { patch } = useMe();
   const toast = useToast();
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [draft, setDraft] = useState(() => ({
     name: me.name,
@@ -81,38 +81,7 @@ function ProfileEditor({ me }: { me: Me }) {
   return (
     <>
       <section className={styles.profileHead}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-          <Avatar name={me.name} image={me.image} seed={me.id} size={64} />
-          <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', cursor: 'pointer', opacity: uploadingAvatar ? 0.5 : 1 }}>
-            {uploadingAvatar ? 'Uploading…' : 'Change picture'}
-            <input 
-              type="file" 
-              accept="image/*" 
-              style={{ display: 'none' }} 
-              disabled={uploadingAvatar}
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                setUploadingAvatar(true);
-                try {
-                  const formData = new FormData();
-                  formData.append('file', file);
-                  const res = await fetch('/api/upload', { method: 'POST', body: formData });
-                  if (!res.ok) throw new Error('Upload failed');
-                  const data = await res.json();
-                  await save.run({ image: data.url });
-                } catch (error) {
-                  toast.error(
-                    'Could not upload that picture',
-                    error instanceof Error ? error.message : undefined
-                  );
-                } finally {
-                  setUploadingAvatar(false);
-                }
-              }}
-            />
-          </label>
-        </div>
+        <PicturePick stacked name={me.name} image={me.image} seed={me.id} onChange={(image) => patch({ image })} />
         <div className="grow" style={{ minWidth: 0 }}>
           <h2 className={styles.profileName}>{me.name}</h2>
           <p className={styles.profileSub}>
@@ -384,7 +353,7 @@ function ProfileEditor({ me }: { me: Me }) {
             checked={me.aiAllowed}
             onChange={(allowed) => void allowAi.run(allowed)}
           />
-          {allowAi.error && <div className={styles.errorBox}>{allowAi.error}</div>}
+          {allowAi.error && <Banner variant="danger">{allowAi.error}</Banner>}
         </section>
       )}
 
@@ -454,7 +423,7 @@ function ProfileEditor({ me }: { me: Me }) {
         onDeleted={() => leave('/?deleted=1', { sessionAlive: false })}
       />
 
-      {save.error && <div className={styles.errorBox}>{save.error}</div>}
+      {save.error && <Banner variant="danger">{save.error}</Banner>}
     </>
   );
 }

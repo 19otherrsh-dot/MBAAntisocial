@@ -5,6 +5,7 @@ import { MIN_REPORTABLE_COHORT } from '@campus/core/constants';
 import type { AppealPage } from '@campus/core/giving/read';
 import { inRupees } from '@campus/core/payments/paise';
 import { cn, formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { Banner, Chip } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import appStyles from '@/app/(app)/app.module.css';
@@ -14,7 +15,7 @@ import styles from './giving.module.css';
 
 export default function Appeal({ id }: { id: string }) {
   const { data: appeal, error, refetch } = useApiQuery<AppealPage>(`/api/giving/${id}`);
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!appeal) return <div className="skeleton" style={{ height: 420 }} />;
   return (
     <>

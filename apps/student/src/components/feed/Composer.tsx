@@ -10,6 +10,7 @@ import { Avatar } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
+import { useDraft } from '@campus/ui/client/useDraft';
 import { useMe } from '@/lib/client/me';
 import { usePortal } from '@/lib/client/portal';
 import type { FeedPost } from './types';
@@ -19,8 +20,9 @@ import styles from './feed.module.css';
 export default function Composer({ open, onPosted }: { open: boolean; onPosted: (post: FeedPost) => void }) {
   const { me } = useMe();
   const portal = usePortal();
-  const [writing, setWriting] = useState(false);
-  const [content, setContent] = useState('');
+  const [content, setContent] = useDraft('post');
+  // Something half-written is picked up where it was left.
+  const [writing, setWriting] = useState(content !== '');
   const [category, setCategory] = useState<PostCategory>('general');
   const [audience, setAudience] = useState<PostAudience>(open ? 'everyone' : 'campus');
   const left = MAX_POST_LENGTH - content.length;

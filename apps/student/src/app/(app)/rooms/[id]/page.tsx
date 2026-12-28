@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useRef, use } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Globe2, Send } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Avatar, Chip } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -90,6 +91,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
     }
   };
 
+  if (error && loading) return <LoadProblem error={error} />;
   if (error) {
     return (
       <div className={cn(chat.shell, chat.shellSingle)}>

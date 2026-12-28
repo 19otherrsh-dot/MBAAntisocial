@@ -2,56 +2,19 @@
 
 import { useMemo, useState } from 'react';
 import { Plus, Check, Trash2, Repeat, TriangleAlert, ListChecks, CalendarDays } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import Dialog from '@campus/ui/Dialog';
-import { Input, Select, Textarea } from '@campus/ui/Field';
-import { Banner, Chip, EmptyState, Segmented, Stat } from '@campus/ui/Display';
+import { Chip, EmptyState, Segmented, Stat } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
-import { useApiQuery, useAction, useNow } from '@campus/ui/client/hooks';
+import { useApiQuery, useNow } from '@campus/ui/client/hooks';
 import { api } from '@campus/ui/client/api';
 import { isLaterRepeat } from '@/lib/tasks/repeats';
-import {
-  TASK_TYPES,
-  TASK_TYPE_META,
-  TASK_PRIORITIES,
-  TASK_PRIORITY_META,
-  RECURRENCE_PATTERNS,
-  RECURRENCE_META,
-  type TaskType,
-  type TaskPriority,
-  type RecurrencePattern,
-} from '@campus/core/constants';
-import { cn, describeDeadline, formatDayLabel, toDateTimeLocalValue } from '@campus/core/utils';
+import { TASK_TYPES, TASK_TYPE_META, RECURRENCE_META, type TaskType } from '@campus/core/constants';
 import styles from '../app.module.css';
-
-interface Task {
-  _id: string;
-  title: string;
-  description: string;
-  course: string;
-  type: TaskType;
-  priority: TaskPriority;
-  status: 'pending' | 'in_progress' | 'completed';
-  dueAt?: string;
-  recurrence?: RecurrencePattern;
-  recurrenceParent?: string;
-  isTemplate: boolean;
-}
-
-interface TaskResponse {
-  tasks: Task[];
-  habits: Task[];
-  summary: { pending: number; completed: number; overdue: number; dueToday: number };
-}
-
-const URGENCY_CLASS = {
-  none: styles.dueSafe,
-  safe: styles.dueSafe,
-  soon: styles.dueSoon,
-  urgent: styles.dueUrgent,
-  overdue: styles.dueOverdue,
-} as const;
+import ComposeDialog from './ComposeDialog';
+import TaskGroup from './TaskGroup';
+import type { Task, TaskResponse } from './types';
 
 export default function TasksPage() {
   const toast = useToast();
@@ -211,7 +174,7 @@ export default function TasksPage() {
         />
       </div>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className={styles.cardList}>
@@ -271,246 +234,5 @@ export default function TasksPage() {
 
       {confirmDialog}
     </>
-  );
-}
-
-function TaskGroup({
-  title,
-  icon,
-  tasks,
-  onToggle,
-  onDelete,
-  collapsedNote,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  tasks: Task[];
-  onToggle: (task: Task) => void;
-  onDelete: (task: Task) => void;
-  collapsedNote?: string;
-}) {
-  if (tasks.length === 0) return null;
-
-  return (
-    <section className={styles.section}>
-      <h3 className={styles.sectionHead}>
-        {icon}
-        {title}
-        <span className={styles.sectionCount}>{tasks.length}</span>
-      </h3>
-      <div className={cn(styles.board, title === 'Overdue' && styles.boardLate)}>
-        {tasks.map((task) => (
-          <TaskRow key={task._id} task={task} onToggle={onToggle} onDelete={onDelete} />
-        ))}
-      </div>
-      {collapsedNote && <p className="dim" style={{ fontSize: 'var(--t-xs)' }}>{collapsedNote}</p>}
-    </section>
-  );
-}
-
-function TaskRow({
-  task,
-  onToggle,
-  onDelete,
-}: {
-  task: Task;
-  onToggle: (task: Task) => void;
-  onDelete: (task: Task) => void;
-}) {
-  const done = task.status === 'completed';
-  const deadline = describeDeadline(task.dueAt);
-  const typeMeta = TASK_TYPE_META[task.type];
-  const priorityMeta = TASK_PRIORITY_META[task.priority];
-
-  return (
-    <div
-      className={cn(styles.taskRow, done && styles.taskDone)}
-    >
-      <button
-        className={cn(styles.taskCheck, done && styles.taskCheckDone)}
-        onClick={() => onToggle(task)}
-        role="checkbox"
-        aria-checked={done}
-        aria-label={done ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`}
-      >
-        <Check size={13} strokeWidth={3} />
-      </button>
-
-      <div className={styles.taskBody}>
-        <div className={styles.taskTitle}>{task.title}</div>
-        <div className={styles.taskMeta}>
-          <Chip tone={typeMeta.tone}>{typeMeta.label}</Chip>
-          {task.course && <Chip outline>{task.course}</Chip>}
-          {task.priority !== 'medium' && (
-            <Chip tone={priorityMeta.tone}>{priorityMeta.label} priority</Chip>
-          )}
-          {task.recurrenceParent && (
-            <Chip outline icon={<Repeat size={11} />}>
-              Habit
-            </Chip>
-          )}
-          {task.dueAt && !done && (
-            <span className={cn(styles.taskDue, URGENCY_CLASS[deadline.urgency])}>
-              {deadline.text} · {formatDayLabel(task.dueAt)}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <button
-        className={styles.taskDelete}
-        onClick={() => onDelete(task)}
-        aria-label={`Delete "${task.title}"`}
-      >
-        <Trash2 size={14} />
-      </button>
-    </div>
-  );
-}
-
-function ComposeDialog({
-  open,
-  onClose,
-  onDone,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const toast = useToast();
-  const now = useNow();
-
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [course, setCourse] = useState('');
-  const [type, setType] = useState<TaskType>('assignment');
-  const [priority, setPriority] = useState<TaskPriority>('medium');
-  const [dueAt, setDueAt] = useState('');
-  const [recurring, setRecurring] = useState(false);
-  const [recurrence, setRecurrence] = useState<RecurrencePattern>('daily');
-
-  const create = useAction(async () => {
-    await api.post('/api/tasks', {
-      title: title.trim(),
-      description: description.trim(),
-      course: course.trim(),
-      type,
-      priority,
-      dueAt: recurring || !dueAt ? null : new Date(dueAt).toISOString(),
-      recurrence: recurring ? recurrence : null,
-    });
-
-    toast.success(recurring ? 'Habit added' : 'Task added');
-    setTitle('');
-    setDescription('');
-    setCourse('');
-    setDueAt('');
-    setRecurring(false);
-    onDone();
-  });
-
-  if (!open) return null;
-
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={recurring ? 'Add a habit' : 'Add a task'}
-      description={
-        recurring
-          ? 'Repeats on its own schedule and builds a history you can look back at.'
-          : 'One thing, one deadline.'
-      }
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose} disabled={create.pending}>
-            Cancel
-          </Button>
-          <Button onClick={() => create.run()} loading={create.pending} disabled={!title.trim()}>
-            {recurring ? 'Add habit' : 'Add task'}
-          </Button>
-        </>
-      }
-    >
-      {create.error && <Banner variant="danger">{create.error}</Banner>}
-
-      <Input
-        label="What needs doing?"
-        placeholder={recurring ? 'Read business news' : 'Marketing case submission'}
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        maxLength={200}
-        autoFocus
-      />
-
-      <Segmented
-        ariaLabel="How often"
-        value={recurring ? 'repeats' : 'once'}
-        onChange={(how) => setRecurring(how === 'repeats')}
-        options={[
-          { value: 'once' as const, label: 'Once', icon: <CalendarDays size={14} /> },
-          { value: 'repeats' as const, label: 'Repeats', icon: <Repeat size={14} /> },
-        ]}
-      />
-
-      {recurring ? (
-        <Select
-          label="How often"
-          value={recurrence}
-          onChange={(event) => setRecurrence(event.target.value as RecurrencePattern)}
-          options={RECURRENCE_PATTERNS.map((pattern) => ({
-            value: pattern,
-            label: RECURRENCE_META[pattern].label,
-          }))}
-          hint="An instance is generated for each day, so a missed one is visible rather than silently forgotten."
-        />
-      ) : (
-        <Input
-          label="Due"
-          type="datetime-local"
-          value={dueAt}
-          onChange={(event) => setDueAt(event.target.value)}
-          optional
-          min={toDateTimeLocalValue(new Date(now - 86_400_000))}
-        />
-      )}
-
-      <div className={styles.checkGrid}>
-        <Select
-          label="Type"
-          value={type}
-          onChange={(event) => setType(event.target.value as TaskType)}
-          options={TASK_TYPES.map((value) => ({ value, label: TASK_TYPE_META[value].label }))}
-        />
-        <Select
-          label="Priority"
-          value={priority}
-          onChange={(event) => setPriority(event.target.value as TaskPriority)}
-          options={TASK_PRIORITIES.map((value) => ({
-            value,
-            label: TASK_PRIORITY_META[value].label,
-          }))}
-        />
-      </div>
-
-      <Input
-        label="Course"
-        placeholder="Marketing Management"
-        value={course}
-        onChange={(event) => setCourse(event.target.value)}
-        optional
-        maxLength={100}
-      />
-
-      <Textarea
-        label="Notes"
-        placeholder="Anything future-you will need at 2am the night before."
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        maxLength={2000}
-        rows={3}
-        optional
-      />
-    </Dialog>
   );
 }

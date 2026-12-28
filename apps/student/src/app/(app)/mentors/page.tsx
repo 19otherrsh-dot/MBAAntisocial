@@ -8,8 +8,9 @@ import type { MentorCard } from '@campus/core/mentoring/find';
 import { FORMATS, type Format } from '@campus/core/mentoring/formats';
 import type { ProgrammeView } from '@campus/core/mentoring/programmes';
 import { formatDate, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
-import { Avatar, Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
+import { Avatar, Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { Input, Select } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
@@ -82,7 +83,7 @@ function Find() {
         </div>
       )}
 
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       <p className="sr-only" role="status">{data ? pluralise(data.total, 'mentor') : ''}</p>
       {!data && !error && <div className={styles.cardGrid}>{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 210 }} />)}</div>}
       {data?.mentors.length === 0 && (
@@ -140,7 +141,7 @@ function Mentor({ mentor, onAsk }: { mentor: MentorCard; onAsk: (format: Format)
 
 function MyProgrammes({ onFind }: { onFind: () => void }) {
   const { data, error } = useApiQuery<{ programmes: ProgrammeView[] }>('/api/programmes');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 200 }} />;
   if (data.programmes.length === 0) {
     return (

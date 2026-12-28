@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Bot, Building, Plus } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -16,6 +17,7 @@ export default function CompanyPage() {
   // Already URL-encoded by the router, so it goes back into a path unchanged.
   const { data, loading, error } = useApiQuery<CompanyHub>(`/api/companies/${key}`);
 
+  if (loading && error) return <LoadProblem error={error} />;
   if (loading) return <div className="skeleton" style={{ height: 480 }} />;
   if (error || !data) {
     return (

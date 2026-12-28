@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Ban, CheckCircle2, Flag, Handshake, LogOut, MessageCircle, Plus } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import Menu, { type MenuItem } from '@campus/ui/Menu';
@@ -91,7 +92,7 @@ export default function SyndicatePage() {
         </Button>
       </div>
 
-      {error && <div className={styles.errorBox}>{error}</div>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className="skeleton" style={{ height: 400 }} />

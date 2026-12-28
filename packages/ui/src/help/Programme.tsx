@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarPlus, Flag, SearchX, Trash2 } from 'lucide-react';
 import type { ProgrammeView } from '@campus/core/mentoring/programmes';
 import { mayMove, PROGRAMME_STATUS_META, type ProgrammeMove } from '@campus/core/mentoring/states';
 import { formatDate, pluralise, timeAgo } from '@campus/core/utils';
+import LoadProblem from '../LoadProblem';
 import Button from '../Button';
 import Dialog from '../Dialog';
 import { Avatar, Banner, Chip, EmptyState, RatingInput } from '../Display';
@@ -33,10 +34,11 @@ interface PartProps {
 /** One mentoring programme, as either side sees it. */
 export default function Programme({ id, back }: { id: string; back: { href: string; label: string } }) {
   const url = `/api/programmes/${id}`;
-  const { data, error, mutate, refetch } = useApiQuery<Page>(url);
+  const { data, loading, error, mutate, refetch } = useApiQuery<Page>(url);
   const toast = useToast();
   const [booking, setBooking] = useState(false);
   const link = <Link href={back.href} className={styles.back}><ArrowLeft size={15} aria-hidden /> {back.label}</Link>;
+  if (error && loading) return <LoadProblem error={error} />;
   if (error) return <div className={styles.stack}>{link}<EmptyState art={<SearchX size={28} />} title="Not here" body={error} /></div>;
   if (!data) return <div className="skeleton" style={{ height: 420, maxWidth: 720 }} />;
 

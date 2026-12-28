@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 28 December 2026 · **Version:** 0.16.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 28 December 2026 · **Version:** 0.17.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -70,8 +70,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 220 student, 133 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 66 student, 106 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 221 student, 133 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 70 student, 108 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -262,7 +262,7 @@ Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run
 **Version 0.11.0 changes data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live.
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
 **Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
-**Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones.
+**Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones. Version 0.17.0 changes no data.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -583,6 +583,17 @@ Someone who signs up is shown onboarding on its own, with no menu around it. Tod
 
 Staff have a Today of their own (`components/today/StaffToday.tsx`). The daily quests leave out what a college has none of yet, such as reacting to posts where nobody has posted: a quest says so with `needs` in `lib/game/quests.ts`, and `lib/game/needs.ts` looks it up once for each college and day.
 
+### When the connection drops
+
+`packages/ui/src/client/connection.ts` knows whether the server can be reached, and one line at the bottom of either app says when it cannot. What was on
+screen stays. Reads are asked for again after 2, 5, 15, 30 and then every 60 seconds, and at once when the phone says it is back. A page opened with no
+connection shows an offline page at its own address, which opens the real one by itself.
+
+### Pictures
+
+`PicturePick` in `packages/ui` cuts a photo to a small square in the browser, about 40 KB, and sends it by the same way as other files
+(`packages/core/src/uploads`). The address that is kept is always one we made. The picture before it is deleted.
+
 ### Splitting a cost
 
 `lib/splits/service.ts` has all of it. Whoever took a place can give it back and whoever proposed it can call it off, and the others are told. Once every place is taken, the people in it can message each other to settle up. No money passes through the app. A split can be reported like a post, and a moderator can take it down.
@@ -592,6 +603,10 @@ Staff have a Today of their own (`components/today/StaffToday.tsx`). The daily q
 - A list of like things is `Rows` and `Row` (`apps/student/src/components/rows`), with a `Figure` or a button at the end.
 - What is seldom done to a card goes behind three dots: `Menu` in `packages/ui`.
 - Something worth knowing once is an `Explain`. A `Banner` is for what must be read before acting.
+- What a page asked for and did not get is a `LoadProblem`. It offers to try again when that could help, and `useApiQuery` tries again by itself.
+  Say that something does not exist only when the server said so, never because it could not be reached.
+- Words someone may leave half-written use `useDraft`, and are there when they come back. Signing out forgets them.
+- A page is one file until a part of it can stand alone. Its cards, forms and types then sit beside it in the same folder.
 - A button with no form around it uses `useButtonAction`, so that a failure is said and not swallowed.
 - A `Dialog` asks before it throws away more than a few words, whether it is left with Escape, the cross, a press
   beside it, or Back on an Android phone. Anything else that lies over the page uses `useWayOut` for the same.

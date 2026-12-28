@@ -1,8 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, AlertTriangle, Info, WifiOff, X } from 'lucide-react';
 import { cn } from '@campus/core/utils';
+import { useConnectionLost } from './client/connection';
+import { useSay } from './Words';
 import styles from './ui.module.css';
 
 type ToastVariant = 'success' | 'error' | 'info';
@@ -48,6 +50,27 @@ const DURATION: Record<ToastVariant, number> = {
   error: 6500,
 };
 
+/** Most drops are over before anyone would notice. */
+const NOTICED_AFTER_MS = 1_500;
+
+/** Stays for as long as the server cannot be reached. */
+function NoConnection() {
+  const say = useSay();
+  const lost = useConnectionLost();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(lost), lost ? NOTICED_AFTER_MS : 0);
+    return () => clearTimeout(timer);
+  }, [lost]);
+  if (!lost || !shown) return null;
+  return (
+    <div className={cn(styles.toast, styles.toastSlim)}>
+      <WifiOff size={16} aria-hidden />
+      <span>{say('No connection. This catches up when you are back.')}</span>
+    </div>
+  );
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
@@ -88,6 +111,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {/* Polite live region: announced without interrupting the current task. */}
       <div className={styles.toastViewport} role="status" aria-live="polite">
+        <NoConnection />
         {toasts.map((toast) => (
           <div key={toast.id} className={cn(styles.toast, VARIANT_CLASS[toast.variant])}>
             <span className={styles.toastIcon}>{VARIANT_ICON[toast.variant]}</span>

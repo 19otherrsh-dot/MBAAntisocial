@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Download, Upload } from 'lucide-react';
 import { METRIC_META, type Metric } from '@campus/core/plans/registry';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Progress, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -32,7 +33,7 @@ const never = () => () => {};
 export default function Overview() {
   const { data, error } = useApiQuery<OfficeOverview>('/api/office/overview');
   const origin = useSyncExternalStore(never, () => window.location.origin, () => '');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 420 }} />;
   const { counts } = data;
   const todo = TODO.filter((item) => counts[item.count] > 0);

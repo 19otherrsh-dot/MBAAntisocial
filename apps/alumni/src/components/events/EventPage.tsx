@@ -3,6 +3,7 @@
 import type { EventView } from '@campus/core/events/read';
 import { whenIs } from '@campus/core/events/when';
 import { formatDateTime } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { Banner, Chip } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import appStyles from '@/app/(app)/app.module.css';
@@ -13,7 +14,7 @@ import styles from './events.module.css';
 
 export default function EventPage({ id }: { id: string }) {
   const { data: event, error, refetch } = useApiQuery<EventView>(`/api/events/${id}`);
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!event) return <div className="skeleton" style={{ height: 420 }} />;
   const { booking } = event;
   const active = booking && ['confirmed', 'held', 'waiting'].includes(booking.status);

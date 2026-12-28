@@ -7,6 +7,7 @@ import type { PlanKind } from '@campus/core/models/Dues';
 import { GST_RATES } from '@campus/core/payments/gst';
 import { rupees, toPaise } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
@@ -39,7 +40,7 @@ function Plans() {
   return (
     <section className={styles.stack} aria-labelledby="plans">
       <div className={styles.cardHead}><h2 id="plans" className={styles.section}>Plans</h2><Button size="sm" variant="secondary" icon={<Plus size={15} />} onClick={() => setAdding(true)}>New plan</Button></div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {data?.plans.length === 0 && <p className={styles.hint}>None yet, so nobody can join by themselves.</p>}
       <div className={styles.people}>
         {data?.plans.map((plan) => (
@@ -101,7 +102,7 @@ function Members() {
         <Input label="Search" type="search" icon={<Search size={15} />} placeholder="Name" value={q} onChange={(event) => setQ(event.target.value)} />
         <Select label="Show" value={state} onChange={(event) => setState(event.target.value)} options={[{ value: '', label: 'Everyone' }, { value: 'current', label: `Current${count('current')}` }, { value: 'ending', label: `Ending within 30 days${count('ending')}` }, { value: 'ended', label: `Ended${count('ended')}` }]} />
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 160 }} />}
       {data?.members.length === 0 && <EmptyState art={<IdCard size={28} />} title="Nobody here" body="People who join, or are given a membership, are listed here." />}
       {data && data.members.length > 0 && (

@@ -8,6 +8,7 @@ import { LAW } from '@campus/core/giving/law';
 import { RHYTHM_META } from '@campus/core/giving/rhythm';
 import { inRupees } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
@@ -34,7 +35,7 @@ export default function MyGiving() {
   return (
     <>
       <Head title="Your giving" body="What you have given, what you have promised, and your receipts." />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 200 }} />}
       {data && data.gifts.length + data.pledges.length === 0 && <EmptyState art={<Gift size={28} />} title="Nothing yet" body="Gifts you make to your college show up here, with their receipts." />}
       <div className={styles.narrow}>

@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { CalendarPlus, Plus } from 'lucide-react';
 import type { RunList as Results } from '@campus/core/events/manage';
 import { whenIs } from '@campus/core/events/when';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
-import { Banner, Chip, EmptyState, Segmented } from '@campus/ui/Display';
+import { Chip, EmptyState, Segmented } from '@campus/ui/Display';
 import { api } from '@campus/ui/client/api';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useButtonAction } from '@campus/ui/client/useButtonAction';
@@ -34,7 +35,7 @@ export default function RunList() {
       </Head>
       <div className={appStyles.stack}>
         <Segmented ariaLabel="Which events" value={when} onChange={setWhen} options={[{ value: 'ahead', label: 'Coming up' }, { value: 'past', label: 'Past' }]} />
-        {error && <Banner variant="danger">{error}</Banner>}
+        <LoadProblem error={error} />
         {!data && !error && <div className="skeleton" style={{ height: 110 }} />}
         {data?.events.length === 0 && <EmptyState art={<CalendarPlus size={28} />} title={when === 'ahead' ? 'Nothing planned' : 'Nothing yet'} body="A draft is only seen by the people who run events, until you publish it." />}
         {data?.events.map((event) => (

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Briefcase, Send, Plus, Trash2 } from 'lucide-react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import Dialog from '@campus/ui/Dialog';
@@ -114,7 +115,7 @@ export default function JobsPage() {
         ]}
       />
 
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
 
       {loading ? (
         <div className="skeleton" style={{ height: 400 }} />

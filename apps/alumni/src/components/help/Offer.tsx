@@ -5,6 +5,7 @@ import { ROLE_TRACK_META, ROLE_TRACKS, type RoleTrack } from '@campus/core/const
 import { PORTALS } from '@campus/core/portals';
 import { FORMAT_IDS, FORMATS } from '@campus/core/mentoring/formats';
 import type { OfferInput } from '@campus/core/mentoring/offers';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner } from '@campus/ui/Display';
 import { Checkbox, Input, Select, Switch, Textarea } from '@campus/ui/Field';
@@ -17,7 +18,7 @@ import type { OwnOffer } from './Sessions';
 
 export default function Offer() {
   const { data, error } = useApiQuery<OwnOffer>('/api/offer');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!data) return <div className="skeleton" style={{ height: 520 }} />;
   return <Form own={data} />;
 }

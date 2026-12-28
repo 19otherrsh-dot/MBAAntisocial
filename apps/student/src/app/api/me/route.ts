@@ -114,7 +114,6 @@ export const PATCH = route(
     const standing: MembershipChange = {};
 
     if (body.name !== undefined) update.name = body.name;
-    if (body.image !== undefined) update.image = body.image;
     if (body.bio !== undefined) update.bio = body.bio;
     if (body.specializations !== undefined) update.specializations = body.specializations;
     if (body.leaderboardOptIn !== undefined) update.leaderboardOptIn = body.leaderboardOptIn;

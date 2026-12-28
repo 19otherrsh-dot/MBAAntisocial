@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { timeAgo } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -30,7 +31,7 @@ export default function Reports() {
   return (
     <>
       <Head title="Reported posts" body="After three reports a post is hidden until you decide. Members are not told who reported what." />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 220 }} />}
       {data?.posts.length === 0 && <EmptyState art={<ShieldCheck size={28} />} title="Nothing reported" />}
       <div className={styles.stack}>

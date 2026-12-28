@@ -7,6 +7,7 @@ import { Banner } from '@campus/ui/Display';
 import { Input, Select, Switch, Textarea } from '@campus/ui/Field';
 import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
+import { useDraft } from '@campus/ui/client/useDraft';
 import { useViewer } from '@/lib/client/viewer';
 import type { FeedPost } from '@/lib/feed/service';
 import styles from '@/app/(app)/app.module.css';
@@ -18,8 +19,9 @@ const ONE_LINE = { minHeight: 0, height: 40, padding: '8px var(--s-3)', resize: 
 /** One line until someone means to write, so that the news is what the page opens on. */
 export default function Composer({ choices, onPosted }: { choices: Choice[]; onPosted: (post: FeedPost) => void }) {
   const viewer = useViewer();
-  const [writing, setWriting] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useDraft('news');
+  // Something half-written is picked up where it was left.
+  const [writing, setWriting] = useState(text !== '');
   const [link, setLink] = useState('');
   const [linking, setLinking] = useState(false);
   const [audience, setAudience] = useState('college');

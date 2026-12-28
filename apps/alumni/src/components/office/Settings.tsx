@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner } from '@campus/ui/Display';
 import { Input, Switch } from '@campus/ui/Field';
@@ -16,7 +17,7 @@ export default function Settings() {
   return (
     <>
       <Head title="Settings" body="How people reach you, and who can ask to join." />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {data ? <Form initial={{ replyTo: data.replyTo, joinOpen: data.joinOpen }} /> : !error && <div className="skeleton" style={{ height: 240 }} />}
     </>
   );

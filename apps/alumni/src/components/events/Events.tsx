@@ -4,9 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays } from 'lucide-react';
 import type { EventCard as Card } from '@campus/core/events/read';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
-import { Banner, EmptyState, Segmented } from '@campus/ui/Display';
+import { EmptyState, Segmented } from '@campus/ui/Display';
 import { api } from '@campus/ui/client/api';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useButtonAction } from '@campus/ui/client/useButtonAction';
@@ -44,7 +45,7 @@ export default function Events() {
       </div>
       <div className={appStyles.stack}>
         <Segmented ariaLabel="Which events" value={when} onChange={setWhen} options={[{ value: 'ahead', label: 'Coming up' }, { value: 'mine', label: 'Yours' }, { value: 'past', label: 'Past' }]} />
-        {error && <Banner variant="danger">{error}</Banner>}
+        <LoadProblem error={error} />
         {!data && !error && [0, 1, 2].map((row) => <div key={row} className="skeleton" style={{ height: 110 }} />)}
         {data?.events.length === 0 && <EmptyState art={<CalendarDays size={28} />} {...EMPTY[when]} />}
         {data?.events.map((event) => <EventCard key={event.id} event={event} past={when === 'past'} />)}

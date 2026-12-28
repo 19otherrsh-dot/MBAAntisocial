@@ -5,8 +5,8 @@ import { uploadToCloudinary } from '@campus/core/cloudinary';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
 
 /**
- * Small images: profile pictures and college logos. Study files go straight
- * from the browser to the file store instead, through /api/uploads.
+ * College logos. Everything else, profile pictures too, goes straight from the
+ * browser to the file store instead, through /api/uploads.
  *
  * Everything below is enforced server-side. The client picker restricts what a
  * user can conveniently choose; it does not restrict what can be posted to this
@@ -21,7 +21,6 @@ import { MAX_DIRECT_UPLOAD_BYTES } from '@campus/core/constants';
  * feature's assets.
  */
 const FOLDERS = {
-  avatars: 'mba_antisocial/avatars',
   logos: 'mba_antisocial/logos',
 } as const;
 

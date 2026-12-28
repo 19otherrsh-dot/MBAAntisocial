@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { CheckCircle2, Send } from 'lucide-react';
 import { MAX_COMMENT_LENGTH } from '@campus/core/constants';
 import { cn, timeAgo } from '@campus/core/utils';
@@ -9,6 +8,7 @@ import { Avatar } from '@campus/ui/Display';
 import ShowMore from '@campus/ui/ShowMore';
 import { api } from '@campus/ui/client/api';
 import { useAction, useApiQuery } from '@campus/ui/client/hooks';
+import { useDraft } from '@campus/ui/client/useDraft';
 import { useMe } from '@/lib/client/me';
 import { byline, type FeedPost, type Reply, type ReportTarget } from './types';
 import styles from './feed.module.css';
@@ -40,7 +40,7 @@ export default function Replies({ post, onChange, onReport }: { post: FeedPost; 
   const { me } = useMe();
   const path = `/api/feed/${post._id}/replies`;
   const { data, error, mutate } = useApiQuery<Page>(path);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useDraft(`reply:${post._id}`);
 
   const send = useAction(async () => {
     const { reply } = await api.patch<{ reply: Reply }>('/api/feed', { action: 'comment', postId: post._id, content: draft.trim() });

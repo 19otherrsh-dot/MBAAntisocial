@@ -87,7 +87,7 @@ export default function PrivacyPage() {
         <li><strong>Database and web hosting</strong> store everything above.</li>
         <li><strong>Resend</strong> sends emails, and tells us which addresses do not work.</li>
         <li><strong>Razorpay</strong>, only if you pay for something. It is told your name, email and what you are buying.</li>
-        <li><strong>Cloudinary</strong> stores event photos.</li>
+        <li><strong>Cloudinary</strong> stores event photos, and your own picture if you add one.</li>
         <li><strong>Google or Microsoft</strong>, only if you choose to sign in with them, or connect your calendar. A connected calendar receives your sessions: the time, the kind of session and the student’s name.</li>
         <li><strong>Sentry</strong>, if it is switched on, tells us when something breaks: the page and what failed. Not your name, your address, or what you typed.</li>
       </ul>

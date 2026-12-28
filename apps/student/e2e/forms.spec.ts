@@ -30,3 +30,24 @@ test('a form asks before it throws away what was written, whichever way it is le
   await question.getByRole('button', { name: 'Close it' }).click();
   await expect(form).toHaveCount(0);
 });
+
+test('a half-written post, reply or message is still there on coming back, and gone once sent', async ({ page }) => {
+  await open(page, '/feed');
+  await page.getByLabel('Write a post').fill('Has anyone kept last year’s');
+  const first = page.getByRole('article').first();
+  await first.getByRole('button', { name: /repl/i }).click();
+  await first.getByPlaceholder('Say something useful').fill('I think so, let me');
+  await page.goto('/resources');
+  await open(page, '/feed');
+  await expect(page.getByLabel('Write a post')).toHaveValue('Has anyone kept last year’s');
+  await expect(page.getByLabel('Who can read it')).toBeVisible();
+  await page.getByLabel('Write a post').fill('Has anyone kept last year’s pricing notes?');
+  await page.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(page.getByRole('article').filter({ hasText: 'last year’s pricing notes?' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Write a post')).toHaveValue('');
+  // The reply waits under the post it was for.
+  const second = page.getByRole('article').nth(1);
+  await second.getByRole('button', { name: /repl/i }).click();
+  await expect(second.getByPlaceholder('Say something useful')).toHaveValue('I think so, let me');
+});

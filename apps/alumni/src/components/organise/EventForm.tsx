@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { GST_RATES, GST_STATES } from '@campus/core/payments/gst';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Banner } from '@campus/ui/Display';
 import { Input, Select, Textarea } from '@campus/ui/Field';
@@ -21,7 +22,7 @@ const KINDS = [['reunion', 'Reunion'], ['meetup', 'Meetup'], ['talk', 'Talk'], [
 
 export default function EventForm({ initial, label, save }: { initial: EventDraft; label: string; save: (event: ReturnType<typeof toRequest>) => Promise<unknown> }) {
   const { data: options, error } = useApiQuery<Options>('/api/organise/options');
-  if (error) return <Banner variant="danger">{error}</Banner>;
+  if (error) return <LoadProblem error={error} />;
   if (!options) return <div className="skeleton" style={{ height: 520 }} />;
   // A lead has nothing to choose when there is one chapter.
   const start = options.wholeCollege || initial.chapter ? initial : { ...initial, chapter: options.chapters[0].id, audience: 'chapter' as const };

@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import type { GivingDesk } from '@campus/core/giving/office';
-import { Banner, Segmented } from '@campus/ui/Display';
+import LoadProblem from '@campus/ui/LoadProblem';
+import { Segmented } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import styles from '@/app/(app)/app.module.css';
 import Head from '../Head';
@@ -22,7 +23,7 @@ export default function GivingOffice() {
   return (
     <>
       <Head title="Giving" body="Raise money for your college, give receipts, and have the year ready for the tax department." />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 420 }} />}
       {data && (
         <div className={styles.stack}>

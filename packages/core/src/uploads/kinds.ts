@@ -12,6 +12,8 @@ interface KindRule {
 const MB = 1_048_576;
 
 export const UPLOAD_KINDS = {
+  /** Made small and square by the browser before it is sent: see `squarePicture`. */
+  avatar: { folder: 'avatars', maxBytes: 4 * MB, formats: ['jpg', 'jpeg', 'png', 'webp'], store: 'image', isPrivate: false },
   photo: { folder: 'event-photos', maxBytes: 15 * MB, formats: ['jpg', 'jpeg', 'png', 'webp', 'heic'], store: 'image', isPrivate: true },
   document: { folder: 'mba_antisocial/resources', maxBytes: 25 * MB, formats: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xlsx', 'md', 'txt'], store: 'raw', isPrivate: false },
 } as const satisfies Record<string, KindRule>;

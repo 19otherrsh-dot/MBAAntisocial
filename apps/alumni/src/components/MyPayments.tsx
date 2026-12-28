@@ -5,7 +5,8 @@ import { ReceiptText } from 'lucide-react';
 import type { PaymentRow } from '@campus/core/payments/office';
 import { inRupees } from '@campus/core/payments/paise';
 import { formatDate } from '@campus/core/utils';
-import { Banner, EmptyState } from '@campus/ui/Display';
+import LoadProblem from '@campus/ui/LoadProblem';
+import { EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { invoiceTitle, REFUND_STATE } from '@campus/ui/payments/labels';
 import styles from '@/app/(app)/app.module.css';
@@ -16,7 +17,7 @@ export default function MyPayments() {
   return (
     <>
       <Head title="Payments" body="What you have paid your college here, with receipts." />
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {!data && !error && <div className="skeleton" style={{ height: 160 }} />}
       {data?.payments.length === 0 && <EmptyState art={<ReceiptText size={28} />} title="Nothing yet" body="Tickets, memberships and gifts you pay for show up here." />}
       <div className={styles.narrow}>

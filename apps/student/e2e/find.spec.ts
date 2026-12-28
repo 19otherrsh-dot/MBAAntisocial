@@ -82,3 +82,16 @@ test('a search that finds nothing says so, and the box stays put when it is clea
   await expect(page.getByRole('heading', { name: 'Nothing matches that' })).toHaveCount(0);
   await expect(box).toBeFocused();
 });
+
+test('one course’s reviews can be read on their own', async ({ page }) => {
+  await open(page, '/whisper-network');
+  const sheet = page.getByRole('list', { name: 'Elective cheat sheet' });
+  const read = sheet.getByRole('button', { name: /^Read \d+ reviews of / }).first();
+  const course = (await read.getAttribute('aria-label'))!.replace(/^Read \d+ reviews of /, '');
+  await read.click();
+  await expect(page.getByRole('heading', { name: `About ${course}` })).toBeVisible();
+  const reviews = page.getByRole('list', { name: 'Recent whispers' }).getByRole('listitem');
+  await expect(reviews.filter({ hasNotText: course })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show everything' }).click();
+  await expect(reviews.filter({ hasNotText: course }).first()).toBeVisible();
+});

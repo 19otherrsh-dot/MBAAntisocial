@@ -7,6 +7,7 @@ import { inRupees } from '@campus/core/payments/paise';
 import { percentOf, type Share } from '@campus/core/reporting/span';
 import type { OfficeReport, Period } from '@campus/core/reporting/report';
 import { formatDate, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Stat } from '@campus/ui/Display';
 import { Select } from '@campus/ui/Field';
@@ -36,7 +37,7 @@ export default function Insights() {
         <Select aria-label="Period" value={days} onChange={(event) => setDays(event.target.value as `${Period}`)} options={PERIODS} />
         <ButtonLink plain href={`/api/office/insights/csv?days=${days}`} download="alumni-report.csv" variant="secondary" icon={<Download size={16} />}>Download</ButtonLink>
       </Head>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {data ? <Sections report={data} within={within} /> : !error && <div className="skeleton" style={{ height: 620 }} />}
     </>
   );

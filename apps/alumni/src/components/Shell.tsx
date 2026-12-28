@@ -59,7 +59,7 @@ export default function Shell({ brand, colleges, children }: {
       </header>
       <main id="content" className={styles.main} tabIndex={-1}>{children}</main>
       {/* Only one of the two is ever shown, so only one is ever announced. */}
-      <nav className={styles.bottom} aria-label="Main">{links}</nav>
+      <nav data-bottom-bar className={styles.bottom} aria-label="Main">{links}</nav>
     </>
   );
 }

@@ -7,6 +7,7 @@ import { Layers, Plus } from 'lucide-react';
 import { ROLE_TRACK_META, type RoleTrack } from '@campus/core/constants';
 import type { CardsOverview } from '@campus/core/cards/service';
 import { pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
@@ -38,7 +39,7 @@ export default function CardsPage() {
         </div>
         <Button variant="secondary" icon={<Plus size={16} />} onClick={() => setMaking(true)}>New deck</Button>
       </div>
-      {error && <Banner variant="danger">{error}</Banner>}
+      <LoadProblem error={error} />
       {add.error && <Banner variant="danger">{add.error}</Banner>}
       {!data && !error && <div className="skeleton" style={{ height: 360 }} />}
       {data && (

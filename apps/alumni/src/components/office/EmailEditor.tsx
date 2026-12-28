@@ -10,6 +10,7 @@ import { useToast } from '@campus/ui/Toast';
 import { useConfirm } from '@campus/ui/useConfirm';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useAction, useApiQuery, useDebounced } from '@campus/ui/client/hooks';
+import { useDraft } from '@campus/ui/client/useDraft';
 import { useViewer } from '@/lib/client/viewer';
 import { MAIL_KIND_COPY } from '@/lib/mail/kinds';
 import type { SegmentRow } from '@/lib/records/segments';
@@ -28,11 +29,15 @@ export default function EmailEditor({ onLeave }: { onLeave: (sent: boolean) => v
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
   const [kind, setKind] = useState<Kind>('invite');
-  const [drafts, setDrafts] = useState(() => starter(viewer.college));
   const [text, setText] = useState(EVERYONE);
   const segments = useApiQuery<{ segments: SegmentRow[] }>('/api/office/segments');
-  const draft = drafts[kind];
-  const set = (change: Partial<typeof draft>) => setDrafts({ ...drafts, [kind]: { ...draft, ...change } });
+  // Kept while someone goes to look something up. A long email is no fun to write twice.
+  const usual = starter(viewer.college)[kind];
+  const [subject, setSubject] = useDraft(`email:${kind}:subject`, usual.subject);
+  const [body, setBody] = useDraft(`email:${kind}:body`, usual.body);
+  const draft = { subject, body };
+  const written = subject !== usual.subject || body !== usual.body;
+  const startAgain = () => { setSubject(usual.subject); setBody(usual.body); };
 
   const asked = useDebounced(JSON.stringify({ kind, criteria: toCriteria(text) }), 400);
   const [reach, setReach] = useState<{ asked: string; people?: number; error?: string } | null>(null);
@@ -50,24 +55,20 @@ export default function EmailEditor({ onLeave }: { onLeave: (sent: boolean) => v
   const send = useAction(async () => {
     if (!(await confirm({ title: `Send to ${pluralise(current!.people!, 'person', 'people')}?`, body: 'You can stop it part way, but not take back what has gone.', confirmLabel: 'Send it' }))) return;
     await api.post('/api/office/emails', { action: 'send', kind, ...draft, criteria: toCriteria(text) });
+    startAgain();
     onLeave(true);
   });
   const test = useAction(async () => {
     const { to } = await api.post<{ to: string }>('/api/office/emails', { action: 'test', kind, ...draft, criteria: {} });
     toast.success('Test sent', to);
   });
-  const untouched = starter(viewer.college)[kind];
-  const back = async () => {
-    const written = draft.subject !== untouched.subject || draft.body !== untouched.body;
-    if (!written || (await confirm({ title: 'Leave this email?', body: 'It is not kept, so you would have to write it again.', confirmLabel: 'Leave it', cancelLabel: 'Keep writing', destructive: true }))) onLeave(false);
-  };
   const error = send.error ?? test.error;
   const fieldErrors = { ...test.fieldErrors, ...send.fieldErrors };
 
   return (
     <>
       <Head title="Write an email" body={MAIL_KIND_COPY[kind].hint}>
-        <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={back}>Back</Button>
+        <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => onLeave(false)}>Back</Button>
       </Head>
       <form className={styles.stack} noValidate onSubmit={(event) => { event.preventDefault(); void send.run(); }}>
         {error && Object.keys(fieldErrors).length === 0 && <Banner variant="danger">{error}</Banner>}
@@ -85,11 +86,12 @@ export default function EmailEditor({ onLeave }: { onLeave: (sent: boolean) => v
         </section>
         <section className={styles.card}>
           <h2 className={styles.section}>What it says</h2>
-          <Input label="Subject" maxLength={150} value={draft.subject} onChange={(event) => set({ subject: event.target.value })} error={fieldErrors.subject} />
-          <Textarea label="Message" rows={10} maxLength={10_000} hint="Write {first name} or {name} where theirs should go. Leave an empty line between paragraphs. The button and the unsubscribe link are added for you." value={draft.body} onChange={(event) => set({ body: event.target.value })} error={fieldErrors.body} />
+          <Input label="Subject" maxLength={150} value={draft.subject} onChange={(event) => setSubject(event.target.value)} error={fieldErrors.subject} />
+          <Textarea label="Message" rows={10} maxLength={10_000} hint="Write {first name} or {name} where theirs should go. Leave an empty line between paragraphs. The button and the unsubscribe link are added for you." value={draft.body} onChange={(event) => setBody(event.target.value)} error={fieldErrors.body} />
           <div className="row gap-2 wrap">
             <Button type="submit" loading={send.pending} disabled={!current?.people}>Send</Button>
             <Button variant="secondary" loading={test.pending} onClick={() => test.run()}>Send a test to me</Button>
+            {written && <Button variant="ghost" onClick={async () => { if (await confirm({ title: 'Start again?', body: 'What you wrote is replaced by our wording.', confirmLabel: 'Start again', cancelLabel: 'Keep writing', destructive: true })) startAgain(); }}>Start again</Button>}
           </div>
         </section>
       </form>
