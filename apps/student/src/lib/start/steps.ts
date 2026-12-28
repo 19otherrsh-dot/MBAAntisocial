@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 import type { Actor } from '@campus/core/api/handler';
 import { institutes } from '@campus/core/institutes/directory';
+import { MODERATOR_ROLES } from '@campus/core/constants';
 import { membersOf } from '@campus/core/membership/access';
 import Application from '@campus/core/models/Application';
 import Cv from '@campus/core/models/Cv';
@@ -66,7 +67,7 @@ const STAFF: readonly StartStep[] = [
 
 const ADMIN: readonly StartStep[] = [
   { id: 'look', title: 'Give it your college’s look', why: 'Your logo and your colour, on every page.', href: '/admin?tab=college', action: 'Add a logo', done: async ({ campus }) => { const look = (await institutes.byKey(campus))?.branding; return Boolean(look?.logoUrl || look?.colour); } },
-  { id: 'help', title: 'Choose who answers reports', why: 'Students can report a post. Someone has to read it: invite them, or give a person here the role.', href: '/admin', action: 'Choose someone', done: ({ campus, id }) => some(User.exists({ ...membersOf(campus, { role: { $in: ['moderator', 'placement_office'] } }), _id: { $ne: id } })) },
+  { id: 'help', title: 'Choose who answers reports', why: 'Students can report a post. Someone has to read it: invite them, or give a person here the role.', href: '/admin', action: 'Choose someone', done: ({ campus, id }) => some(User.exists({ ...membersOf(campus, { role: { $in: MODERATOR_ROLES } }), _id: { $ne: id } })) },
   ...STAFF,
   { id: 'students', title: 'Invite your students', why: `They sign up with their college email. The first ${FIRST_STUDENTS} make it worth coming back for the rest.`, href: '/admin', action: 'Invite', done: async ({ campus }) => (await User.countDocuments(membersOf(campus, { role: { $in: ['student', 'mentor'] } }), { limit: FIRST_STUDENTS })) >= FIRST_STUDENTS },
 ];

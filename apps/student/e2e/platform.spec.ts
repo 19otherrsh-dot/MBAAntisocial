@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { authFile } from './global-setup';
-import { as, open, setUpTwoStep, waitForApp } from './helpers';
+import { as, fromMenu, open, setUpTwoStep, waitForApp } from './helpers';
 
 /**
  * Phase 2's promise, from the screen: a new college without touching code, its
@@ -16,7 +16,7 @@ const HOST = `northfield-${run}.localhost`;
 const accent = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
 
 async function invite(page: Page, email: string, role: string): Promise<string> {
-  await page.getByRole('button', { name: `Invite someone to ${COLLEGE}` }).click();
+  await fromMenu(page, `More for ${COLLEGE}`, 'Invite someone');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Email').fill(email);
   await dialog.getByLabel('Role').selectOption(role);
@@ -49,9 +49,8 @@ test('a college is added from the screen, and people join it with new and existi
   }
   await expect(form.getByText('New students are not asked for their field.')).toBeVisible();
   await form.getByRole('button', { name: 'Create college' }).click();
-  const card = page.getByRole('article', { name: COLLEGE });
-  await expect(card.getByText('By invitation only')).toBeVisible();
-  await expect(card.getByText('0 of 5,000').first()).toBeVisible();
+  const card = page.getByRole('listitem', { name: COLLEGE });
+  await expect(card.getByText(/by invitation.*nobody there yet/)).toBeVisible();
 
   // Its first admin has no account yet, and makes one from the link.
   const adminLink = await invite(page, `dean-${run}@example.edu`, 'admin');
@@ -119,18 +118,24 @@ test('a college is added from the screen, and people join it with new and existi
   await expect(dean.getByRole('tablist', { name: 'Whose posts' })).toHaveCount(0);
 
   // Paused, its people cannot get in; someone with another college still can.
-  await page.getByRole('button', { name: `Pause ${COLLEGE}` }).click();
+  await fromMenu(page, `More for ${COLLEGE}`, 'Pause');
   await page.getByRole('dialog').getByLabel('Reason').fill('End-to-end test');
   await page.getByRole('dialog').getByRole('button', { name: 'Pause' }).click();
   await expect(card.getByText('Paused')).toBeVisible();
   await expect.poll(async () => (await dean.request.get(`${baseURL}/api/feed`)).status(), { timeout: 25_000 }).toBe(403);
   expect((await meera.request.get(`${baseURL}/api/feed`)).status()).toBe(200);
   await page.getByRole('button', { name: `Resume ${COLLEGE}` }).click();
-  await expect(card.getByText('Open', { exact: true })).toBeVisible();
+  await expect(card.getByText('Paused')).toHaveCount(0);
+  // What it uses is a press away.
+  await card.getByText(/^\d members?$/).click();
+  await expect(card.getByText(/^\d of 5,000$/).first()).toBeVisible();
 
   // A trial, held to what was agreed. Only a college with the alumni app has one.
-  await expect(page.getByRole('button', { name: `Pilot at ${COLLEGE}` })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Pilot at IIM Ahmedabad' }).click();
+  await page.getByRole('button', { name: `More for ${COLLEGE}` }).click();
+  await expect(page.getByRole('menuitem', { name: 'Invite someone' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Pilot' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await fromMenu(page, 'More for IIM Ahmedabad', 'Pilot');
   const pilot = page.getByRole('dialog');
   await pilot.getByRole('button', { name: 'Start the pilot' }).click();
   await expect(pilot.getByRole('textbox', { name: 'Weeks' })).toHaveAttribute('aria-invalid', 'true');

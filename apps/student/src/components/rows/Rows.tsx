@@ -18,11 +18,13 @@ interface RowProps {
   /** Anything longer, under both. */
   children?: React.ReactNode;
   className?: string;
+  /** What a screen reader calls the line, when its words are more than its name. */
+  name?: string;
 }
 
-export function Row({ lead, title, meta, aside, wide, children, className }: RowProps) {
+export function Row({ lead, title, meta, aside, wide, children, className, name }: RowProps) {
   return (
-    <li className={cn(styles.row, wide && styles.wide, className)}>
+    <li className={cn(styles.row, wide && styles.wide, className)} aria-label={name}>
       {lead && <div className={styles.lead}>{lead}</div>}
       <div className={styles.words}>
         <div className={styles.title}>{title}</div>

@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { leave } from '@/lib/client/leave';
 import { LogOut, UserRound, X } from 'lucide-react';
-import { menuFor, TABS, canSee, isActive, sectionForPath, type Tab } from './navigation';
-import { viewerOf } from './viewer';
+import { menuFor, canSee, isActive, tabAt, tabsFor } from './navigation';
+import { useViewer } from './viewer';
 import ThemeToggle from './ThemeToggle';
 import College from '@campus/ui/College';
 import type { ShellBrand } from './AppShell';
@@ -29,11 +29,9 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
-  const viewer = viewerOf(me);
-  const section = sectionForPath(pathname);
-  const inTab = (tab: Tab) => tab.href !== null && ((section !== null && tab.sections.includes(section)) || isActive(pathname, tab.href));
-  // Whatever has no tab of its own was reached through "More".
-  const elsewhere = !TABS.some(inTab);
+  const viewer = useViewer();
+  const tabs = tabsFor(viewer);
+  const lit = tabAt(tabs, pathname);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -45,9 +43,9 @@ export default function BottomNav({ brand }: { brand: ShellBrand }) {
   return (
     <>
       <nav className={styles.mobileNav} aria-label="Sections" data-bottom-bar>
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
-          const active = tab.href ? inTab(tab) : open || elsewhere;
+          const active = tab.href ? tab === lit : open || !lit;
           const dot = tab.label === 'More' && unreadMessages > 0;
 
           const body = (

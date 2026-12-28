@@ -100,6 +100,8 @@ interface MeResponse {
 
 interface MeApi {
   me: Me | null;
+  /** Known from the first draw, before the rest of the account is here. */
+  role: UserRole | null;
   loading: boolean;
   unread: number;
   unreadMessages: number;
@@ -119,7 +121,7 @@ export function useMe(): MeApi {
   return context;
 }
 
-export function MeProvider({ children }: { children: React.ReactNode }) {
+export function MeProvider({ children, role: startsAs }: { children: React.ReactNode; role: UserRole | null }) {
   /*
    * Built on `useApiQuery` so the fetch, abort, and settle logic lives in one
    * place. Local overrides sit on top of the fetched value, which lets an edit
@@ -174,6 +176,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<MeApi>(
     () => ({
       me,
+      role: me?.role ?? startsAs,
       loading,
       unread,
       unreadMessages: unreadMessagesOverride ?? data?.unreadMessages ?? 0,
@@ -183,7 +186,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
       setUnread,
       setUnreadMessages,
     }),
-    [me, loading, unread, unreadMessagesOverride, data, refresh, patch, setUnread, setUnreadMessages]
+    [me, startsAs, loading, unread, unreadMessagesOverride, data, refresh, patch, setUnread, setUnreadMessages]
   );
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;

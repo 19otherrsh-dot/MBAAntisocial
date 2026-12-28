@@ -177,18 +177,15 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
   );
 
   // ── Weekly sessions, last twelve weeks ───────────────────────────────────
-  const weekly = await InterviewSlot.aggregate<{ _id: string; count: number }>([
-    { $match: { campus, status: 'completed', completedAt: { $gte: twelveWeeksAgo } } },
-    {
-      $group: {
-        _id: { $dateToString: { format: '%Y-W%V', date: '$completedAt' } },
-        count: { $sum: 1 },
-      },
-    },
-    { $sort: { _id: 1 } },
+  const weekly = await InterviewSlot.aggregate<{ _id: number; count: number }>([
+    { $match: { campus, status: 'completed', completedAt: { $gt: twelveWeeksAgo, $lte: now } } },
+    { $group: { _id: { $floor: { $divide: [{ $subtract: [now, '$completedAt'] }, 7 * DAY_MS] } }, count: { $sum: 1 } } },
   ]);
-
-  const weeklySessions: Trend[] = weekly.map((row) => ({ label: row._id, value: row.count }));
+  // The weeks with none are in it too. Without them a quiet term would look like a short one.
+  const ago = new Map(weekly.map((row) => [row._id, row.count]));
+  const weeklySessions: Trend[] = Array.from({ length: 12 }, (_, i) => 11 - i).map((week) => ({
+    label: new Date(now.getTime() - (week + 1) * 7 * DAY_MS).toISOString().slice(0, 10), value: ago.get(week) ?? 0,
+  }));
 
   // ── Median sessions per host ─────────────────────────────────────────────
   const perHost = await InterviewSlot.aggregate<{ _id: unknown; count: number }>([

@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { HEX_COLOUR, shadesOf } from '@campus/core/branding/palette';
 import Button from '@campus/ui/Button';
 import { CollegeLogo } from '@campus/ui/College';
-import { Banner } from '@campus/ui/Display';
 import { Input } from '@campus/ui/Field';
+import FilePick from '@campus/ui/FilePick';
 import styles from './college.module.css';
 
 export interface Branding {
@@ -26,8 +26,8 @@ export default function BrandingFields({ college, value, errors, onChange }: Bra
   const [problem, setProblem] = useState<string | null>(null);
   const valid = HEX_COLOUR.test(value.colour);
 
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
+  const upload = async (file: File | null) => {
+    if (!file || uploading) return;
     setUploading(true);
     setProblem(null);
     try {
@@ -48,11 +48,19 @@ export default function BrandingFields({ college, value, errors, onChange }: Bra
   return (
     <fieldset className={styles.group}>
       <legend>Look</legend>
-      {problem && <Banner variant="danger">{problem}</Banner>}
+      <FilePick
+        label="Upload a logo"
+        prompt={uploading ? 'Uploading…' : value.logoUrl ? 'Choose another logo' : 'Choose a logo'}
+        hint="PNG, JPEG or WebP. One that is wider than it is tall fits best."
+        accept="image/png,image/jpeg,image/webp"
+        file={null}
+        onPick={(file) => void upload(file)}
+        error={problem ?? undefined}
+      />
       <div className={styles.link}>
         <Input
-          label="Logo"
-          hint="A link that starts with https://, or upload a picture."
+          label="Or a link to it"
+          hint="It starts with https://"
           placeholder="https://"
           value={value.logoUrl}
           onChange={(event) => onChange({ ...value, logoUrl: event.target.value })}
@@ -61,8 +69,6 @@ export default function BrandingFields({ college, value, errors, onChange }: Bra
         />
         <CollegeLogo key={value.logoUrl} src={value.logoUrl} name={college} />
       </div>
-      <Input label="Upload a logo" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={(event) => upload(event.target.files?.[0])} optional />
-
       <div className={styles.colourRow}>
         <Input
           label="Colour"

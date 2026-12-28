@@ -46,6 +46,8 @@ interface Target {
   preview(report: Reported): Promise<Preview | null>;
   /** Left out for people, who are suspended instead, and for what only one student ever saw. */
   hide?(report: Reported, by: Hidden): Promise<unknown>;
+  /** Undoes it. Left out where hiding changed more than whether it can be seen. */
+  show?(report: Reported): Promise<unknown>;
   /** The college whose moderators deal with it, when that need not be the reporter's own. Null when the reporter cannot see it. */
   homeOf?(reporter: Actor, target: string, parent?: string): Promise<string | null>;
   /** Puts it out of sight until a moderator has looked, and back again. */
@@ -54,6 +56,8 @@ interface Target {
 
 const nameOf = (value: unknown): string => (value as { name?: string } | null)?.name ?? 'Unknown';
 const at = ({ target, campus }: Reported) => ({ _id: target, campus });
+/** Nothing left of having been hidden, or put aside before that. */
+const BACK = { $unset: { hiddenAt: 1, hiddenBy: 1, hiddenReason: 1, heldAt: 1 } };
 
 /** The number shown under the post follows what can be read there. */
 async function changeReply(report: Reported, change: Record<string, unknown>): Promise<void> {
@@ -68,6 +72,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return post && { subject: nameOf(post.author), text: post.content, available: !post.hiddenAt, held: Boolean(post.heldAt) };
     },
     hide: (report, by) => Post.updateOne(at(report), { $set: by }),
+    show: (report) => Post.updateOne(at(report), BACK),
     homeOf: async (reporter, target) => (await readablePost(reporter, target))?.campus ?? null,
     hold: (report, held) => Post.updateOne(at(report), held ? { $set: { heldAt: new Date() } } : { $unset: { heldAt: 1 } }),
   },
@@ -77,6 +82,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return reply && { subject: nameOf(reply.author), text: reply.content, available: !reply.hiddenAt, held: Boolean(reply.heldAt) };
     },
     hide: (report, { hiddenAt }) => changeReply(report, { $set: { hiddenAt } }),
+    show: (report) => changeReply(report, BACK),
     homeOf: async (reporter, _target, parent) => (parent && (await readablePost(reporter, parent))?.campus) || null,
     hold: (report, held) => changeReply(report, held ? { $set: { heldAt: new Date() } } : { $unset: { heldAt: 1 } }),
   },
@@ -86,6 +92,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return resource && { subject: nameOf(resource.author), text: [resource.title, resource.description].filter(Boolean).join(' — '), available: !resource.hiddenAt };
     },
     hide: (report, by) => Resource.updateOne(at(report), { $set: by }),
+    show: (report) => Resource.updateOne(at(report), BACK),
   },
   whisper: {
     // The author stays unpublished even here: a moderator judges the words,
@@ -96,6 +103,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     },
     // The one place a takedown really matters: an anonymous review names a real person.
     hide: (report, by) => Whisper.updateOne(at(report), { $set: by }),
+    show: (report) => Whisper.updateOne(at(report), BACK),
   },
   practice: {
     async preview(report) {
@@ -111,6 +119,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return rating && { subject: nameOf(rating.from), text: rating.note, available: !rating.hiddenAt };
     },
     hide: (report, { hiddenAt }) => PracticeRating.updateOne(at(report), { $set: { hiddenAt } }),
+    show: (report) => PracticeRating.updateOne(at(report), BACK),
   },
   deck: {
     async preview(report) {
@@ -118,6 +127,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return deck && { subject: nameOf(deck.owner), text: [deck.title, deck.about].filter(Boolean).join(': '), available: !deck.hiddenAt };
     },
     hide: (report, { hiddenAt }) => Deck.updateOne(at(report), { $set: { hiddenAt } }),
+    show: (report) => Deck.updateOne(at(report), BACK),
   },
   split: {
     async preview(report) {
@@ -125,6 +135,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return split && { subject: nameOf(split.owner), text: [split.title, split.description].filter(Boolean).join(': '), available: !split.hiddenAt };
     },
     hide: (report, { hiddenAt }) => Bounty.updateOne(at(report), { $set: { hiddenAt } }),
+    show: (report) => Bounty.updateOne(at(report), BACK),
   },
   ai: {
     preview: async ({ excerpt }) => ({ subject: 'An answer from the AI', text: excerpt ?? '', available: true }),

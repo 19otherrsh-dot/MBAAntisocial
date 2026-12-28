@@ -4,7 +4,7 @@ import type { Season } from './types';
 import styles from './season.module.css';
 
 /** The countdown, or the day count once the season is under way. */
-export default function SeasonHero({ season, phase }: { season: Season; phase: Exclude<SeasonPhase, { state: 'off' }> }) {
+export default function SeasonHero({ season, phase, advice }: { season: Season; phase: Exclude<SeasonPhase, { state: 'off' }>; /** For whoever is preparing. */ advice: boolean }) {
   const counting = phase.state === 'countdown';
   return (
     <section className={styles.hero} aria-label={season.name}>
@@ -17,7 +17,7 @@ export default function SeasonHero({ season, phase }: { season: Season; phase: E
         </p>
         <p className={styles.heroNote}>
           {counting
-            ? `Starts ${formatDate(season.startsAt)}. A little every day beats a lot in the last week.`
+            ? `Starts ${formatDate(season.startsAt)}.${advice ? ' A little every day beats a lot in the last week.' : ''}`
             : phase.daysLeft === 0
               ? 'Last day.'
               : `Runs to ${formatDate(season.endsAt)}.`}

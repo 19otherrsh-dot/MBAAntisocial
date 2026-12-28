@@ -24,25 +24,27 @@ import { cn } from '@campus/core/utils';
 import styles from './shell.module.css';
 import { usePortal } from '@/lib/client/portal';
 import { APPS } from '@campus/core/apps';
-import { STAFF_ROLES } from '@campus/core/constants';
+import { STAFF_ROLES, type UserRole } from '@campus/core/constants';
 
 const COLLAPSE_KEY = 'sidebar-collapsed';
 
 /** The college being looked at, when it has a look of its own. */
 export type ShellBrand = { name: string; logoUrl: string } | null;
 
-export default function AppShell({ children, brand }: { children: React.ReactNode; brand: ShellBrand }) {
+export default function AppShell({ children, brand, role }: { children: React.ReactNode; brand: ShellBrand; role: UserRole | null }) {
+  // Points, streaks and levels are for people who study here. Staff would only have them in the way.
+  const plays = !role || !STAFF_ROLES.includes(role);
   return (
-    <MeProvider>
+    <MeProvider role={role}>
       <GameProvider>
-        <ShellFrame brand={brand}>{children}</ShellFrame>
-        <GameLayer />
+        <ShellFrame brand={brand} plays={plays}>{children}</ShellFrame>
+        {plays && <GameLayer />}
       </GameProvider>
     </MeProvider>
   );
 }
 
-function ShellFrame({ children, brand }: { children: React.ReactNode; brand: ShellBrand }) {
+function ShellFrame({ children, brand, plays }: { children: React.ReactNode; brand: ShellBrand; plays: boolean }) {
   const portal = usePortal();
   const pathname = usePathname();
   const router = useRouter();
@@ -79,7 +81,7 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
   }
 
   return (
-    <div className={cn(styles.shell, collapsed && styles.shellCollapsed)}>
+    <div className={cn(styles.shell, collapsed && styles.shellCollapsed)} data-ready={me ? '' : undefined}>
       <a href="#content" className="skip-link">Skip to content</a>
       <Sidebar brand={brand} collapsed={collapsed} onToggle={toggle} />
 
@@ -95,7 +97,7 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
           <QuickFind />
 
           <div className={styles.topbarActions}>
-            <GameHud />
+            {plays && <GameHud />}
             <span className={styles.desktopOnlyWrap}>
               <ThemeToggle />
             </span>
@@ -118,7 +120,7 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
       <BottomNav brand={brand} />
 
       {/* Announces a streak milestone once, without a modal or a guilt trip. */}
-      {me && <StreakAnnouncer />}
+      {me && plays && <StreakAnnouncer />}
       <PushReconciler />
       <ScreenReporter />
       {me && <UnreadCounts userId={me.id} onMessagesPage={pathname.startsWith('/messages')} />}

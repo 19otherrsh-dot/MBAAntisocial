@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <BrandStyle css={brand?.css} />
-      <AppShell brand={brand}>{children}</AppShell>
+      <AppShell brand={brand} role={brand?.role ?? null}>{children}</AppShell>
     </>
   );
 }

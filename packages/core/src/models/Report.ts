@@ -4,6 +4,10 @@ import { REPORT_REASONS, type ReportReason } from '../constants';
 export const REPORT_TARGET_TYPES = ['post', 'comment', 'resource', 'user', 'whisper', 'practice', 'practice_note', 'deck', 'split', 'ai'] as const;
 export type ReportTarget = (typeof REPORT_TARGET_TYPES)[number];
 
+/** What a moderator can decide. */
+export const RESOLUTIONS = ['hide_content', 'suspend_user', 'dismiss'] as const;
+export type Resolution = (typeof RESOLUTIONS)[number];
+
 /**
  * A user-filed report against content.
  *
@@ -30,6 +34,12 @@ export interface IReport {
   resolvedBy?: Types.ObjectId;
   resolvedAt?: Date;
   resolutionNote: string;
+  decision?: Resolution;
+  /** Closed by the decision on another report about the same thing. */
+  settledWith?: Types.ObjectId;
+  /** When what was hidden was put back. */
+  undoneAt?: Date;
+  undoneBy?: Types.ObjectId;
 
   createdAt: Date;
   updatedAt: Date;
@@ -54,12 +64,20 @@ const ReportSchema = new Schema<IReport, ReportModel>(
     resolvedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     resolvedAt: { type: Date },
     resolutionNote: { type: String, default: '', maxlength: 1000 },
+    decision: { type: String, enum: RESOLUTIONS },
+    settledWith: { type: Schema.Types.ObjectId },
+    undoneAt: { type: Date },
+    undoneBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }
 );
 
 // Moderator queue.
 ReportSchema.index({ campus: 1, status: 1, createdAt: -1 });
+// What has been decided, the latest first.
+ReportSchema.index({ campus: 1, resolvedAt: -1 }, { partialFilterExpression: { resolvedAt: { $exists: true } } });
+// Everything said about one thing.
+ReportSchema.index({ target: 1, status: 1 });
 // One report per user per target — re-filing should not inflate the queue.
 ReportSchema.index({ reporter: 1, target: 1 }, { unique: true });
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { menuFor, canSee, isActive, type NavGroup, type NavItem } from './navigation';
-import { viewerOf } from './viewer';
+import { useViewer } from './viewer';
 import { Avatar } from '@campus/ui/Display';
 import { LogoMark } from '@/components/brand/Logo';
 import College from '@campus/ui/College';
@@ -29,7 +29,7 @@ interface SidebarProps {
 export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
   const portal = usePortal();
   const { me } = useMe();
-  const viewer = viewerOf(me);
+  const viewer = useViewer();
 
   // The menu is longer than most screens, so it moves to where someone is.
   const pathname = usePathname();

@@ -1,0 +1,5 @@
+.note { font-size: var(--t-sm); color: var(--text-muted); }
+.usage { margin-top: var(--s-1); font-size: var(--t-sm); }
+.usage summary { width: fit-content; min-height: 24px; color: var(--text-secondary); cursor: pointer; }
+.usage summary:hover { color: var(--text); }
+.usage[open] summary { margin-bottom: var(--s-3); }

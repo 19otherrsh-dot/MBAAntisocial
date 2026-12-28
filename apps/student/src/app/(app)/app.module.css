@@ -842,7 +842,8 @@
 
 .reportGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  /* Two and two, never three and a stray one. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   gap: var(--s-4);
 }
 
@@ -923,29 +924,6 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-
-/* Twelve-week sparkline of completed sessions. */
-.spark {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 60px;
-}
-
-.sparkBar {
-  flex: 1;
-  /* The first weeks of a season are a few thin bars, not one wide block. */
-  max-width: 28px;
-  background: var(--accent);
-  border-radius: 2px 2px 0 0;
-  min-height: 2px;
-  opacity: 0.75;
-  transition: opacity var(--dur-fast) var(--ease);
-}
-
-.sparkBar:hover { opacity: 1; }
-
-.sparkBarLast { background: var(--teal); opacity: 1; }
 
 .gapList { display: flex; flex-direction: column; gap: var(--s-2); }
 

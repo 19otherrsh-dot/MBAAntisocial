@@ -9,7 +9,7 @@ import { Select } from '@campus/ui/Field';
 import { EmptyState } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { OFFICE_ACTION_LABELS } from '@campus/core/alumni/audit-labels';
-import { ROLE_META, type UserRole } from '@campus/core/constants';
+import { REPORT_REASON_META, ROLE_META, type ReportReason, type UserRole } from '@campus/core/constants';
 import { formatDateTime, timeAgo } from '@campus/core/utils';
 import styles from '../app.module.css';
 
@@ -24,6 +24,7 @@ const ACTION_LABEL: Record<string, string> = {
   'user.restored': 'Restored an account',
   'report.resolved': 'Resolved a report',
   'content.hidden': 'Hid content',
+  'content.restored': 'Put content back',
   'comp.created': 'Added a competition',
   'comp.updated': 'Edited a competition',
   'comp.archived': 'Archived a competition',
@@ -73,6 +74,8 @@ interface AuditEntry {
   createdAt: string;
 }
 
+const RESOLVED: Record<string, string> = { hide_content: 'Hid it', suspend_user: 'Suspended the account', dismiss: 'Left it as it was' };
+
 function describeDetail(entry: AuditEntry): string {
   const d = entry.detail ?? {};
   if (entry.action === 'role.changed') {
@@ -81,8 +84,9 @@ function describeDetail(entry: AuditEntry): string {
     return `${from} → ${to}${d.reason ? ` · “${d.reason}”` : ''}`;
   }
   if (entry.action === 'studies.changed') return `${d.from} → ${d.to}`;
+  if (typeof d.resolution === 'string') return [RESOLVED[d.resolution] ?? d.resolution, Number(d.reports) > 1 && `${d.reports} reports`].filter(Boolean).join(' · ');
+  if (entry.action === 'content.hidden') return [REPORT_REASON_META[d.reason as ReportReason]?.label ?? d.reason, d.note && `“${d.note}”`].filter(Boolean).join(' · ');
   if (typeof d.reason === 'string' && d.reason) return `“${d.reason}”`;
-  if (typeof d.resolution === 'string') return d.resolution.replace('_', ' ');
   if (Array.isArray(d.fields) && d.fields.length) return `changed ${d.fields.join(', ')}`;
   if (typeof d.provider === 'string') return d.provider;
   return '';
@@ -135,7 +139,7 @@ export default function AuditTrail() {
               <div style={{ minWidth: 0 }}>
                 <div className={styles.boardName}>
                   {entry.actorName || 'Someone'} · {ACTION_LABEL[entry.action] ?? entry.action}
-                  {entry.targetLabel && <span className="dim"> — {entry.targetLabel}</span>}
+                  {entry.targetLabel && entry.targetLabel !== entry.actorName && <span className="dim"> — {entry.targetLabel}</span>}
                 </div>
                 <div className={styles.boardSub}>
                   {actorLabel(entry.actorRole)}
@@ -156,7 +160,7 @@ export default function AuditTrail() {
             Previous
           </Button>
           <span className="dim tnum" style={{ fontSize: 'var(--t-sm)' }}>
-            Page {page} · {data.pagination.total} entries
+            Page {page} · {data.pagination.total.toLocaleString('en-IN')} entries
           </span>
           <Button size="sm" variant="ghost" disabled={!data.pagination.hasMore} onClick={() => setPage(page + 1)}>
             Next

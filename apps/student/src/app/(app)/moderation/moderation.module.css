@@ -1,0 +1,16 @@
+/* What is being judged comes first and largest. Who minded, and why, comes under it. */
+.case { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-size: var(--t-sm); color: var(--text-muted); }
+.head strong { font-weight: 600; color: var(--text); }
+.words { max-height: 14lh; overflow-y: auto; font-size: var(--t-md); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gone { color: var(--text-muted); }
+.told { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--bg-sunken); border-radius: var(--r-md); }
+.tally { font-size: var(--t-sm); font-weight: 580; }
+.report { font-size: var(--t-sm); line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+.report q { color: var(--text); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-weight: 540; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .case { padding: var(--s-4); }
+  .words { font-size: var(--t-base); }
+}

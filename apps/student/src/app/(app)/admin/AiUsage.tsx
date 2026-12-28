@@ -5,7 +5,7 @@ import { Banner, Progress, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import type { AiUsageReport } from '@campus/core/ai-usage/report';
 import { formatDate, pluralise } from '@campus/core/utils';
-import Columns from './Columns';
+import Columns from '@/components/charts/Columns';
 import appStyles from '../app.module.css';
 import styles from './engagement.module.css';
 
@@ -44,7 +44,16 @@ export default function AiUsage() {
         <Stat value={data.inputTokens} label="Tokens in" meta="what was sent to the model" />
         <Stat value={data.outputTokens} label="Tokens out" meta="what the model wrote" />
       </div>
-      <Progress value={data.used} max={data.limit} label="Share of this month’s AI allowance used" />
+
+      <section className={styles.panel} aria-labelledby="ai-allowance">
+        <div className={styles.panelHead}>
+          <h3 className={styles.panelTitle} id="ai-allowance">
+            This month’s allowance
+          </h3>
+          <span className={styles.panelNote}>starts again on {formatDate(data.resetsAt)}</span>
+        </div>
+        <Progress value={data.used} max={data.limit} tone={share >= 1 ? 'rose' : share >= 0.8 ? 'amber' : undefined} label="Share of this month’s AI allowance used" />
+      </section>
 
       <section className={styles.panel} aria-labelledby="ai-months">
         <div className={styles.panelHead}>

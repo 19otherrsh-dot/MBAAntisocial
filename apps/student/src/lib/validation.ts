@@ -1,4 +1,4 @@
-import { REPORT_TARGET_TYPES } from '@campus/core/models/Report';
+import { REPORT_TARGET_TYPES, RESOLUTIONS } from '@campus/core/models/Report';
 import { z } from 'zod';
 import {
   SESSION_TYPES,
@@ -384,7 +384,7 @@ export const createReportSchema = z.object({
 
 export const resolveReportSchema = z.object({
   reportId: objectId,
-  resolution: z.enum(['hide_content', 'suspend_user', 'dismiss']),
+  resolution: z.enum([...RESOLUTIONS, 'put_back']),
   note: trimmed(1000).default(''),
 });
 

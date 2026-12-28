@@ -1,0 +1,81 @@
+/* One figure over time: thin bars on a recessive baseline, as many as there are. */
+.columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  height: 180px;
+  align-items: end;
+  border-bottom: 1px solid var(--line);
+}
+
+.column {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  /* Hit target is the whole column, not just the bar. */
+  cursor: default;
+}
+
+.bar {
+  width: min(28px, 70%);
+  min-height: 2px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+  transition: height 400ms var(--ease-out, ease-out), opacity 150ms;
+}
+
+.column:hover .bar,
+.column:focus-visible .bar { opacity: 0.8; }
+
+.columnValue {
+  font-size: var(--t-xs, 0.75rem);
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 6px 8px;
+  font-size: var(--t-xs, 0.75rem);
+  color: var(--text);
+  background: var(--surface-raised, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 8px);
+  box-shadow: var(--shadow-sm, 0 2px 8px rgb(0 0 0 / 0.12));
+  pointer-events: none;
+  /* Takes no room until it is shown, or the outer ones make a narrow page scroll sideways. */
+  display: none;
+  z-index: 2;
+}
+
+.column:hover .tooltip,
+.column:focus-visible .tooltip { display: block; }
+/* The outer ones lean inwards. */
+.column:nth-child(-n + 3) .tooltip { left: 0; transform: none; }
+.column:nth-last-child(-n + 3) .tooltip { left: auto; right: 0; transform: none; }
+
+.axis span { white-space: nowrap; }
+/* On the narrowest screens even every other label is too wide for its column. */
+@media (max-width: 400px) { .axis { overflow: hidden; } }
+
+.axis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  font-size: var(--t-xs, 0.75rem);
+  color: var(--text-tertiary, var(--text-secondary));
+  text-align: center;
+}
+
+/* Every other label, back from the latest, so that dates never run into each other. A press has all of them. */
+@media (max-width: 560px) { .axis span:nth-last-child(even) { visibility: hidden; } }

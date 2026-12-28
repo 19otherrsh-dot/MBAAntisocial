@@ -7,5 +7,7 @@ function greetingFor(date = new Date()): string {
   return 'Good evening';
 }
 
-/** Until the account is here the page came from the server, whose clock is not theirs. */
-export const greet = (name: string | undefined): string => (name ? `${greetingFor()}, ${name.split(' ')[0]}` : 'Hello');
+/** By their whole name. An office often shares one account, and "Good morning, Placement" is nobody. Until the account is here the page came from the server, whose clock is not theirs. */
+export const greetFully = (name: string | undefined): string => (name ? `${greetingFor()}, ${name}` : 'Hello');
+
+export const greet = (name: string | undefined): string => greetFully(name?.split(' ')[0]);

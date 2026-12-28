@@ -45,8 +45,11 @@ it('each kind of newcomer gets their own first steps, which tick themselves', as
 
   await lib.Task.create({ user: junior.id, title: 'Read the case' });
   assert.deepEqual((await lib.start.startFor(junior)).filter(({ done }) => done).map(({ id }) => id), ['task']);
-  // The placement office is there already, so somebody other than the admin can answer reports.
-  assert.equal((await lib.start.startFor(admin)).find(({ id }) => id === 'help')?.done, true);
+  // The placement office does not see reports, so it takes a moderator for somebody other than the admin to answer them.
+  const answered = async () => (await lib.start.startFor(admin)).find(({ id }) => id === 'help')?.done;
+  assert.equal(await answered(), false);
+  await person(campus, 'moderator');
+  assert.equal(await answered(), true);
 
   // A student is left alone after a month. A college that is not set up yet is not.
   const later = new Date(Date.now() + 40 * 86_400_000);

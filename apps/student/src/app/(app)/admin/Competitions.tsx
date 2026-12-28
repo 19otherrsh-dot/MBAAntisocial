@@ -2,9 +2,11 @@
 
 import LoadProblem from '@campus/ui/LoadProblem';
 import { useState } from 'react';
-import { Archive, Pencil, Plus } from 'lucide-react';
+import { Archive, Pencil, Plus, Swords } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
+import Menu from '@campus/ui/Menu';
+import { Row, Rows } from '@/components/rows/Rows';
 import { Input, Select, Textarea } from '@campus/ui/Field';
 import { Banner, Chip, EmptyState } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -47,53 +49,44 @@ export default function Competitions() {
 
   return (
     <>
-      <div className="row between">
-        <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>
-          Competitions you add here appear on your campus calendar, and saving one puts its deadline in a student&apos;s task list.
-        </p>
-        <Button icon={<Plus size={16} />} onClick={() => setEditing('new')}>
-          Add competition
-        </Button>
-      </div>
-
       <LoadProblem error={error} />
 
       {loading ? (
         <div className="skeleton" style={{ height: 240 }} />
       ) : !data || data.comps.length === 0 ? (
-        <EmptyState
-          art={<Plus size={36} strokeWidth={1.4} />}
-          title="No campus competitions yet"
-          body="Add the competitions your students should know about."
-          action={<Button onClick={() => setEditing('new')}>Add competition</Button>}
-        />
+        !error && (
+          <EmptyState
+            art={<Swords size={36} strokeWidth={1.4} />}
+            title="No competitions of your own yet"
+            body="What you add here is on every student’s calendar. When one of them tracks it, the deadline goes on their task list."
+            action={<Button onClick={() => setEditing('new')}>Add a competition</Button>}
+          />
+        )
       ) : (
-        <div className={styles.cardList}>
-          {data.comps.map((comp) => (
-            <article key={comp._id} className={styles.slotCard} style={comp.archivedAt ? { opacity: 0.55 } : undefined}>
-              <div className={styles.slotMain}>
-                <div className={styles.slotTop}>
-                  <Chip tone="violet">{COMP_CATEGORY_META[comp.category].label}</Chip>
-                  <Chip outline>Closes {formatDate(comp.registrationDeadline)}</Chip>
-                  <Chip outline>{comp.saves} saved</Chip>
-                  {comp.archivedAt && <Chip tone="slate">Archived</Chip>}
-                </div>
-                <div className={styles.slotName}>{comp.title}</div>
-                <div className={styles.slotRole}>{comp.host}</div>
-                {!comp.archivedAt && (
-                  <div className={styles.slotActions}>
-                    <Button size="sm" variant="secondary" icon={<Pencil size={14} />} onClick={() => setEditing(comp)}>
-                      Edit
-                    </Button>
-                    <Button size="sm" variant="ghost" icon={<Archive size={14} />} onClick={() => archive(comp)}>
-                      Archive
-                    </Button>
-                  </div>
+        <>
+          <div className="row between wrap gap-3">
+            <p className="dim" style={{ fontSize: 'var(--t-sm)' }}>On every student’s calendar. Tracking one puts its deadline on their task list.</p>
+            <Button size="sm" icon={<Plus size={15} />} onClick={() => setEditing('new')}>Add a competition</Button>
+          </div>
+          <Rows label="Competitions">
+            {data.comps.map((comp) => (
+              <Row
+                key={comp._id}
+                title={<>{comp.title} {comp.archivedAt && <Chip tone="slate">Archived</Chip>}</>}
+                meta={[comp.host, COMP_CATEGORY_META[comp.category].label, `closes ${formatDate(comp.registrationDeadline)}`, comp.saves > 0 && `${comp.saves} tracking it`].filter(Boolean).join(' · ')}
+                aside={!comp.archivedAt && (
+                  <Menu
+                    label={`More for ${comp.title}`}
+                    items={[
+                      { label: 'Edit', icon: <Pencil size={15} />, onSelect: () => setEditing(comp) },
+                      { label: 'Archive', icon: <Archive size={15} />, onSelect: () => archive(comp) },
+                    ]}
+                  />
                 )}
-              </div>
-            </article>
-          ))}
-        </div>
+              />
+            ))}
+          </Rows>
+        </>
       )}
 
       {editing && (

@@ -4,9 +4,8 @@ import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStor
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BookOpen, Building, CornerDownLeft, Library, Search, UserRound } from 'lucide-react';
 import { canSee, menuFor, type NavItem } from './navigation';
-import { viewerOf } from './viewer';
+import { useViewer } from './viewer';
 import { pagesFor, useCampusFinds, type Found } from '@/lib/client/find';
-import { useMe } from '@/lib/client/me';
 import { usePortal } from '@/lib/client/portal';
 import { cn } from '@campus/core/utils';
 import styles from './find.module.css';
@@ -60,7 +59,6 @@ export default function QuickFind() {
 function Palette({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const portal = usePortal();
-  const { me } = useMe();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState('');
@@ -69,7 +67,7 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   useEffect(() => dialog.current?.showModal(), []);
 
-  const viewer = viewerOf(me);
+  const viewer = useViewer();
   const items = [...menuFor(portal).flatMap((group) => group.items.filter((item) => canSee(item, viewer))), PROFILE];
   const pages = pagesFor(items, typed);
   const sections = [

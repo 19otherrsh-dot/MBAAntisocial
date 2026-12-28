@@ -21,6 +21,10 @@ const load = async () => ({
   lifecycle: await import('@campus/core/account/lifecycle'),
   reports: await import('@/lib/moderation/file'),
   targets: await import('@/lib/moderation/targets'),
+  decide: await import('@/lib/moderation/decide'),
+  queue: await import('@/lib/moderation/queue'),
+  Whisper: (await import('@campus/core/models/Whisper')).default,
+  Notification: (await import('@campus/core/models/Notification')).default,
   blocks: await import('@campus/core/safety/blocks'),
   people: await import('@campus/core/admin/people'),
   year: await import('@campus/core/membership/new-year'),
@@ -222,4 +226,74 @@ it('a long conversation and a long feed come a part at a time, with nothing twic
   const top = await lib.service.readFeed(asker, { scope: 'college', category: 'all', limit: 20 });
   const older = await lib.service.readFeed(asker, { scope: 'college', category: 'all', limit: 20, before: top.posts.at(-1)!.createdAt });
   assert.deepEqual([top.more, older.more, new Set([...top.posts, ...older.posts].map(({ _id }) => _id)).size], [true, false, 26]);
+});
+
+it('one decision settles everything people reported about the same thing, and only once', async () => {
+  const campus = await college('Moderated');
+  const [author, moderator, other, ...readers] = [await person(campus, 'law'), await person(campus, 'law', 'moderator'), await person(campus, 'law', 'moderator'), ...(await Promise.all([1, 2, 3].map(() => person(campus, 'law'))))];
+  const post = await lib.Post.create({ campus, portal: 'law', author: author.id, batch: '2025-29', audience: 'campus', content: 'Buy my notes' });
+  for (const [i, reader] of readers.entries()) await lib.reports.fileReport(reader, { targetType: 'post', target: String(post._id), reason: 'spam', detail: i === 0 ? 'Every day.' : '' });
+  const page = { page: 1, limit: 20 };
+
+  const { reports } = await lib.queue.openCases(campus, page);
+  assert.equal(reports.length, 1, 'there once, however many said so');
+  assert.deepEqual([reports[0].count, reports[0].reports.length, reports[0].preview.text, reports[0].preview.held], [3, 3, 'Buy my notes', true]);
+  assert.ok(reports[0].reports.some(({ detail }) => detail === 'Every day.'));
+  assert.equal(await lib.queue.casesWaiting(campus), 1);
+
+  // Two moderators at the same moment: one decides, the other is told so.
+  const both = await Promise.allSettled([lib.decide.decide(moderator, reports[0]._id, 'hide_content', 'An advert'), lib.decide.decide(other, reports[0]._id, 'dismiss', '')]);
+  assert.equal(both.filter(({ status }) => status === 'fulfilled').length, 1);
+  assert.equal(await lib.queue.casesWaiting(campus), 0);
+  assert.equal(await lib.Report.countDocuments({ campus, status: 'open' }), 0);
+  assert.equal(await lib.Notification.countDocuments({ user: { $in: readers.map(({ id }) => id) }, kind: 'moderation_action' }), 3, 'everyone who reported it hears back');
+  const { decided } = await lib.queue.decidedCases(campus, page);
+  assert.equal(decided.length, 1, 'one decision, not three');
+});
+
+it('what was hidden by mistake can be put back, and stays', async () => {
+  const campus = await college('Put back');
+  const [author, moderator, ...readers] = [await person(campus, 'law'), await person(campus, 'law', 'moderator'), ...(await Promise.all([1, 2, 3, 4, 5, 6].map(() => person(campus, 'law'))))];
+  const post = await lib.Post.create({ campus, portal: 'law', author: author.id, batch: '2025-29', audience: 'campus', content: 'A fair point, badly put' });
+  const report = (who: Actor) => lib.reports.fileReport(who, { targetType: 'post', target: String(post._id), reason: 'other', detail: '' });
+  const seen = async () => Boolean(await lib.access.readablePost(readers[0], String(post._id)));
+  const filed = (await report(readers[0]))!;
+  for (const reader of readers.slice(1, 3)) await report(reader);
+  assert.equal(await seen(), false, 'put aside by three');
+  await lib.decide.decide(moderator, filed._id, 'hide_content', 'Too harsh');
+  assert.equal(await seen(), false);
+
+  // Only by the moderators of that college.
+  const elsewhere = await person(await college('Put back elsewhere'), 'law', 'moderator');
+  await assert.rejects(lib.decide.putBack(elsewhere, filed._id, ''), /does not exist/);
+  const [item] = (await lib.queue.decidedCases(campus, { page: 1, limit: 20 })).decided;
+  assert.deepEqual([item.decision, item.note, item.by, item.canPutBack, item.undone], ['hide_content', 'Too harsh', moderator.name, true, null]);
+  await lib.decide.putBack(moderator, item._id, '');
+  assert.equal(await seen(), true);
+  assert.equal(await lib.AuditLog.countDocuments({ campus, action: 'content.restored', targetId: String(post._id) }), 1);
+  await assert.rejects(lib.decide.putBack(moderator, item._id, ''), /nothing here to put back/);
+  const [after] = (await lib.queue.decidedCases(campus, { page: 1, limit: 20 })).decided;
+  assert.deepEqual([after.canPutBack, after.undone?.by], [false, moderator.name]);
+
+  // Three more do not take it away again. They are heard, and a moderator looks once more.
+  for (const reader of readers.slice(3)) await report(reader);
+  assert.equal(await seen(), true);
+  assert.equal(await lib.queue.casesWaiting(campus), 1);
+});
+
+it('an anonymous review can be judged without saying who wrote it, and a person is not hidden but suspended', async () => {
+  const campus = await college('Judged');
+  const [author, moderator, reader] = [await person(campus, 'law'), await person(campus, 'law', 'moderator'), await person(campus, 'law')];
+  const whisper = await lib.Whisper.create({ campus, author: author.id, targetType: 'professor', targetName: 'Prof. Example', content: 'Talks over people', rating: 2, difficulty: 3, workload: 3 });
+  await lib.reports.fileReport(reader, { targetType: 'whisper', target: String(whisper._id), reason: 'harassment', detail: '' });
+  const about = (await lib.reports.fileReport(reader, { targetType: 'user', target: author.id, reason: 'harassment', detail: '' }))!;
+  const { reports } = await lib.queue.openCases(campus, { page: 1, limit: 20 });
+  const review = reports.find(({ targetType }) => targetType === 'whisper')!;
+  assert.doesNotMatch(JSON.stringify(review), new RegExp(`${author.name}|${author.id}`));
+  await assert.rejects(lib.decide.decide(moderator, about._id, 'hide_content', ''), /nothing here to hide/);
+  await assert.rejects(lib.decide.decide(moderator, about._id, 'suspend_user', ''), /Some fields need fixing/);
+  assert.equal((await lib.Report.findById(about._id).lean())!.status, 'open', 'a refusal leaves it waiting');
+  await lib.decide.decide(moderator, about._id, 'suspend_user', 'Kept writing after being asked to stop');
+  const [{ canPutBack }] = (await lib.queue.decidedCases(campus, { page: 1, limit: 20 })).decided;
+  assert.equal(canPutBack, false, 'an account is restored by an admin, under People');
 });

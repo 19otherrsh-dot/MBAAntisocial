@@ -292,5 +292,5 @@ export function RatingInput({
 
 /** A number that ticks up from zero when it first appears. */
 function CountUp({ value }: { value: number }) {
-  return <>{useCountUpFromZero(value)}</>;
+  return <>{useCountUpFromZero(value).toLocaleString('en-IN')}</>;
 }

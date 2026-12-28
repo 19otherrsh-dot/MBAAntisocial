@@ -2,7 +2,7 @@
 
 import type { SafeGroup, Shown } from '@/lib/readiness/protect';
 import type { Readiness as Data, TrendPoint } from '@/lib/readiness/report';
-import { formatDate, pluralise } from '@campus/core/utils';
+import { cn, formatDate, pluralise } from '@campus/core/utils';
 import LoadProblem from '@campus/ui/LoadProblem';
 import { Banner } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
@@ -56,7 +56,7 @@ function Groups({ title, steps, groups }: { title: string; steps: Data['steps'];
   return (
     <div className="stack gap-2">
       <h4 className={own.title}>{title}</h4>
-      <div className={own.scroll} tabIndex={0} role="region" aria-label={title}>
+      <div className={cn(own.scroll, 'scroll-fade')} tabIndex={0} role="region" aria-label={title}>
         <table className={own.table}>
           <thead><tr><th scope="col">Group</th><th scope="col">Students</th>{steps.map((step) => <th key={step.id} scope="col">{step.label}</th>)}</tr></thead>
           <tbody>{groups.map((group) => <tr key={group.key}><th scope="row">{group.label}</th><td>{group.people}</td>{steps.map((step) => <td key={step.id}>{say(group.shares[step.id])}</td>)}</tr>)}</tbody>

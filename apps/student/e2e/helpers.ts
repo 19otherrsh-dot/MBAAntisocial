@@ -15,11 +15,11 @@ export async function open(page: Page, path = '/home') {
 }
 
 /**
- * Waits until the signed-in shell is live: the game HUD renders only after the
- * page has hydrated and loaded the account, so clicks after this have handlers.
+ * Waits until the signed-in shell is live: it says so once the page has
+ * hydrated and the account is here, so clicks after this have handlers.
  */
 export async function waitForApp(page: Page) {
-  await expect(page.getByRole('link', { name: /daily goal/ })).toBeVisible();
+  await expect(page.locator('[data-ready]')).toBeAttached();
   // React can hold a hidden copy of part of the page for a moment before it
   // swaps it in. `getByLabel` finds hidden things, so wait until it is gone.
   await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);

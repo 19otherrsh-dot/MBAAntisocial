@@ -2,6 +2,7 @@
 
 import LoadProblem from '@campus/ui/LoadProblem';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { GraduationCap, KeyRound, Search, UserCheck, UserCog, UserX } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import { Input, Select } from '@campus/ui/Field';
@@ -20,7 +21,9 @@ import { PersonDialog, PersonSecurityDialog } from './PersonDialogs';
 export default function People() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<UserRole | ''>('');
-  const [status, setStatus] = useState<'all' | 'active' | 'suspended' | 'unconfirmed'>('all');
+  // Today sends an admin straight to those who are waiting.
+  const asked = useSearchParams().get('who');
+  const [status, setStatus] = useState<'all' | 'active' | 'suspended' | 'unconfirmed'>(asked === 'unconfirmed' ? asked : 'all');
   const [page, setPage] = useState(1);
   const [acting, setActing] = useState<PersonAction | null>(null);
   const debounced = useDebounced(search, 250);

@@ -1,20 +1,15 @@
 'use client';
 
-import {
-  Building2,
-  Download,
-  ShieldCheck,
-  TriangleAlert,
-  RefreshCw,
-} from 'lucide-react';
+import { Building2, Download, TriangleAlert, RefreshCw } from 'lucide-react';
 import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
-import { Banner, Chip, EmptyState, Explain, Stat } from '@campus/ui/Display';
+import { Chip, EmptyState, Explain, Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { STAFF_ROLES, APPLICATION_STAGE_META } from '@campus/core/constants';
 import { cn, formatDateTime, pluralise } from '@campus/core/utils';
+import Columns from '@/components/charts/Columns';
 import Readiness from './Readiness';
 import type { CampusReport, FunnelStage } from '@/lib/report';
 import styles from '../app.module.css';
@@ -142,8 +137,7 @@ export default function CampusReportPage() {
               </div>
               <FunnelChart stages={report.funnel} />
               <p className={styles.reportCaption}>
-                Students record their own processes, so this is a sample of the batch rather than
-                the official register — it moves earlier than the official one, which is the point.
+                Students keep these themselves, so it is a sample and not the official register. It moves earlier.
               </p>
             </section>
 
@@ -152,7 +146,12 @@ export default function CampusReportPage() {
                 <span className={styles.reportCardTitle}>Sessions completed</span>
                 <Chip outline>12 weeks</Chip>
               </div>
-              <Sparkline points={report.weeklySessions} />
+              <Columns
+                label="Sessions completed each week"
+                points={report.weeklySessions.map(({ label, value }, i, all) => ({
+                  key: label, value, label: (all.length - 1 - i) % 4 === 0 ? formatDay(label) : '', description: `Week from ${formatDay(label)}: ${pluralise(value, 'session')}`,
+                }))}
+              />
               <p className={styles.reportCaption}>
                 {report.readiness.completedSessions} all time ·{' '}
                 {report.readiness.noShows ?? `under ${report.minCohort}`} no-shows · median{' '}
@@ -211,19 +210,14 @@ export default function CampusReportPage() {
                   </div>
                 </div>
               </div>
-              <p className={styles.reportCaption}>
-                Contributed by students who sat the round. This compounds each season and is the
-                asset no external platform can replicate for your campus.
-              </p>
+              <p className={styles.reportCaption}>Shared by your own students, and kept for whoever comes next.</p>
             </section>
           </div>
 
-          <Banner variant="success" icon={<ShieldCheck size={16} />} title="No individual data appears here">
-            Student pipelines are private. Any breakdown covering fewer than {report.minCohort}{' '}
-            students is withheld entirely rather than rounded, because a thin cell would identify
-            the people in it.
-            {report.suppressedAny && ' Some rows were withheld on that basis.'}
-          </Banner>
+          <p className={styles.reportCaption}>
+            Nobody is named here, and nobody can be worked out: a figure about fewer than {report.minCohort} students is never given.
+            {report.suppressedAny && ' Some are left out for that reason.'}
+          </p>
         </>
       )}
     </>
@@ -257,23 +251,5 @@ function FunnelChart({ stages }: { stages: FunnelStage[] }) {
   );
 }
 
-function Sparkline({ points }: { points: Array<{ label: string; value: number }> }) {
-  if (points.length === 0) {
-    return <p className={styles.reportCaption}>No sessions completed in the last twelve weeks.</p>;
-  }
-
-  const max = Math.max(...points.map((point) => point.value), 1);
-
-  return (
-    <div className={styles.spark} role="img" aria-label={`Sessions completed per week: ${points.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
-      {points.map((point, index) => (
-        <div
-          key={point.label}
-          className={cn(styles.sparkBar, index === points.length - 1 && styles.sparkBarLast)}
-          style={{ height: `${(point.value / max) * 100}%` }}
-          title={`${point.label}: ${pluralise(point.value, 'session')}`}
-        />
-      ))}
-    </div>
-  );
-}
+/** "12 Oct", in the week’s own terms. */
+const formatDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });

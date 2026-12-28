@@ -46,7 +46,7 @@ test('an admin sets up two-step verification, changes a role, and the change app
   const trail = page.getByRole('main');
   await expect(trail.getByText(/Changed a role — Tanvi Rao/).first()).toBeVisible();
   await expect(trail.getByText(/Student → Moderator/).first()).toBeVisible();
-  await expect(trail.getByText(/Turned on two-step verification — /).first()).toBeVisible();
+  await expect(trail.getByText(/Campus Admin · Turned on two-step verification$/).first()).toBeVisible();
 
   await page.getByRole('tab', { name: 'Engagement' }).click();
   await expect(page.getByRole('heading', { name: 'People active each week' })).toBeVisible();

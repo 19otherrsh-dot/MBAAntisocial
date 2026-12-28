@@ -18,9 +18,10 @@ const tabs = (base: string, names: readonly string[]) => async () => names.map((
 
 const VISITS: Record<string, Visit> = {
   '/admin': { who: 'admin', at: tabs('/admin', ['people', 'engagement', 'ai', 'comps', 'college', 'plan', 'audit']) },
-  '/moderation': { who: 'admin' },
+  '/moderation': { who: 'admin', at: tabs('/moderation', ['queue', 'decided', 'figures']) },
   '/platform': { who: 'devansh', at: async () => ['/platform', '/platform?tab=billing'] },
-  '/campus': { who: 'placements' },
+  // With the pages that staff have a version of their own of.
+  '/campus': { who: 'placements', at: async () => ['/campus', '/home', '/season', '/profile'] },
   '/cards/[id]': { at: async (page) => [`/cards/${(await read(page, '/api/cards')).decks[0]._id}`] },
   '/companies/[key]': { at: async () => ['/companies/bain'] },
   '/cv': { at: async () => ['/cv', '/cv?view=versions'] },

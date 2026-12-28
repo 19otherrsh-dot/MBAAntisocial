@@ -8,7 +8,7 @@ import { movedUp } from '@campus/core/membership/new-year';
 import { EVERY_PORTAL, isPortal, portalOf } from '@campus/core/portals';
 import { batchFor, isSenior, place, portalForCourse, studiesLine, yearNow } from '@campus/core/portals/studies';
 import { KIND_META } from '@campus/core/practice/kinds';
-import { menuFor, NAV_GROUPS, titleForPath } from '@/components/layout/navigation';
+import { canSee, menuFor, NAV_GROUPS, tabAt, tabsFor, titleForPath, type Looker } from '@/components/layout/navigation';
 
 const december = new Date('2026-12-25T06:00:00Z');
 const july = new Date('2027-07-05T06:00:00Z');
@@ -99,4 +99,28 @@ test('people go up a year each July, and stop at the last', () => {
   // Nobody is put back, and alumni and staff are left alone.
   assert.equal(movedUp({ ...member, year: 4 }, december), null);
   for (const role of ['alumni', 'admin', 'moderator'] as const) assert.equal(movedUp({ ...member, role }, july), null);
+});
+
+test('staff get a menu for running the place, and students one for studying there', () => {
+  const pagesOf = (viewer: Looker) => NAV_GROUPS.flatMap(({ items }) => items).filter((item) => canSee(item, viewer)).map(({ href }) => href);
+  const [student, office, admin, moderator] = [
+    { canModerate: false, isStaff: false, canAsk: true }, { canModerate: false, isStaff: true }, { canModerate: true, isStaff: true, isAdmin: true }, { canModerate: true, isStaff: false },
+  ];
+  for (const href of ['/path', '/pipeline', '/cards', '/tasks', '/leaderboard']) {
+    assert.ok(pagesOf(student).includes(href) && pagesOf(moderator).includes(href), href);
+    assert.ok(!pagesOf(office).includes(href) && !pagesOf(admin).includes(href), href);
+  }
+  assert.ok(!pagesOf(student).some((href) => ['/campus', '/moderation', '/admin', '/platform'].includes(href)));
+  assert.deepEqual(pagesOf(office).filter((href) => ['/campus', '/moderation', '/admin'].includes(href)), ['/campus']);
+  // What someone looks after is near the top, and not under thirty other things.
+  assert.ok(pagesOf(admin).indexOf('/admin') < 7);
+
+  for (const viewer of [student, office, admin]) {
+    const tabs = tabsFor(viewer);
+    assert.equal(tabs.length, 5);
+    for (const { href } of tabs) assert.ok(href === null || pagesOf(viewer).includes(href), String(href));
+  }
+  const lit = (viewer: Looker, path: string) => tabAt(tabsFor(viewer), path)?.label;
+  assert.deepEqual([lit(admin, '/moderation'), lit(admin, '/admin'), lit(admin, '/season'), lit(admin, '/profile')], ['Admin', 'Admin', 'Season', undefined]);
+  assert.deepEqual([lit(office, '/campus'), lit(student, '/cards'), lit(student, '/season'), lit(student, '/rooms')], ['Report', 'Prep', 'Pipeline', undefined]);
 });

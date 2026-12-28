@@ -6,7 +6,7 @@ import { Stat } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { cn } from '@campus/core/utils';
 import type { Engagement as Data } from '@/lib/admin/engagement';
-import Columns from './Columns';
+import Columns from '@/components/charts/Columns';
 import appStyles from '../app.module.css';
 import styles from './engagement.module.css';
 
