@@ -2,9 +2,8 @@ import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import type { Actor } from '../api/handler';
 import { ApiError } from '../api/errors';
-import { membersOf } from '../membership/access';
+import { membersAmong } from '../membership/among';
 import { PracticeGroup, PracticeRating, type IPracticeGroup, type IPracticeRating } from '../models/Practice';
-import User from '../models/User';
 import { notifyMany } from '../notifications';
 import { DAY_MS } from '../time';
 import { formatDateTime } from '../utils';
@@ -202,7 +201,7 @@ async function feedbackFor(who: Who, group: IPracticeGroup, now: Date) {
 }
 
 async function peopleOf(campus: string, ids: readonly unknown[]) {
-  const people = await User.find({ _id: { $in: ids as string[] }, ...membersOf(campus) }).select('name image').lean();
+  const people = await membersAmong(campus, ids).select('name image').lean();
   return new Map(people.map((person) => [String(person._id), { name: person.name, image: person.image ?? '' }]));
 }
 const GONE = { name: 'Someone who has left', image: '' };

@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 import Conversation, { type IConversation } from '../models/Conversation';
 import Message, { type IMessage } from '../models/Message';
 import User from '../models/User';
+import { SHOWN_UNREAD } from '../notifications';
 
 type Id = Types.ObjectId | string;
 const pairOf = (a: Id, b: Id): string => [String(a), String(b)].sort().join(':');
@@ -41,6 +42,18 @@ export async function threadBetween(me: Id, peer: Id, before?: Date): Promise<{ 
   const newest = (await Promise.all([from(me, peer), from(peer, me)])).flat().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   return { messages: newest.slice(0, THREAD_PAGE).reverse(), hasEarlier: newest.length > THREAD_PAGE };
 }
+
+/** Two servers' clocks can differ by a little. What has been seen already is told apart by its id. */
+const OVERLAP_MS = 5_000;
+
+/** What two people have written since, oldest first, for a page that is open on the conversation. */
+export async function messagesSince(me: Id, peer: Id, since: Date): Promise<IMessage[]> {
+  const from = (sender: Id, receiver: Id) => Message.find({ sender, receiver, createdAt: { $gte: new Date(since.getTime() - OVERLAP_MS) } }).sort({ createdAt: 1 }).limit(THREAD_PAGE).lean<IMessage[]>();
+  return (await Promise.all([from(me, peer), from(peer, me)])).flat().sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}
+
+/** Counted no further than is shown. */
+export const unreadMessageCount = (me: Id): Promise<number> => Message.countDocuments({ receiver: me, read: false }, { limit: SHOWN_UNREAD }).exec();
 
 export async function markRead(me: string, peer: string): Promise<void> {
   await Promise.all([

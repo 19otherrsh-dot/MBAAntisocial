@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { carryName } from '@campus/core/account/rename';
 import { choose, consentHistory } from '@campus/core/alumni/consent';
+import { keepFindable } from '@campus/core/alumni/findable';
 import { CHOICE_IDS, type Choice } from '@campus/core/alumni/purposes';
 import { HELP_TOPIC_IDS } from '@campus/core/alumni/topics';
 import { GUARDED_FIELDS, LEVEL_IDS } from '@campus/core/alumni/visibility';
 import { ApiError } from '@campus/core/api/errors';
+import { forget } from '@campus/core/cache';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import User from '@campus/core/models/User';
 import type { Member } from '../member';
+import { optionsOf } from './directory';
 
 /** What a person says about themselves. Name and batch came from the college; the name can be changed, the batch is the college's to correct. */
 const text = (max: number) => z.string().trim().max(max);
@@ -49,7 +52,8 @@ export async function updateProfile(member: Member, change: ProfileChange): Prom
   if (name && name !== member.actor.name) {
     await User.updateOne({ _id: member.actor.id }, { $set: { name } }, { runValidators: true });
     await carryName(member.actor.id, name);
-  }
+  } else if (Object.keys(rest).length) await keepFindable(member.actor.id);
+  forget(optionsOf(member.actor.campus));
 }
 
 export const choiceSchema = z.object({ choice: z.enum(CHOICE_IDS), granted: z.boolean() });
@@ -57,4 +61,5 @@ export const choiceSchema = z.object({ choice: z.enum(CHOICE_IDS), granted: z.bo
 export async function setChoice(member: Member, choice: Choice, granted: boolean): Promise<void> {
   own(member);
   await choose(member.actor.id, member.actor.campus, choice, granted, 'settings');
+  forget(optionsOf(member.actor.campus));
 }

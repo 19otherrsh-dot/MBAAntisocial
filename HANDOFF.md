@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 28 December 2026 · **Version:** 0.17.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 28 December 2026 · **Version:** 0.18.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -70,12 +70,12 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 221 student, 133 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 70 student, 108 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 223 student, 136 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 71 student, 110 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
-| Load test, 25 people at once at a college of 20,000 alumni, one local server | Both apps inside 800 ms for 99% of requests, 0 errors. Home pages: 77 a second (student), 98 (alumni). Alumni office pages, 3 staff at once: 0.25 s or less. **Not yet run on the live setup** |
+| Load test, 25 people at once at a college of 20,000 alumni, one local server | Both apps inside 800 ms for 99% of requests, 0 errors. Home pages: about 60 a second each. Mentor search 60, alumni directory and its search 100. Alumni office pages, 3 staff at once: 0.35 s or less. **Not yet run on the live setup** |
 | Restore drill, on a local database | A real dump, restored and compared: passes. Missing records, lost indexes, broken links and unreadable secrets were each caught. **Not yet done with an Atlas backup** |
 | Lighthouse (version 0.3.0) | Accessibility and best practices 100; performance 92–100 (75 on the slowest phone profile) |
 
@@ -263,6 +263,7 @@ Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
 **Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
 **Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones. Version 0.17.0 changes no data.
+**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -395,7 +396,7 @@ which fails with a readable message.
 | `POSTHOG_KEY`, `POSTHOG_HOST` | Optional | Product analytics, without names or emails |
 | `CLOUDINARY_*` | Optional | Logos, study files up to 25 MB, and event photos up to 15 MB. Without them those buttons say so |
 | `PAYMENTS_STAND_IN`, `FILE_STORE_STAND_IN` | Tests only | Accept only an address on the same machine |
-| `PUSHER_*`, `NEXT_PUBLIC_PUSHER_*` | Optional | Realtime messages and notifications |
+| `PUSHER_*`, `NEXT_PUBLIC_PUSHER_*` | Optional | Messages and notifications the moment they are sent. Without it, an open chat asks every 3 to 30 seconds and the bell every minute |
 
 ## 6. How it is built
 
@@ -492,6 +493,8 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 | `APPS` in `packages/core/src/apps.ts` | Each app's name, who may use it, whether anyone can sign up |
 | `PLANS` and `METRICS` in `packages/core/src/plans/registry.ts` | What is counted and allowed |
 | `memberRoute()` in `apps/alumni/src/lib/member.ts` | Every alumni request: turns away anyone not confirmed |
+| `profilesMatching()` and `keepFindable()` in `packages/core/src/alumni/findable.ts` | What alumni are found by |
+| `GROUPS` in `apps/alumni/src/components/office/OfficeTabs.tsx` | The alumni office's pages, and which belong together |
 | `redact()` and `readableWhere()` in `packages/core/src/alumni/visibility.ts` | Who sees a hidden field, and who can search by it |
 | `AUDIENCES` in `packages/core/src/alumni/audiences.ts` | Who a post can be for |
 | `MAIL_KINDS` in `apps/alumni/src/lib/mail/recipients.ts` | Which kinds of bulk email exist, and who each may reach |
@@ -560,11 +563,21 @@ Measured on one local server and database holding 41 colleges, 90,000 people and
 | A page of the feed | 394 ms, 3.8 MB | 23 ms, 12 KB |
 | Lists of interview questions and resources | 100 to 280 ms | 12 to 17 ms |
 | Standings across all colleges | 140 to 316 ms | about 14 ms |
+| Asking whether there is anything new, in a chat or for the bell | | about 13 ms, under 1 KB |
 | Reminders to 900 people | only the first 500 of each kind were ever sent | all, in 1.5 s |
 
 What a page downloads the first time, compressed, is about 215 KB of code, of which 125 KB is the framework, and
 73 KB of font. On a mid-range phone on slow 4G that shows the content in about 2.8 seconds, and in 0.6 on a later
 visit. `tooHeavy` in `packages/core/src/testing/weight.ts` holds the ceilings, and a browser test keeps to them.
+
+At one college with 15,000 members and a list of 60,000, measured the same way:
+
+| What | Before 0.18.0 | Now |
+| --- | --- | --- |
+| Finding a mentor, among 300 | 51 ms | 16 ms |
+| A search in the alumni directory, database time | 117 ms | about 10 ms |
+| A page of the alumni directory | read all 12,783 people | reads 24 |
+| A page of the alumni feed | read all 1,408 posts | reads 21 |
 
 The rules that keep it so, for whoever adds the next page:
 
@@ -575,6 +588,11 @@ The rules that keep it so, for whoever adds the next page:
   it changes. Each server remembers for itself, so two may differ by those few minutes.
 - **Search is by the beginnings of words,** inside one college: `foundBy` and `matching` in
   `packages/core/src/search/words.ts`. "mark siz" finds "Size the market", in milliseconds among 33,000 questions.
+  The alumni directory does the same with `profilesMatching` in `packages/core/src/alumni/findable.ts`. Where someone works is kept apart there, and searched only
+  by those it is open to. Call `keepFindable` after writing to a profile.
+- **People are looked up by who they are,** with `membersAmong`, never by "everyone at the college who is one of these": the database may
+  then read the whole college. `rowsLookedAt` in `packages/core/src/testing/whole-reads.ts` lets a test say how many rows something may read.
+- **An open page asks for news with `useNews`,** which slows down while nothing happens and stops while nobody is looking.
 - **Anything done for everyone is done in batches,** can stop part-way, and carries on at the next run.
 
 ### The first day, at a college with nothing in it

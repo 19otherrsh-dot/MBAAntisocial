@@ -20,6 +20,7 @@ export const load = async () => ({
   access: await import('@campus/core/membership/access'),
   lifecycle: await import('@campus/core/account/lifecycle'),
   accept: await import('@campus/core/alumni/accept'),
+  findable: await import('@campus/core/alumni/findable'),
   members: await import('@campus/core/alumni/members'),
   consent: await import('@campus/core/alumni/consent'),
   queue: await import('@campus/core/jobs/queue'),
@@ -93,6 +94,7 @@ export function helpers(lib: () => Lib) {
     const user = await lib().User.create({ name, email: `alum${next()}@x.edu`, password: 'password1234', campus, batch: '2013-15', year: 2, role: 'student', emailVerifiedAt: new Date() });
     await lib().accept.acceptAlum({ campus, userId: String(user._id), via: via as 'link', record: { name, email: user.email, gradYear } });
     await lib().Profile.updateOne({ campus, user: user._id }, { $set: { listed, collegeEmail, ...fields, ...Object.fromEntries(Object.entries(visibility).map(([key, level]) => [`visibility.${key}`, level])) } });
+    await lib().findable.keepFindable(String(user._id));
     return lib().member.memberOf(actor(user, campus));
   };
   const drain = () => lib().jobs.drainJobs(30_000);

@@ -118,6 +118,13 @@ export const inThisApp = () => ({ app: CURRENT_APP === 'student' ? { $in: ['stud
 /** Past this the bell only says "99+", so there is no need to know. */
 export const SHOWN_UNREAD = 100;
 
+/** What someone has been told in this app, newest first, a page at a time. `before` is when the oldest one on the page came. */
+export async function notificationsFor(userId: string, { limit, before, unreadOnly }: { limit: number; before?: Date; unreadOnly?: boolean }) {
+  const found = await Notification.find({ user: userId, ...inThisApp(), ...(unreadOnly ? { readAt: { $exists: false } } : {}), ...(before ? { createdAt: { $lt: before } } : {}) })
+    .sort({ createdAt: -1 }).limit(limit + 1).populate('actor', 'name image').lean();
+  return { notifications: found.slice(0, limit).map((row) => ({ ...row, _id: String(row._id) })), hasMore: found.length > limit };
+}
+
 export async function unreadCount(userId: string): Promise<number> {
   return Notification.countDocuments({ user: userId, readAt: { $exists: false }, ...inThisApp() }, { limit: SHOWN_UNREAD });
 }

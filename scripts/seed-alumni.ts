@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { acceptAlum } from '@campus/core/alumni/accept';
 import { choose } from '@campus/core/alumni/consent';
 import { companyKeyOf } from '@campus/core/company';
+import { keepFindable } from '@campus/core/alumni/findable';
 import { keysOf } from '@campus/core/alumni/identity';
 import type { HelpTopic } from '@campus/core/alumni/topics';
 import type { Level } from '@campus/core/alumni/visibility';
@@ -73,6 +74,7 @@ async function member(campus: string, person: Person, password: string) {
     { campus, user: user._id },
     { $set: { skills, helpWith, about, ...Object.fromEntries(Object.entries(visibility).map(([field, level]) => [`visibility.${field}`, level])) } }
   );
+  await keepFindable(String(user._id));
   await choose(String(user._id), campus, 'directory', true, 'join');
   return user;
 }

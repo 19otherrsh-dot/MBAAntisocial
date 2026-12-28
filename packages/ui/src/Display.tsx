@@ -221,7 +221,7 @@ export function Segmented<T extends string>({
   }, [value]);
 
   return (
-    <div ref={row} className={styles.segmented} role="tablist" aria-label={ariaLabel}>
+    <div ref={row} className={cn(styles.segmented, 'scroll-fade')} role="tablist" aria-label={ariaLabel}>
       {options.map((option) => {
         const active = option.value === value;
         return (

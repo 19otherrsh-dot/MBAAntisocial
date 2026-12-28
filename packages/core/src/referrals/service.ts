@@ -4,7 +4,8 @@ import { ApiError } from '../api/errors';
 import { recordAudit } from '../audit';
 import { companyKeyOf } from '../company';
 import { ROLE_TRACKS, type RoleTrack } from '../constants';
-import { BYLINE, membersOf, seenFrom } from '../membership/access';
+import { BYLINE, seenFrom } from '../membership/access';
+import { membersAmong } from '../membership/among';
 import AlumniProfile from '../models/AlumniProfile';
 import { CvFile, ReferralOpening, ReferralRequest, type IReferralOpening, type IReferralRequest } from '../models/Referral';
 import User from '../models/User';
@@ -79,7 +80,7 @@ const shape = (opening: IReferralOpening, now = new Date()) => ({
 
 async function authorsOf(campus: string, ids: readonly unknown[]) {
   const [people, profiles, help] = await Promise.all([
-    User.find({ _id: { $in: ids as string[] }, ...membersOf(campus, { active: true }) }).select('name image').lean(),
+    membersAmong(campus, ids, { active: true }).select('name image').lean(),
     AlumniProfile.find({ campus, user: { $in: ids as string[] } }).select('user programme gradYear').lean(),
     helpGivenBy(campus, ids.map(String)),
   ]);

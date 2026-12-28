@@ -37,6 +37,9 @@ export interface IAlumniProfile {
   visits?: Visits;
   /** When they last changed what it says about them. */
   detailsAt?: Date;
+  /** What it is found by, kept by `alumni/findable`: what anyone may read, and where they work. Never sent to anyone. */
+  words?: string[];
+  workWords?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -69,12 +72,18 @@ const AlumniProfileSchema = new Schema<IAlumniProfile>(
     joinedVia: { type: String, enum: JOINED_VIA, required: true },
     visits: { type: new Schema({ first: { type: Date, required: true }, second: Date, last: { type: Date, required: true } }, { _id: false }) },
     detailsAt: { type: Date },
+    words: { type: [String], select: false },
+    workWords: { type: [String], select: false },
   },
   { timestamps: true }
 );
 AlumniProfileSchema.index({ campus: 1, user: 1 }, { unique: true });
 AlumniProfileSchema.index({ user: 1 });
-AlumniProfileSchema.index({ campus: 1, listed: 1, name: 1 });
+/** In the order the directory shows them, so a page of it is read and nothing else. Also the shortest way to count them. */
+export const DIRECTORY_ORDER = { campus: 1, listed: 1, name: 1, _id: 1 } as const;
+AlumniProfileSchema.index(DIRECTORY_ORDER);
+AlumniProfileSchema.index({ campus: 1, listed: 1, words: 1 });
+AlumniProfileSchema.index({ campus: 1, listed: 1, workWords: 1 });
 AlumniProfileSchema.index({ campus: 1, gradYear: 1 });
 AlumniProfileSchema.index({ campus: 1, chapters: 1 });
 AlumniProfileSchema.index({ campus: 1, createdAt: 1 });

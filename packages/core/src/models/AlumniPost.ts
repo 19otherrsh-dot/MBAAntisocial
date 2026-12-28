@@ -62,7 +62,7 @@ const AlumniPostSchema = new Schema<IAlumniPost>(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 AlumniPostSchema.index({ campus: 1, audience: 1, createdAt: -1 });
-AlumniPostSchema.index({ author: 1, createdAt: -1 });
+AlumniPostSchema.index({ author: 1, campus: 1, createdAt: -1 });
 AlumniPostSchema.index({ 'replies.author': 1 });
 
 const AlumniPost =

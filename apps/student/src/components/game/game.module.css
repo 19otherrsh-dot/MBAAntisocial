@@ -640,7 +640,7 @@
   .questToasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .goalPicker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .levelCard { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; }
-  .path { --wind-scale: 0.45; gap: 34px; }
+  .path { --wind-scale: 0.45; gap: 34px; padding-top: calc(var(--s-7) + var(--s-5)); }
   .nodeLabel { width: min(132px, 31vw); }
   .nodeLabelRight { left: calc(50% + 46px); }
   .nodeLabelLeft { right: calc(50% + 46px); }

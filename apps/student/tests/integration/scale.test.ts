@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { Types } from 'mongoose';
 import { it, isolatedDatabase } from '@campus/core/testing/db';
+import { rowsLookedAt } from '@campus/core/testing/whole-reads';
 
 const load = async () => ({
   Message: (await import('@campus/core/models/Message')).default,
@@ -16,6 +17,8 @@ const load = async () => ({
   membership: await import('@campus/core/membership/service'),
   messaging: await import('@campus/core/messaging/conversations'),
   cache: await import('@campus/core/cache'),
+  find: await import('@campus/core/mentoring/find'),
+  MentorOffer: (await import('@campus/core/models/MentorOffer')).default,
 });
 let lib: Awaited<ReturnType<typeof load>>;
 isolatedDatabase('scale', async () => { lib = await load(); });
@@ -121,4 +124,47 @@ it('a limit on guessing holds across servers, and keeps nobody’s address', asy
   const kept = windows.length;
   await consume('write', 'someone');
   assert.equal(await RateWindow.countDocuments(), kept);
+});
+
+it('every notification can be read back to, and only words written since are sent to an open page', async () => {
+  const { notificationsFor } = await import('@campus/core/notifications');
+  const { default: Notification } = await import('@campus/core/models/Notification');
+  const [me, peer, other] = await Promise.all([person('Scale College'), person('Scale College'), person('Scale College')]);
+  const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
+  await Notification.collection.insertMany(Array.from({ length: 45 }, (_, i) => ({ user: new Types.ObjectId(me), kind: 'badge_earned', title: `n${i}`, app: 'student', createdAt: at(i) })) as never[]);
+  const seen: string[] = [];
+  for (let before: Date | undefined; ; ) {
+    const page = await notificationsFor(me, { limit: 20, before });
+    seen.push(...page.notifications.map(({ title }) => title));
+    if (!page.hasMore) break;
+    before = page.notifications.at(-1)!.createdAt;
+  }
+  assert.deepEqual(seen, Array.from({ length: 45 }, (_, i) => `n${44 - i}`));
+
+  const say = async (from: string, to: string, content: string, minute: number) =>
+    lib.Message.collection.insertOne({ sender: new Types.ObjectId(from), receiver: new Types.ObjectId(to), content, read: false, createdAt: at(minute) } as never);
+  await say(me, peer, 'old', 1);
+  await say(peer, me, 'seen', 5);
+  await say(peer, me, 'new', 6);
+  await say(me, peer, 'mine', 7);
+  await say(other, me, 'someone else', 8);
+  // What was last seen comes again, in case two servers' clocks differ. The page tells it apart by its id.
+  assert.deepEqual((await lib.messaging.messagesSince(me, peer, at(5))).map(({ content }) => content), ['seen', 'new', 'mine']);
+});
+
+it('looking for a mentor reads the mentors, not everyone at the college', async () => {
+  const campus = 'Mentors';
+  const many = (count: number, role: string) => Array.from({ length: count }, () => ({
+    _id: new Types.ObjectId(), name: `Person ${(seq += 1)}`, email: `scale${seq}@example.edu`, password: 'not-a-real-hash', campus, batch: '2015-17', portal: 'management', year: 1, role,
+    memberships: [{ _id: new Types.ObjectId(), campus, role, batch: '2015-17', portal: 'management', course: '', department: '', years: 2, year: 1, senior: false, joinedAt: new Date(), suspensionReason: '', ...(role === 'alumni' ? { alumniConfirmedAt: new Date() } : {}) }],
+  }));
+  const mentors = many(150, 'alumni');
+  await lib.User.collection.insertMany(mentors);
+  await lib.User.collection.insertMany(many(1_500, 'student'));
+  await lib.MentorOffer.insertMany(mentors.map(({ _id }) => ({ campus, user: _id, active: true, formats: ['chat'], headline: 'Product manager', tracks: ['product'], timeZone: 'Asia/Kolkata', monthlyLimit: 2 })));
+  const student = await person(campus);
+  let total = 0;
+  const looked = await rowsLookedAt('users', async () => { ({ total } = await lib.find.findMentors({ id: student, campus }, { page: 1 })); });
+  assert.equal(total, 150);
+  assert.ok(looked <= 200, `${looked} people were read to find 150`);
 });

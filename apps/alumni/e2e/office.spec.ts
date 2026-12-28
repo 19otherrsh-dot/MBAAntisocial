@@ -116,6 +116,23 @@ test('the office is locked until two-step verification is on', async ({ browser 
   await expect(page.getByRole('button', { name: 'Set up two-step verification' })).toBeVisible();
 });
 
+test('the office’s pages are grouped, and where they are is always lit', async ({ page }) => {
+  await page.goto('/office');
+  const office = page.getByRole('navigation', { name: 'Alumni office' });
+  await expect(office.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+  await office.getByRole('link', { name: 'People' }).click();
+  await expect(page).toHaveURL(/\/office\/records$/);
+  await page.getByRole('navigation', { name: 'People' }).getByRole('link', { name: 'Import' }).click();
+  await expect(page.getByRole('heading', { name: 'Import', level: 1 })).toBeVisible();
+  await expect(office.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'People' }).getByRole('link', { name: 'Import' })).toHaveAttribute('aria-current', 'page');
+  // The plan is the admins' to look after. Someone sent the address is told so, and is not offered the page.
+  await page.goto('/office/plan');
+  await expect(page.getByText('Your college’s admins look after this')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'More' }).getByRole('link', { name: 'Your plan' })).toHaveCount(0);
+  await fitsTheScreen(page);
+});
+
 test('the office can see how it is going, and take the figures with it', async ({ page }) => {
   await page.goto('/office');
   await page.getByRole('navigation', { name: /office/i }).getByRole('link', { name: 'Insights' }).click();

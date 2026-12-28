@@ -57,9 +57,14 @@ export function audienceLabel(audience: string, chapterName: (id: string) => str
   return parsed ? AUDIENCES[parsed.kind].label(parsed.value, chapterName) : 'Nobody';
 }
 
-/** What someone may read: posts to audiences they are in, and their own. */
+/**
+ * What someone may read: posts to audiences they are in, and their own.
+ *
+ * Every line names the college and one thing more, which is how the indexes
+ * are laid out. The database then reads the newest of each and stops, where
+ * a shorter way of saying it has it sort everything there is.
+ */
 export const readableBy = (campus: string, reader: Reader, userId: Types.ObjectId) => ({
-  campus,
   hiddenAt: { $exists: false },
-  $or: [{ audience: { $in: audiencesOf(reader) } }, { author: userId }],
+  $or: [...audiencesOf(reader).map((audience) => ({ campus, audience })), { campus, author: userId }],
 });

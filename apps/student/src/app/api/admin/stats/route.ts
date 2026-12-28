@@ -1,5 +1,6 @@
 import { membersOf } from '@campus/core/membership/access';
 import { unlessFew } from '@/lib/readiness/protect';
+import { FIVE_MINUTES, remember } from '@campus/core/cache';
 import { route, ok } from '@campus/core/api/handler';
 import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
@@ -20,8 +21,7 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
  * *is this batch prepared* — which is the one thing the incumbent placement
  * ERPs cannot report, because they only ever see outcomes.
  */
-export const GET = route({ requireModerator: true }, async ({ actor }) => {
-  const campus = actor.campus;
+async function healthOf(campus: string) {
   const activeSince = new Date(Date.now() - THIRTY_DAYS_MS);
 
   const [
@@ -56,7 +56,7 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
 
   const juniors = await User.countDocuments(membersOf(campus, { senior: false }));
 
-  return ok({
+  return {
     engagement: {
       totalUsers,
       activeUsers,
@@ -78,11 +78,17 @@ export const GET = route({ requireModerator: true }, async ({ actor }) => {
       totalResources,
       questionsLogged,
     },
-    /*
-     * Pipeline-derived figures are for institute staff only. Moderation and
-     * staff access are separate grants: a student moderator hides content, and
-     * does not get a view of how many classmates hold offers by implication.
-     */
-    outcomes: actor.canReadReport ? { trackedApplications, offers: unlessFew(offers) } : null,
-  });
+    outcomes: { trackedApplications, offers: unlessFew(offers) },
+  };
+}
+
+export const GET = route({ requireModerator: true }, async ({ actor }) => {
+  const health = await remember(`health:${actor.campus}`, FIVE_MINUTES, () => healthOf(actor.campus));
+  /*
+   * Pipeline-derived figures are for institute staff only. Moderation and
+   * staff access are separate grants: a student moderator hides content, and
+   * does not get a view of how many classmates hold offers by implication.
+   * Decided for whoever asks, since what is remembered is shared.
+   */
+  return ok({ ...health, outcomes: actor.canReadReport ? health.outcomes : null });
 });

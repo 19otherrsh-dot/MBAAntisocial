@@ -2,11 +2,12 @@ import type { QueryFilter } from 'mongoose';
 import { APPS } from '../apps';
 import { CANCELLATION_NOTICE_HOURS, type RoleTrack, type UserRole } from '../constants';
 import { companyKeyOf } from '../company';
-import { membershipAt, membersOf } from '../membership/access';
+import { membershipAt } from '../membership/access';
+import { membersAmong } from '../membership/among';
 import AlumniProfile from '../models/AlumniProfile';
 import Application from '../models/Application';
 import MentorOffer, { type IMentorOffer } from '../models/MentorOffer';
-import User, { averageRating } from '../models/User';
+import { averageRating } from '../models/User';
 import { helpGivenBy, type HelpGiven } from '../reputation/help';
 import { apartFrom, areApart } from '../safety/blocks';
 import { nextMonthStart, requestsThisMonth } from '../sessions/allowance';
@@ -45,7 +46,7 @@ export interface MentorCard {
 
 /** People at the college who may be shown to its students as mentors: in good standing, and confirmed as alumni. */
 async function mentorsIn(campus: string, ids: readonly unknown[]) {
-  const people = await User.find({ _id: { $in: ids as string[] }, ...membersOf(campus, { role: { $in: APPS.alumni.roles }, active: true }) })
+  const people = await membersAmong(campus, ids, { role: { $in: APPS.alumni.roles }, active: true })
     .select('name image campus batch portal course department years year senior role memberships mentorRating alumniConfirmedAt createdAt')
     .lean();
   return people.filter((person) => {

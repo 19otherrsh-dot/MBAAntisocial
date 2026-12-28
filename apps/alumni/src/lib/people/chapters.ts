@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApiError } from '@campus/core/api/errors';
 import type { Actor } from '@campus/core/api/handler';
 import { recordAudit } from '@campus/core/audit';
+import { A_MINUTE, forget, remember } from '@campus/core/cache';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import { runBy, type Organiser } from '@campus/core/events/people';
 import Chapter, { CHAPTER_KINDS } from '@campus/core/models/Chapter';
@@ -18,20 +19,28 @@ export const chapterSchema = z.object({
 
 const open = (campus: string) => ({ campus, archivedAt: { $exists: false } });
 
+const sizesOf = (campus: string) => `chapters:${campus}:`;
+/** How many are in each chapter. The same for everyone, so it is added up once for all who ask. */
+const sizesAt = (campus: string) =>
+  remember(sizesOf(campus), A_MINUTE, async () => {
+    const ids = await Chapter.find(open(campus)).distinct('_id');
+    const rows = await AlumniProfile.aggregate<{ _id: Types.ObjectId; n: number }>([
+      { $match: { campus, chapters: { $in: ids } } },
+      { $unwind: '$chapters' },
+      { $group: { _id: '$chapters', n: { $sum: 1 } } },
+    ]);
+    return new Map(rows.map(({ _id, n }) => [String(_id), n]));
+  });
+
 export async function listChapters(member: Member) {
   const { campus } = member.actor;
   const [chapters, sizes] = await Promise.all([
     Chapter.find(open(campus)).sort({ name: 1 }).lean(),
-    AlumniProfile.aggregate<{ _id: Types.ObjectId; n: number }>([
-      { $match: { campus, 'chapters.0': { $exists: true } } },
-      { $unwind: '$chapters' },
-      { $group: { _id: '$chapters', n: { $sum: 1 } } },
-    ]),
+    sizesAt(campus),
   ]);
-  const size = new Map(sizes.map(({ _id, n }) => [String(_id), n]));
   const mine = new Set((member.profile?.chapters ?? []).map(String));
   return chapters.map(({ _id, name, kind, about, leads }) => ({
-    id: String(_id), name, kind, about, members: size.get(String(_id)) ?? 0, joined: mine.has(String(_id)), leading: (leads ?? []).some((lead) => String(lead) === member.actor.id),
+    id: String(_id), name, kind, about, members: sizes.get(String(_id)) ?? 0, joined: mine.has(String(_id)), leading: (leads ?? []).some((lead) => String(lead) === member.actor.id),
   }));
 }
 export type ChapterCard = Awaited<ReturnType<typeof listChapters>>[number];
@@ -41,6 +50,7 @@ export async function setChapter(member: Member, id: string, joined: boolean): P
   if (joined && !(await Chapter.exists({ _id: id, ...open(member.actor.campus) }))) throw ApiError.notFound('That chapter has closed.');
   const chapter = new Types.ObjectId(id);
   await AlumniProfile.updateOne({ _id: member.profile._id }, joined ? { $addToSet: { chapters: chapter } } : { $pull: { chapters: chapter } });
+  forget(sizesOf(member.actor.campus));
 }
 
 const MOST_LEADS = 5;
@@ -86,6 +96,7 @@ export async function setLead(by: Actor, id: string, user: string, leads: boolea
   if (!leads) return;
   // Someone who leads a chapter is in it.
   await AlumniProfile.updateOne({ campus, user }, { $addToSet: { chapters: chapter._id } });
+  forget(sizesOf(campus));
   await notify({ user, kind: 'event', app: 'alumni', href: `/chapters/${id}`, title: `You now lead the ${chapter.name} chapter`, body: 'You can describe it and set up free events for its members.', actor: by.id });
 }
 
@@ -100,6 +111,7 @@ export async function createChapter(by: Actor, input: z.infer<typeof chapterSche
     if (error.code === 11000) throw ApiError.unprocessable('Some fields need fixing.', { name: 'There is already a chapter with that name.' });
     throw error;
   }));
+  if (reopened) forget(sizesOf(campus));
   await recordAudit({ actor: by, action: 'chapter.created', target: { type: 'chapter', id: String(chapter._id), label: input.name } });
   return { id: String(chapter._id) };
 }

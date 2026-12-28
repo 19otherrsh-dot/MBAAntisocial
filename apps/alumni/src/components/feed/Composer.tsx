@@ -40,7 +40,7 @@ export default function Composer({ choices, onPosted }: { choices: Choice[]; onP
     <form className={styles.card} onSubmit={(event) => { event.preventDefault(); void post.run(); }}>
       {post.error && Object.keys(post.fieldErrors).length === 0 && <Banner variant="danger">{post.error}</Banner>}
       <Textarea
-        label="Share something" placeholder="A job opening, a city you have moved to, someone you are looking for"
+        label="Share something" placeholder="A job opening, a new city, an old friend"
         rows={writing ? 4 : 1} style={writing ? undefined : ONE_LINE} onFocus={() => setWriting(true)}
         maxLength={MAX} showCount={text.length > MAX - 300} value={text} onChange={(event) => setText(event.target.value)} error={post.fieldErrors.text}
       />

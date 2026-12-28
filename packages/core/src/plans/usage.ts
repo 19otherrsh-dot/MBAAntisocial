@@ -1,4 +1,4 @@
-import AlumniRecord from '../models/AlumniRecord';
+import AlumniRecord, { RECORDS_ORDER } from '../models/AlumniRecord';
 import AiQuotaCounter from '../models/AiQuotaCounter';
 import UsageCounter from '../models/UsageCounter';
 import User from '../models/User';
@@ -18,8 +18,12 @@ const counter = (metric: Counted) => async (campus: string, now: Date) =>
 
 /** Where each figure comes from. */
 const SOURCES: Record<Metric, (campus: string, now: Date) => Promise<number>> = {
-  members: (campus) => User.countDocuments(membersOf(campus, { active: true })),
-  records: (campus) => AlumniRecord.countDocuments({ campus }),
+  // Everyone, less the suspended few: both are numbers the index knows, where "not suspended" means reading each person.
+  members: async (campus) => {
+    const [all, suspended] = await Promise.all([User.countDocuments({ 'memberships.campus': campus }), User.countDocuments(membersOf(campus, { active: false }))]);
+    return all - suspended;
+  },
+  records: (campus) => AlumniRecord.countDocuments({ campus }).hint(RECORDS_ORDER),
   ai: async (campus, now) => (await AiQuotaCounter.findOne({ key: `campus:${campus}:${monthKey(now)}` }).lean())?.used ?? 0,
   emails: counter('emails'),
   storageMb: async (campus, now) => Math.round((await counter('storageMb')(campus, now)) * 10) / 10,

@@ -7,8 +7,10 @@ import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Avatar, Chip } from '@campus/ui/Display';
 import { useApiQuery } from '@campus/ui/client/hooks';
-import { useRealtime } from '@/lib/client/realtime';
+import { useLiveLink, useRealtime } from '@/lib/client/realtime';
 import { api, errorMessage } from '@campus/ui/client/api';
+import { useDraft } from '@campus/ui/client/useDraft';
+import { TALKING, useNews } from '@campus/ui/client/useNews';
 import { roomChannel } from '@campus/core/realtime';
 import { useMe } from '@/lib/client/me';
 import { cn, timeAgo, formatDayLabel, formatTime } from '@campus/core/utils';
@@ -51,7 +53,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
    * copied from `data` into state by an effect.
    */
   const [liveMessages, setLiveMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useDraft(`room:${id}`);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -67,6 +69,15 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
     setLiveMessages((prev) => (prev.some((m) => m._id === message._id) ? prev : [...prev, message]));
 
   useRealtime<Message>(data ? roomChannel(id) : null, 'new-message', addLive);
+
+  const live = useLiveLink();
+  const bump = useNews(!live && data !== null, async () => {
+    const { messages: since } = await api.get<{ messages: Message[] }>(`/api/rooms/${id}/messages`, { after: messages.at(-1)?.createdAt ?? new Date(0).toISOString() });
+    const seen = new Set(messages.map(({ _id }) => _id));
+    const fresh = since.filter(({ _id }) => !seen.has(_id));
+    fresh.forEach(addLive);
+    return fresh.length > 0;
+  }, TALKING);
 
   const messageCount = messages.length;
   useEffect(() => {
@@ -84,6 +95,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
       // when realtime delivery is not configured.
       addLive(await api.post<Message>(`/api/rooms/${id}/messages`, { content }));
       setInput('');
+      bump();
     } catch (caught) {
       setSendError(errorMessage(caught));
     } finally {
@@ -159,13 +171,14 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
           <div ref={endRef} />
         </div>
 
+        {sendError && <p role="alert" className={chat.sendProblem}>{sendError}</p>}
         <form className={chat.composer} onSubmit={handleSubmit}>
           <textarea
             className={chat.composerInput}
             rows={1}
             value={input}
             maxLength={2000}
-            placeholder={sendError ?? 'Message the room'}
+            placeholder="Message the room"
             aria-label="Message the room"
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => {

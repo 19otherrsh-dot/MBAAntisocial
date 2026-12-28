@@ -7,8 +7,9 @@ import { assertCanMessage } from '@/lib/connections';
 import User from '@campus/core/models/User';
 import { publish } from '@campus/core/pusherServer';
 import { userChannel } from '@campus/core/realtime';
-import { apartFrom } from '@campus/core/safety/blocks';
-import { conversationsOf, markRead, sendMessage, threadBetween } from '@campus/core/messaging/conversations';
+import { apartFrom, areApart } from '@campus/core/safety/blocks';
+import type { IMessage } from '@campus/core/models/Message';
+import { conversationsOf, markRead, messagesSince, sendMessage, threadBetween } from '@campus/core/messaging/conversations';
 
 /**
  * Direct messages, gated by `lib/connections.ts`.
@@ -23,6 +24,8 @@ const querySchema = z.object({
   peerId: objectId.optional(),
   /** For what came before the oldest message on the page. */
   before: z.coerce.date().optional(),
+  /** For what has been written since, where nothing brings it by itself. */
+  after: z.coerce.date().optional(),
 });
 
 const sendSchema = z.object({
@@ -30,10 +33,26 @@ const sendSchema = z.object({
   content: z.string().trim().min(1, 'Write something first.').max(2000, 'That is too long.'),
 });
 
+const shape = (message: IMessage) => ({
+  _id: String(message._id),
+  sender: String(message.sender),
+  receiver: String(message.receiver),
+  content: message.content,
+  createdAt: message.createdAt,
+});
+
 export const GET = route({ query: querySchema }, async ({ actor, query }) => {
   if (!query.peerId) {
     const apart = await apartFrom(actor.id);
     return ok({ conversations: await conversationsOf(actor.id, apart) });
+  }
+
+  if (query.after) {
+    // What these two wrote to each other is theirs to read. Only a block between them closes it.
+    if (await areApart(actor.id, query.peerId)) return ok({ messages: [] });
+    const messages = await messagesSince(actor.id, query.peerId, query.after);
+    if (messages.some(({ receiver, read }) => !read && String(receiver) === actor.id)) await markRead(actor.id, query.peerId);
+    return ok({ messages: messages.map(shape) });
   }
 
   // Reading a thread requires the same standing as writing one — otherwise the
@@ -59,13 +78,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
     peer: { _id: String(peer._id), name: peer.name, image: peer.image ?? '', year, role },
     reason,
     hasEarlier: thread.hasEarlier,
-    messages: thread.messages.map((message) => ({
-      _id: String(message._id),
-      sender: String(message.sender),
-      receiver: String(message.receiver),
-      content: message.content,
-      createdAt: message.createdAt,
-    })),
+    messages: thread.messages.map(shape),
   });
 });
 

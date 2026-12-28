@@ -34,15 +34,18 @@ export default function VisitList({ visits, actions }: { visits: Visit[]; action
                 </div>
                 {visit.note && <div className={appStyles.miniMeta}>{visit.note}</div>}
               </Link>
-              {visit.cancelled ? (
-                <Chip tone="rose">Cancelled</Chip>
-              ) : (
-                <>
-                  <Chip tone={VISIT_KIND_META[visit.kind].tone}>{VISIT_KIND_META[visit.kind].label}</Chip>
-                  {visit.tracking && <Chip outline>On your list</Chip>}
-                </>
-              )}
-              {actions?.(visit)}
+              {/* Kept together, so that no lone button ends up on a line of its own. */}
+              <div className="row gap-2" style={{ flexShrink: 0 }}>
+                {visit.cancelled ? (
+                  <Chip tone="rose">Cancelled</Chip>
+                ) : (
+                  <>
+                    <Chip tone={VISIT_KIND_META[visit.kind].tone}>{VISIT_KIND_META[visit.kind].label}</Chip>
+                    {visit.tracking && <Chip outline>On your list</Chip>}
+                  </>
+                )}
+                {actions?.(visit)}
+              </div>
             </div>
           ))}
         </div>

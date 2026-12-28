@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell as BellIcon, CheckCheck } from 'lucide-react';
 import { cn, timeAgo } from '@campus/core/utils';
+import ShowMore from '../ShowMore';
 import { api } from '../client/api';
 import { useApiQuery } from '../client/hooks';
 import { useWayOut } from '../client/useWayOut';
@@ -20,6 +21,7 @@ interface Row {
 interface Loaded {
   notifications: Row[];
   unread: number;
+  hasMore: boolean;
 }
 
 /**
@@ -60,7 +62,7 @@ export default function Bell({ unread, setUnread, empty }: { unread: number; set
 
   const readAll = async () => {
     const readAt = new Date().toISOString();
-    mutate((current) => ({ unread: 0, notifications: current.notifications.map((row) => ({ ...row, readAt: row.readAt ?? readAt })) }));
+    mutate((current) => ({ ...current, unread: 0, notifications: current.notifications.map((row) => ({ ...row, readAt: row.readAt ?? readAt })) }));
     setUnread(0);
     await api.patch('/api/notifications', { action: 'mark_all_read' }).catch(() => undefined);
   };
@@ -97,6 +99,17 @@ export default function Bell({ unread, setUnread, empty }: { unread: number; set
                 </span>
               </button>
             ))}
+            {data?.hasMore && (
+              <div className={styles.more}>
+                <ShowMore
+                  when label="Show older"
+                  onMore={async () => {
+                    const next = await api.get<Loaded>('/api/notifications', { limit: 20, before: rows.at(-1)!.createdAt });
+                    mutate((current) => ({ ...next, notifications: [...current.notifications, ...next.notifications] }));
+                  }}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

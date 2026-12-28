@@ -133,7 +133,7 @@ function IntelView({ asked }: { asked: string }) {
       </div>
 
       {companies.length > 0 && (
-        <div className={styles.companyRail}>
+        <div className={cn(styles.companyRail, 'scroll-fade')}>
           <button
             className={cn(styles.companyChip, !company && styles.companyChipActive)}
             onClick={() => setCompany('')}

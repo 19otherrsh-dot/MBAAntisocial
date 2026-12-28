@@ -1,6 +1,8 @@
 /** What members can see of each other: the directory, the feed, chapters, and leaving. */
 import assert from 'node:assert/strict';
+import { Types } from 'mongoose';
 import { isolatedDatabase, it } from '@campus/core/testing/db';
+import { rowsLookedAt } from '@campus/core/testing/whole-reads';
 import type { Member } from '@/lib/member';
 import { helpers, load, status, type Lib } from './support';
 
@@ -37,6 +39,63 @@ it('a hidden phone, email or employer cannot be read, searched for, or filtered 
   const open = (await search(mate, { q: 'Batch Person' }))[0];
   assert.deepEqual([open.phone, open.email, open.employer], [secret.phone, batchOnly.actor.email, 'Hushcorp']);
   assert.deepEqual((await search(shy, { employer: 'hush' })).length, 2, 'people can find themselves');
+});
+
+it('people are found by the beginnings of words, by what is true of them now', async () => {
+  const campus = await college('People Words');
+  const will = await alum(campus, 2015, { name: 'Will Fernandes', city: 'Pune', employer: 'Acme Paints', jobTitle: 'Head of pricing' });
+  const mate = await alum(campus, 2016, { name: 'José Thomas', city: 'Chennai' });
+  const found = async (q: string) => (await search(mate, { q })).map(({ name }) => name).sort();
+  const profileOf = async (who: Member) => (await lib.member.memberOf({ ...who.actor, name: (await lib.User.findById(who.actor.id).lean())!.name }));
+
+  for (const q of ['will', 'fern', 'pun', 'acme pric', 'WILL pune acme']) assert.deepEqual(await found(q), ['Will Fernandes'], q);
+  assert.deepEqual(await found('jose'), ['José Thomas'], 'an accent nobody types');
+  assert.deepEqual(await found('nandes'), [], 'the middle of a word is not a beginning');
+  assert.deepEqual([(await found('w')).length, await found('?!')], [2, []], 'one letter is not a search yet');
+
+  await lib.profile.updateProfile(await profileOf(will), { employer: 'Zenith Foods', city: 'Kochi' });
+  assert.deepEqual([await found('acme'), await found('pune'), await found('zenith kochi')], [[], [], ['Will Fernandes']]);
+  await lib.profile.updateProfile(await profileOf(will), { name: 'William Lobo' });
+  assert.deepEqual([await found('fernandes'), await found('lobo zenith')], [[], ['William Lobo']]);
+  await lib.profile.updateProfile(await profileOf(will), { visibility: { email: 'me', phone: 'me', employer: 'me' } });
+  assert.deepEqual([await found('zenith'), await found('lobo')], [[], ['William Lobo']], 'hidden from search the moment it is hidden');
+  // What they are found by would say what they hide.
+  const everything = JSON.stringify([await search(mate), await lib.directory.personPage(mate, will.actor.id), await lib.profile.ownProfile(await profileOf(will))]);
+  assert.doesNotMatch(everything, /ords"/);
+});
+
+it('a page of a large directory reads a page, and the total is right', async () => {
+  const campus = await college('People Many');
+  const me = await alum(campus, 2015, { name: 'Zz Me' });
+  const gone = await alum(campus, 2015, { name: 'Aa Suspended' });
+  await lib.User.updateOne({ _id: gone.actor.id, 'memberships.campus': campus }, { $set: { 'memberships.$.suspendedAt': new Date() } });
+  const many = Array.from({ length: 1_000 }, (_, i) => ({ campus, user: new Types.ObjectId(), name: `Person ${String(i).padStart(4, '0')}`, gradYear: 2015, listed: true, joinedVia: 'link', words: ['person', String(i).padStart(4, '0')], workWords: [] }));
+  await lib.Profile.insertMany(many);
+  let total = 0;
+  const looked = await rowsLookedAt('alumniprofiles', async () => { total = (await lib.directory.searchDirectory(me, { page: 1, limit: 24 })).pagination.total; });
+  assert.equal(total, 1_001, 'everyone but the suspended one');
+  assert.ok(looked <= 60, `${looked} profiles were read to show 24`);
+  const few = await rowsLookedAt('alumniprofiles', async () => { total = (await lib.directory.searchDirectory(me, { page: 1, limit: 24, q: 'person 0042' })).pagination.total; });
+  assert.equal(total, 1);
+  assert.ok(few <= 10, `${few} profiles were read to find one`);
+});
+
+it('a page of a busy feed reads a page, whoever is reading', async () => {
+  const campus = await college('People Busy');
+  const reader = await alum(campus, 2015);
+  const writer = await alum(campus, 2016);
+  const at = (i: number) => new Date(Date.now() - i * 60_000);
+  const audiences = ['college', 'batch:2015', 'batch:2016'];
+  await lib.Post.insertMany(Array.from({ length: 1_200 }, (_, i) => ({ campus, author: i % 40 === 0 ? reader.actor.id : writer.actor.id, text: `Post ${i}`, audience: audiences[i % 3], createdAt: at(i) })));
+  let feed: Awaited<ReturnType<Lib['feed']['readFeed']>> | undefined;
+  const looked = await rowsLookedAt('alumniposts', async () => { feed = await lib.feed.readFeed(reader, {}); });
+  // Everything but the other batch's, which is there only when they wrote it.
+  const expected = Array.from({ length: 1_200 }, (_, i) => i).filter((i) => i % 3 !== 2 || i % 40 === 0).slice(0, 20).map((i) => `Post ${i}`);
+  assert.deepEqual(feed!.posts.map(({ text }) => text), expected);
+  assert.ok(looked <= 40, `${looked} posts were read to show 20`);
+  const older = await lib.feed.readFeed(reader, { before: feed!.posts.at(-1)!.at });
+  assert.equal(older.posts.length, 20);
+  assert.ok(older.posts.every(({ text }) => !expected.includes(text)));
 });
 
 it('people who did not agree to be listed, or are suspended, are not in the directory', async () => {

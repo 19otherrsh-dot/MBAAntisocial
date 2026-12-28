@@ -10,6 +10,7 @@ import { membershipAt } from '../membership/access';
 import { changeMembership, joinCollege } from '../membership/service';
 import { assertRoomForMember } from '../plans/usage';
 import { batchOf } from './batch';
+import { keepFindable } from './findable';
 import { keysOf } from './identity';
 import type { PortalId } from '../portals';
 import { LONGEST_COURSE, portalForCourse } from '../portals/studies';
@@ -112,6 +113,7 @@ export async function acceptAlum(input: Acceptance, enrolAs = (standing: Standin
       { $setOnInsert: { name: account?.name ?? record.name, programme, department, gradYear, phone, ...work, joinedVia: via } },
       { upsert: true, setDefaultsOnInsert: true, runValidators: true }
     );
+    await keepFindable(userId);
     await recordAudit({
       actor: by ? { ...by, campus } : { id: userId, name: account?.name, role: 'alumni', campus },
       action: 'alumni.joined',

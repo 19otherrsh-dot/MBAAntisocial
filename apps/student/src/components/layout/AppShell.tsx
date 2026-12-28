@@ -14,7 +14,9 @@ import { MeProvider, useMe } from '@/lib/client/me';
 import { GameProvider } from '@/lib/client/game';
 import GameHud from '@/components/game/GameHud';
 import GameLayer from '@/components/game/GameLayer';
-import { useRealtime } from '@/lib/client/realtime';
+import { useLiveLink, useRealtime } from '@/lib/client/realtime';
+import { api } from '@campus/ui/client/api';
+import { NOW_AND_THEN, useNews } from '@campus/ui/client/useNews';
 import { userChannel } from '@campus/core/realtime';
 import { usePersistentFlag } from '@campus/ui/client/hooks';
 import { LogoMark } from '@/components/brand/Logo';
@@ -119,7 +121,7 @@ function ShellFrame({ children, brand }: { children: React.ReactNode; brand: She
       {me && <StreakAnnouncer />}
       <PushReconciler />
       <ScreenReporter />
-      {me && <MessageBadgeListener userId={me.id} onMessagesPage={pathname.startsWith('/messages')} />}
+      {me && <UnreadCounts userId={me.id} onMessagesPage={pathname.startsWith('/messages')} />}
     </div>
   );
 }
@@ -136,13 +138,20 @@ function StreakAnnouncer() {
 }
 
 /**
- * Keeps the unread-messages badge live on every page except Messages itself,
- * which tracks its own count because it knows which thread is open.
+ * Keeps the counts in the corner right on a page that stays open. Messages adds
+ * to its own as they arrive, because it knows which conversation is open.
  */
-function MessageBadgeListener({ userId, onMessagesPage }: { userId: string; onMessagesPage: boolean }) {
-  const { unreadMessages, setUnreadMessages } = useMe();
+function UnreadCounts({ userId, onMessagesPage }: { userId: string; onMessagesPage: boolean }) {
+  const { unreadMessages, setUnreadMessages, setUnread } = useMe();
   useRealtime(userChannel(userId), 'new-message', () => {
     if (!onMessagesPage) setUnreadMessages(unreadMessages + 1);
   });
+  // Where nothing brings the news, both counts are asked for now and then.
+  useNews(!useLiveLink(), async () => {
+    const counts = await api.get<{ notifications: number; messages: number }>('/api/me/unread');
+    setUnread(counts.notifications);
+    setUnreadMessages(counts.messages);
+    return false;
+  }, NOW_AND_THEN);
   return null;
 }

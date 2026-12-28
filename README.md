@@ -211,8 +211,9 @@ over at half past five in the morning.
 
 Messages and notifications go out over Pusher on **private** channels
 (`private-user-<id>`, `private-room-<id>`), each signed by `/api/pusher/auth`
-after checking the caller may read it. Realtime is optional: without keys,
-everything still arrives on the next load.
+after checking the caller may read it. Realtime is optional: without keys, an open
+chat asks for news every few seconds and the bell every minute (`useNews` in
+`packages/ui/src/client/useNews.ts`).
 
 ### AI
 

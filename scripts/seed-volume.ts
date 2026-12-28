@@ -19,6 +19,7 @@ import { institutes } from '@campus/core/institutes/directory';
 import connectDB from '@campus/core/mongodb';
 import { AlumniEvent, EventBooking } from '@campus/core/models/AlumniEvent';
 import AlumniPost from '@campus/core/models/AlumniPost';
+import { foundWords } from '@campus/core/alumni/findable';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import AlumniRecord from '@campus/core/models/AlumniRecord';
 import Institute from '@campus/core/models/Institute';
@@ -92,7 +93,7 @@ async function main() {
   await insert(AlumniProfile, members.map(({ user, details: { email: _email, ...details } }) => {
     const second = random() < 0.4 ? new Date(user.createdAt.getTime() + random() * 40 * DAY) : undefined;
     const last = second && second < new Date() ? new Date(second.getTime() + random() * (Date.now() - second.getTime())) : user.createdAt;
-    return { ...details, user: user._id, listed: random() < 0.85, collegeEmail: random() < 0.6, joinedVia: 'link', skills: ['Pricing'], visits: { first: user.createdAt, ...(second ? { second } : {}), last }, createdAt: user.createdAt };
+    return { ...details, user: user._id, listed: random() < 0.85, collegeEmail: random() < 0.6, joinedVia: 'link', skills: ['Pricing'], ...foundWords({ ...details, skills: ['Pricing'] }), visits: { first: user.createdAt, ...(second ? { second } : {}), last }, createdAt: user.createdAt };
   }));
   await insert(AlumniRecord, [
     ...members.map(({ user, details }) => ({ ...details, source: 'import', invitedAt: user.createdAt, claimedBy: user._id, claimedAt: user.createdAt })),

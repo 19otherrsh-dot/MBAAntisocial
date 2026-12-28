@@ -404,6 +404,25 @@ ul, ol { list-style: none; }
 .skip-link { position: fixed; left: var(--s-4); top: -60px; z-index: 60; padding: var(--s-2) var(--s-4); background: var(--accent); color: var(--on-accent); border-radius: var(--r-md); }
 .skip-link:focus { top: var(--s-3); }
 
+/*
+ * A row that scrolls sideways fades at whichever end has more to it. Nothing
+ * to scroll, or a browser that cannot, and there is no fade.
+ */
+@property --fade-from { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-to { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes scroll-fade {
+  0% { --fade-from: 0px; --fade-to: 28px; }
+  12%, 88% { --fade-from: 28px; --fade-to: 28px; }
+  100% { --fade-from: 28px; --fade-to: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-fade {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-from), #000 calc(100% - var(--fade-to)), transparent);
+    animation: scroll-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

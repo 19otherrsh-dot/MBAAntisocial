@@ -53,6 +53,10 @@
 .rowActions { display: flex; gap: var(--s-1); justify-content: flex-end; }
 
 .tabs { display: flex; margin-bottom: var(--s-5); padding-bottom: var(--s-2); overflow-x: auto; border-bottom: 1px solid var(--line); }
+/* The pages of the one lit above. */
+.tabsUnder { margin-top: calc(var(--s-3) * -1); padding-bottom: 0; border-bottom: 0; }
+.tabsUnder .tab { padding: 5px var(--s-3); font-weight: 540; }
+.tabsUnder .tabHere, .tabsUnder .tabHere:hover { background: var(--bg-sunken); color: var(--text); }
 .tab { padding: var(--s-2) var(--s-3); border-radius: var(--r-md); font-size: var(--t-sm); font-weight: 560; color: var(--text-secondary); white-space: nowrap; }
 .tab:hover { background: var(--surface-hover); }
 .tabHere, .tabHere:hover { background: var(--accent-soft); color: var(--accent-text); }

@@ -92,7 +92,8 @@ export function membersOf(campus: string, criteria: MemberCriteria = {}) {
         ...(criteria.role ? { role: criteria.role } : {}),
         ...(criteria.senior === undefined ? {} : { senior: criteria.senior }),
         ...(criteria.portal ? { portal: criteria.portal } : {}),
-        ...(criteria.active === undefined ? {} : { suspendedAt: { $exists: !criteria.active } }),
+        // Asked for by date, the suspended few come straight from the index. "It exists" would read every member to see.
+        ...(criteria.active === undefined ? {} : { suspendedAt: criteria.active ? { $exists: false } : { $gt: new Date(0) } }),
         ...(criteria.unconfirmedAlum ? { role: 'alumni', alumniConfirmedAt: { $exists: false } } : {}),
       },
     },

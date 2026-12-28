@@ -4,12 +4,12 @@ import { ApiError } from '@campus/core/api/errors';
 import { aiConfigured } from '@/lib/ai';
 import { updateProfileSchema } from '@/lib/validation';
 import { recordCheckIn } from '@/lib/gamification';
-import { SHOWN_UNREAD, unreadCount } from '@campus/core/notifications';
+import { unreadMessageCount } from '@campus/core/messaging/conversations';
+import { unreadCount } from '@campus/core/notifications';
 import { instituteFor } from '@campus/core/institutes/directory';
 import { mayAsk } from '@campus/core/mentoring/find';
 import { helpGivenBy } from '@campus/core/reputation/help';
 import User, { averageRating } from '@campus/core/models/User';
-import Message from '@campus/core/models/Message';
 import { analyticsEnabled, track } from '@campus/core/analytics/track';
 import { collegesOf } from '@campus/core/membership/colleges';
 import { changeMembership, type MembershipChange } from '@campus/core/membership/service';
@@ -40,7 +40,7 @@ export const GET = route({}, async ({ actor }) => {
       )
       .lean(),
     unreadCount(actor.id),
-    Message.countDocuments({ receiver: actor.id, read: false }, { limit: SHOWN_UNREAD }),
+    unreadMessageCount(actor.id),
     instituteFor(actor.campus),
     helpGivenBy(actor.campus, [actor.id]),
   ]);

@@ -4,6 +4,7 @@ import type { Actor } from '../api/handler';
 import { ApiError } from '../api/errors';
 import { ROLE_TRACKS } from '../constants';
 import { membersOf } from '../membership/access';
+import { membersAmong } from '../membership/among';
 import { Card, CardMemory, Deck, DeckStudy, type ICard, type ICardMemory, type IDeck } from '../models/Flashcard';
 import User from '../models/User';
 import { startOfDay } from '../time';
@@ -142,7 +143,7 @@ export async function overview(who: Who & Pick<Actor, 'portal'>, now = new Date(
   ]);
   const [states, left, owners] = await Promise.all([
     standings(who, mine, now), freshLeft(who, now),
-    User.find({ _id: { $in: [...mine, ...shared].map((deck) => deck.owner) }, ...membersOf(who.campus, { active: true }) }).select('name').lean(),
+    membersAmong(who.campus, [...mine, ...shared].map((deck) => deck.owner), { active: true }).select('name').lean(),
   ]);
   const names = new Map(owners.map((owner) => [String(owner._id), owner.name]));
   const shape = (deck: IDeck) => ({ _id: String(deck._id), title: deck.title, about: deck.about, track: deck.track, count: deck.count, shared: deck.shared, own: String(deck.owner) === who.id, by: names.get(String(deck.owner)) ?? 'Someone who has left' });

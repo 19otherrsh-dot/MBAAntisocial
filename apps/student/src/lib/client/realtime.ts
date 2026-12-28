@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type PusherClient from 'pusher-js';
 import type { Channel } from 'pusher-js';
 
@@ -12,6 +12,17 @@ import type { Channel } from 'pusher-js';
  * while the app shell loads.
  */
 let clientPromise: Promise<PusherClient | null> | null = null;
+
+/** Whether news is being brought to this tab. Where it is not, pages ask for it: see `useNews`. */
+let live = false;
+const readers = new Set<() => void>();
+function setLive(next: boolean): void {
+  if (live === next) return;
+  live = next;
+  for (const tell of readers) tell();
+}
+export const useLiveLink = (): boolean =>
+  useSyncExternalStore((tell) => { readers.add(tell); return () => readers.delete(tell); }, () => live, () => false);
 
 function getClient(): Promise<PusherClient | null> {
   if (clientPromise) return clientPromise;
@@ -25,14 +36,15 @@ function getClient(): Promise<PusherClient | null> {
 
   // Loaded on demand: the socket library stays out of the initial bundle.
   clientPromise = import('pusher-js')
-    .then(
-      ({ default: Pusher }) =>
-        new Pusher(key, {
-          cluster,
-          // Private channels are signed here, with the session cookie.
-          channelAuthorization: { endpoint: '/api/pusher/auth', transport: 'ajax' },
-        })
-    )
+    .then(({ default: Pusher }) => {
+      const client = new Pusher(key, {
+        cluster,
+        // Private channels are signed here, with the session cookie.
+        channelAuthorization: { endpoint: '/api/pusher/auth', transport: 'ajax' },
+      });
+      client.connection.bind('state_change', ({ current }: { current: string }) => setLive(current === 'connected'));
+      return client;
+    })
     .catch(() => null);
   return clientPromise;
 }

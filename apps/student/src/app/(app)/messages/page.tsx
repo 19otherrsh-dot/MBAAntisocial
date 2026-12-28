@@ -6,9 +6,10 @@ import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
 import { useMe } from '@/lib/client/me';
 import LoadProblem from '@campus/ui/LoadProblem';
 import { useApiQuery } from '@campus/ui/client/hooks';
-import { useRealtime } from '@/lib/client/realtime';
+import { useLiveLink, useRealtime } from '@/lib/client/realtime';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useDraft } from '@campus/ui/client/useDraft';
+import { NOW_AND_THEN, TALKING, useNews } from '@campus/ui/client/useNews';
 import { userChannel } from '@campus/core/realtime';
 import { Avatar, EmptyState } from '@campus/ui/Display';
 import Button from '@campus/ui/Button';
@@ -136,6 +137,19 @@ function Messages() {
     refetchList();
   });
 
+  const live = useLiveLink();
+  // Without a live connection, the page asks: often while two people are writing, and seldom once it goes quiet.
+  const bump = useNews(!live && peerId !== null && thread.data !== null, async () => {
+    const sent = messages.filter(({ failed }) => !failed);
+    const page = await api.get<{ messages: Message[] }>('/api/messages', { peerId, after: sent.at(-1)?.createdAt ?? new Date(0).toISOString() });
+    const seen = new Set(messages.map(({ _id }) => _id));
+    const fresh = page.messages.filter(({ _id }) => !seen.has(_id));
+    for (const message of fresh) append(peerId!, message);
+    if (fresh.length > 0) refetchList();
+    return fresh.length > 0;
+  }, TALKING);
+  useNews(!live, async () => { refetchList(); return false; }, NOW_AND_THEN);
+
   const newest = messages.at(-1)?._id;
   useEffect(() => {
     const stream = streamRef.current;
@@ -156,6 +170,7 @@ function Messages() {
     try {
       const saved = await api.post<Message>('/api/messages', { receiverId: peerId, content });
       append(peerId, saved);
+      bump();
       refetchList();
     } catch (caught) {
       // Shown in place, marked as unsent — not silently dropped, and not left

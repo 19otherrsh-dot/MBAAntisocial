@@ -1,10 +1,9 @@
 import { Types } from 'mongoose';
 import { profilesWhere, recordsWhere, type Criteria } from '@campus/core/alumni/criteria';
 import { env } from '@campus/core/env';
-import { membersOf } from '@campus/core/membership/access';
+import { membersAmong } from '@campus/core/membership/among';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import AlumniRecord, { type IAlumniRecord } from '@campus/core/models/AlumniRecord';
-import User from '@campus/core/models/User';
 import { claimUrl } from '../joining/links';
 import { MAIL_KIND_COPY } from './kinds';
 
@@ -68,7 +67,7 @@ export const MAIL_KINDS = {
     count: (campus, criteria) => AlumniProfile.countDocuments(subscribed(campus, criteria)),
     async page(campus, criteria, after, limit) {
       const profiles = await AlumniProfile.find(subscribed(campus, criteria, after)).sort({ _id: 1 }).limit(limit).select('user').lean();
-      const users = await User.find({ _id: { $in: profiles.map((profile) => profile.user) }, ...membersOf(campus, { active: true }) }).select('name email').lean();
+      const users = await membersAmong(campus, profiles.map((profile) => profile.user), { active: true }).select('name email').lean();
       const byId = new Map(users.map((user) => [String(user._id), user]));
       // A suspended member has no email here, and is passed over by whoever sends.
       return profiles.map((profile) => {

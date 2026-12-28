@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { route, ok, created } from '@campus/core/api/handler';
 import { ApiError } from '@campus/core/api/errors';
 import type { Actor } from '@campus/core/api/handler';
@@ -29,9 +30,19 @@ async function loadRoom(id: string, actor: Actor) {
   return room;
 }
 
-export const GET = route({}, async ({ params, actor }) => {
+/** Two servers' clocks can differ by a little. What has been seen already is told apart by its id. */
+const OVERLAP_MS = 5_000;
+/** `after` is for what has been said since, where nothing brings it by itself. */
+const querySchema = z.object({ after: z.coerce.date().optional() });
+
+export const GET = route({ query: querySchema }, async ({ params, actor, query }) => {
   const id = objectId.parse(params.id);
   const room = await loadRoom(id, actor);
+
+  if (query.after) {
+    const since = new Date(query.after.getTime() - OVERLAP_MS);
+    return ok({ messages: await RoomMessage.find({ room: id, createdAt: { $gte: since } }).sort({ createdAt: 1 }).limit(HISTORY_LIMIT).populate('author', AUTHOR_FIELDS).lean() });
+  }
 
   // The newest page, returned oldest-first. A busy room is not sent whole.
   const messages = await RoomMessage.find({ room: id })

@@ -1,6 +1,7 @@
 import { helpFigures } from '@campus/core/reputation/figures';
 import { z } from 'zod';
 import { criteriaSchema, containing, recordsWhere } from '@campus/core/alumni/criteria';
+import { directorySize } from '@campus/core/alumni/findable';
 import { keysOf } from '@campus/core/alumni/identity';
 import { ApiError } from '@campus/core/api/errors';
 import { pageMeta, paginate, paginationSchema, type Actor } from '@campus/core/api/handler';
@@ -9,7 +10,7 @@ import { env } from '@campus/core/env';
 import { instituteFor } from '@campus/core/institutes/directory';
 import { AlumniEvent } from '@campus/core/models/AlumniEvent';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
-import AlumniRecord, { type IAlumniRecord } from '@campus/core/models/AlumniRecord';
+import AlumniRecord, { RECORDS_ORDER, type IAlumniRecord } from '@campus/core/models/AlumniRecord';
 import AlumniPost from '@campus/core/models/AlumniPost';
 import JoinRequest from '@campus/core/models/JoinRequest';
 import { instituteLimits, usageOf } from '@campus/core/plans/usage';
@@ -58,7 +59,8 @@ export async function searchRecords(campus: string, { q, state, page, limit, ...
   const { skip } = paginate({ page, limit });
   const [rows, total] = await Promise.all([
     AlumniRecord.find(where).sort({ gradYear: -1, _id: 1 }).skip(skip).limit(limit).lean<IAlumniRecord[]>(),
-    AlumniRecord.countDocuments(where),
+    // Unfiltered, it is the college's whole list.
+    Object.keys(where).length > 1 ? AlumniRecord.countDocuments(where) : AlumniRecord.countDocuments(where).hint(RECORDS_ORDER),
   ]);
   return { records: rows.map(present), pagination: pageMeta({ page, limit }, total) };
 }
@@ -147,7 +149,7 @@ export async function overview(campus: string) {
   const institute = await instituteFor(campus);
   const [records, members, listed, waiting, reported, help, news, events] = await Promise.all([
     countRecords(campus),
-    AlumniProfile.countDocuments({ campus }), AlumniProfile.countDocuments({ campus, listed: true }),
+    AlumniProfile.countDocuments({ campus }), directorySize(campus),
     JoinRequest.countDocuments({ campus, status: 'waiting' }), AlumniPost.countDocuments({ campus, 'reports.0': { $exists: true } }),
     helpFigures(campus),
     AlumniPost.countDocuments({ campus, official: true }), AlumniEvent.countDocuments({ campus, status: { $ne: 'draft' } }),
