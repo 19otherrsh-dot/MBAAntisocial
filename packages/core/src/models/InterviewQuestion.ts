@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
+import { foundBy } from '../search/words';
 import {
   ROUND_TYPES,
   ROLE_TRACKS,
@@ -34,6 +35,8 @@ export interface IInterviewQuestion {
   guidance: string;
   difficulty: QuestionDifficulty;
   tags: string[];
+  /** What it is found by. Never read back. */
+  words?: string[];
 
   /**
    * When it was asked — the placement season, not the logging date. Patterns
@@ -88,6 +91,8 @@ const InterviewQuestionSchema = new Schema<IInterviewQuestion, InterviewQuestion
     difficulty: { type: String, enum: QUESTION_DIFFICULTIES, default: 'standard' },
     tags: [{ type: String, trim: true, lowercase: true, maxlength: 30 }],
 
+    words: foundBy('question', 'company', 'role', 'tags', 'guidance'),
+
     askedAt: { type: Date, required: true },
     anonymous: { type: Boolean, default: false },
 
@@ -115,10 +120,7 @@ InterviewQuestionSchema.index({ contributor: 1, createdAt: -1 });
 InterviewQuestionSchema.index({ campus: 1, askedAt: -1 });
 InterviewQuestionSchema.index({ campus: 1, upvoteCount: -1, askedAt: -1 });
 // The college comes first, so a search never reads another college's words.
-InterviewQuestionSchema.index(
-  { campus: 1, question: 'text', guidance: 'text', company: 'text', tags: 'text' },
-  { weights: { question: 10, company: 6, tags: 4, guidance: 1 }, name: 'question_search_by_college' }
-);
+InterviewQuestionSchema.index({ campus: 1, words: 1 });
 
 const InterviewQuestion =
   (mongoose.models.InterviewQuestion as InterviewQuestionModel) ||

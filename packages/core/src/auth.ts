@@ -6,12 +6,13 @@ import User from './models/User';
 import { authConfig } from './auth.config';
 import { APPS, CURRENT_APP } from './apps';
 import { env } from './env';
-import { institutes } from './institutes/directory';
+import { instituteFor, institutes } from './institutes/directory';
 import { assertRoomForMember } from './plans/usage';
 import { isLockedOut } from './membership/access';
 import { ssoProviders, decideSsoSignIn, providerVerifiedEmail } from './sso';
 import { recordAudit } from './audit';
 import { track } from './analytics/track';
+import { usualPortalAt } from './portals/offered';
 import { place } from './portals/studies';
 
 const credentialsSchema = z.object({
@@ -95,7 +96,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         image: user.image ?? '',
         campus: decision.campus,
         // What they study is asked on the first page they see.
-        ...place({ portal: 'general', course: '', department: '', years: 3, year: 1 }),
+        ...place({ portal: usualPortalAt(await instituteFor(decision.campus)), course: '', department: '', years: 3, year: 1 }),
         role: 'student',
         emailVerifiedAt: new Date(),
         linkedAccounts: [link],

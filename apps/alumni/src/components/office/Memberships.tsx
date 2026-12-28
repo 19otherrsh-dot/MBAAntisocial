@@ -64,7 +64,7 @@ function NewPlan({ onClose, onSaved }: { onClose: () => void; onSaved: () => voi
   });
   const bind = (field: keyof typeof form) => ({ value: form[field], onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }), error: save.fieldErrors[field] });
   return (
-    <Dialog open onClose={onClose} title="New plan" footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={save.pending} disabled={!form.price.trim()} onClick={() => save.run()}>Open it</Button></>}>
+    <Dialog open onClose={onClose} title="New plan" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.pending} disabled={!form.price.trim()} onClick={() => save.run()}>Open it</Button></>}>
       {save.error && !Object.keys(save.fieldErrors).length && <Banner variant="danger">{save.error}</Banner>}
       <Input label="Name" maxLength={60} placeholder="Annual member" {...bind('name')} />
       <div className={styles.two}>
@@ -143,7 +143,7 @@ function Give({ onClose, onGiven }: { onClose: () => void; onGiven: () => void }
     onGiven();
   });
   return (
-    <Dialog open onClose={onClose} title="Give a membership" description="For someone who paid another way, or is an honorary member. No receipt is made." footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={give.pending} disabled={!person || note.trim().length < 3} onClick={() => give.run()}>Give it</Button></>}>
+    <Dialog open onClose={onClose} title="Give a membership" description="For someone who paid another way, or is an honorary member. No receipt is made." footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={give.pending} disabled={!person || note.trim().length < 3} onClick={() => give.run()}>Give it</Button></>}>
       {give.error && <Banner variant="danger">{give.error}</Banner>}
       <PersonPicker label="Who" value={person} onChange={setPerson} />
       <Select label="Lasts" value={kind} onChange={(event) => setKind(event.target.value)} options={KINDS} />

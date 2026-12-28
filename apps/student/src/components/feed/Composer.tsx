@@ -25,6 +25,13 @@ export default function Composer({ open, onPosted }: { open: boolean; onPosted: 
   const [audience, setAudience] = useState<PostAudience>(open ? 'everyone' : 'campus');
   const left = MAX_POST_LENGTH - content.length;
   const here = me?.campus ?? 'your college';
+  // Where everyone studies one field, that field is the college.
+  const mixed = (me?.portals.length ?? 0) > 1;
+  const audiences = [
+    ...(open ? [{ value: 'everyone', label: 'Everyone' }] : []),
+    { value: 'campus', label: open ? 'My college' : 'Everyone here' },
+    ...(mixed ? [{ value: 'portal', label: `${portal.short} here` }] : []),
+  ];
 
   const post = useAction(async () => {
     const { post: made } = await api.post<{ post: FeedPost }>('/api/feed', { content: content.trim(), category, audience, links: [] });
@@ -36,7 +43,7 @@ export default function Composer({ open, onPosted }: { open: boolean; onPosted: 
 
   const readers = {
     everyone: 'Students at every college can read this, with your name, course and college.',
-    campus: `Only people at ${here} can read this, whatever they study.`,
+    campus: `Only people at ${here} can read this${mixed ? ', whatever they study' : ''}.`,
     portal: `Only people in ${portal.name} at ${here} can read this.`,
   }[audience];
 
@@ -59,14 +66,7 @@ export default function Composer({ open, onPosted }: { open: boolean; onPosted: 
         <>
           <div className={styles.composerFoot}>
             <Select aria-label="Post category" value={category} onChange={(event) => setCategory(event.target.value as PostCategory)} options={POST_CATEGORIES.map((value) => ({ value, label: POST_CATEGORY_META[value].label }))} />
-            <Select
-              aria-label="Who can read it" value={audience} onChange={(event) => setAudience(event.target.value as PostAudience)}
-              options={[
-                ...(open ? [{ value: 'everyone', label: 'Everyone' }] : []),
-                { value: 'campus', label: open ? 'My college' : 'Everyone here' },
-                { value: 'portal', label: `${portal.short} here` },
-              ]}
-            />
+            {audiences.length > 1 && <Select aria-label="Who can read it" value={audience} onChange={(event) => setAudience(event.target.value as PostAudience)} options={audiences} />}
             <div className={styles.composerSend}>
               {left < 200 && <span className="dim tnum" style={{ fontSize: 'var(--t-xs)', color: left < 0 ? 'var(--danger)' : undefined }}>{left}</span>}
               {!content && <Button size="sm" variant="ghost" onClick={() => setWriting(false)}>Cancel</Button>}

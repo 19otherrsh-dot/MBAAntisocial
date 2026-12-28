@@ -95,7 +95,7 @@
   --r-full: 999px;
 
   /* Type */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', sans-serif;
+  --font-sans: var(--font-rupee), var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', sans-serif;
   --font-mono: var(--font-mono-jet), ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
 
   --t-xs: 0.75rem;

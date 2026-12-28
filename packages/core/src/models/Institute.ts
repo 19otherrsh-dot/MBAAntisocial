@@ -1,5 +1,6 @@
 import type { CvFormat } from '../cv/format';
 import { CV_SECTIONS } from '../cv/content';
+import { PORTAL_IDS, type PortalId } from '../portals';
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
 
 /** The apps a college can switch on. */
@@ -42,6 +43,8 @@ export interface IInstitute {
   /** Web addresses that open with this college's branding. */
   hosts: string[];
   branding: { logoUrl: string; colour: string };
+  /** The fields of study it has. None picked means all of them. */
+  portals: PortalId[];
   programmes: Programme[];
   departments: string[];
   apps: Record<AppId, boolean>;
@@ -76,6 +79,7 @@ const InstituteSchema = new Schema<IInstitute>(
       logoUrl: { type: String, default: '', maxlength: 500 },
       colour: { type: String, default: '', maxlength: 7 },
     },
+    portals: [{ type: String, enum: PORTAL_IDS }],
     programmes: [
       {
         _id: false,

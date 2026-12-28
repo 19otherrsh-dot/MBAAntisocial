@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { HEX_COLOUR } from '../branding/palette';
 import { METRICS, PLAN_IDS } from '../plans/registry';
 import { FEED_REACHES } from '../models/Institute';
+import { PORTAL_IDS } from '../portals';
 
 /** Anyone can get an address here, so these prove nothing about a college. */
 const PUBLIC_EMAIL = new Set([
@@ -32,6 +33,8 @@ export const collegeFields = z.object({
   hosts: z.array(hostname('Use a web address like students.college.ac.in.')).max(5).transform(unique),
   apps: z.object({ student: z.boolean(), alumni: z.boolean() }).refine((apps) => apps.student || apps.alumni, 'Switch on at least one app.'),
   feed: z.enum(FEED_REACHES).default('platform'),
+  // Every one of them ticked is the same as none: whatever is added later is offered too.
+  portals: z.array(z.enum(PORTAL_IDS)).default([]).transform((picked) => (new Set(picked).size === PORTAL_IDS.length ? [] : unique(picked))),
   programmes: z.array(z.object({ name: z.string().trim().min(1).max(80), durationYears: z.coerce.number().int().min(1).max(6) })).max(60),
   departments: z.array(z.string().trim().min(1).max(80)).max(100).transform(unique),
   plan: z.enum(PLAN_IDS),

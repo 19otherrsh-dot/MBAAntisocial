@@ -525,7 +525,7 @@ HTTPS-only headers (HSTS, upgrade-insecure-requests) are emitted.
 - [ ] `AUTH_SECRET` is fresh and long; `APP_URL` is the real `https://` origin
 - [ ] Each college has its email domain set on the Platform page
 - [ ] `RESEND_API_KEY` and `EMAIL_FROM` set (turns on email confirmation)
-- [ ] `UPSTASH_REDIS_REST_URL` / `_TOKEN` set if more than one instance runs
+- [ ] `UPSTASH_REDIS_REST_URL` / `_TOKEN` set, if every rate limit should hold across servers (optional)
 - [ ] `GOOGLE_GENERATIVE_AI_API_KEY` set and `GEMINI_MODEL` pinned to a stable id
 - [ ] Pusher keys set for realtime (optional)
 - [ ] `npm run db:migrate && npm run db:indexes` run against the production database
@@ -722,10 +722,10 @@ Hidden content stays reviewable, including when the call was wrong.
 
 ### Known limitation
 
-Without the Upstash keys, rate limiting is in-process
-(`packages/core/src/api/rate-limit.ts`): each instance keeps its own counters, so the
-effective limit scales with instance count. Set `UPSTASH_REDIS_REST_URL` and
-`_TOKEN` when running more than one instance.
+The limits that stop guessing, unwanted email and AI bills are counted in the
+database, across every server (`packages/core/src/api/rate-limit.ts`). The rest, which
+only slow down one busy person, are counted by each server on its own unless
+`UPSTASH_REDIS_REST_URL` and `_TOKEN` are set.
 
 ---
 

@@ -125,7 +125,7 @@ function Report({ path, onClose }: { path: string; onClose: () => void }) {
       onClose={onClose}
       title="Report this post"
       description="The alumni office will see the post and what you write, but not who sent it."
-      footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={send.pending} disabled={reason.trim().length < 3} onClick={() => send.run()}>Send report</Button></>}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.pending} disabled={reason.trim().length < 3} onClick={() => send.run()}>Send report</Button></>}
     >
       {send.error && <Banner variant="danger">{send.error}</Banner>}
       <Textarea label="What is wrong with it?" rows={3} maxLength={300} showCount value={reason} onChange={(event) => setReason(event.target.value)} />

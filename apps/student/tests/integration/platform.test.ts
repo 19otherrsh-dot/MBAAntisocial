@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Types } from 'mongoose';
 import { isolatedDatabase, it } from '@campus/core/testing/db';
 import type { CollegeFields } from '@campus/core/platform/schemas';
+import { PORTAL_IDS } from '@campus/core/portals';
 import type { JobHandler } from '@campus/core/jobs/queue';
 
 const load = async () => ({
@@ -20,19 +21,43 @@ const load = async () => ({
   directory: await import('@campus/core/institutes/directory'),
   access: await import('@campus/core/membership/access'),
   handler: await import('@campus/core/api/handler'),
+  people: await import('@campus/core/admin/people'),
 });
 let lib: Awaited<ReturnType<typeof load>>;
 isolatedDatabase('platform', async () => { lib = await load(); });
 
 const operator = { id: String(new Types.ObjectId()), name: 'Operator', role: 'operator' };
 const college = (name: string, extra: Partial<CollegeFields> = {}): CollegeFields => ({
-  name, emailDomains: [], openSignup: false, hosts: [], apps: { student: true, alumni: false }, feed: 'platform', programmes: [], departments: [],
+  name, emailDomains: [], openSignup: false, hosts: [], apps: { student: true, alumni: false }, feed: 'platform', portals: [], programmes: [], departments: [],
   plan: 'pilot', limits: {}, branding: { logoUrl: '', colour: '' }, ...extra,
 });
 let seq = 0;
 const person = (campus: string, extra: Record<string, unknown> = {}) =>
   lib.User.create({ name: `Person ${(seq += 1)}`, email: `p${seq}@example.edu`, password: 'password123', campus, batch: '2025-27', year: 1, ...extra });
 const tokenOf = (url: string | null) => new URL(url!).searchParams.get('token')!;
+
+it('a college with one field is joined in that field, and nobody already there loses theirs', async () => {
+  const campus = 'One Field College';
+  const { id } = await lib.colleges.createCollege(operator, college(campus, { portals: ['law'] }));
+  const invited = async (email: string, portal: 'law' | 'engineering') => {
+    const { url } = await lib.invitations.invite(operator, { campus, email, role: 'student' });
+    const token = tokenOf(url);
+    assert.deepEqual((await lib.invitations.previewInvitation(token)).portals, ['law']);
+    return lib.invitations.acceptAsNewcomer(token, { name: 'Invited', password: 'a long password', studies: { portal, course: portal === 'law' ? 'BA LLB' : 'B.Tech', department: '', years: 4, year: 1 } });
+  };
+  await assert.rejects(invited('engineer@one.edu', 'engineering'), (error: { fields?: unknown }) => /do not|does not have that field/.test(JSON.stringify(error)));
+  // Refused before it was used, so the same link still works for the right field.
+  assert.equal(await lib.Invitation.countDocuments({ email: 'engineer@one.edu', acceptedAt: { $exists: false } }), 1);
+  await invited('lawyer@one.edu', 'law');
+
+  // The college turns to engineering. The lawyer stays one, and an admin can still correct their year.
+  await lib.colleges.updateCollege(operator, id, college(campus, { portals: ['engineering'] }));
+  const lawyer = (await lib.User.findOne({ email: 'lawyer@one.edu' }).lean())!;
+  assert.equal(lawyer.portal, 'law');
+  const admin = { ...operator, email: '', campus, role: 'admin' as const, isAdmin: true } as never;
+  await lib.people.setStudies(admin, String(lawyer._id), { portal: 'law', course: 'BA LLB', department: '', years: 5, year: 2 });
+  await assert.rejects(lib.people.setStudies(admin, String(lawyer._id), { portal: 'medicine', course: 'MBBS', department: '', years: 5, year: 2 }));
+});
 
 it('a college is created, changed and paused, each on its own audit log', async () => {
   const { id, key } = await lib.colleges.createCollege(operator, college('New Uni', { emailDomains: ['new.edu'] }));
@@ -80,7 +105,7 @@ it('an invitation makes a new account at the college, once', async () => {
   assert.equal(delivered, false, 'no email provider in tests, so the link is handed back');
   const token = tokenOf(url);
   assert.ok(!JSON.stringify(await lib.Invitation.find().lean()).includes(token), 'only a hash is stored');
-  assert.deepEqual(await lib.invitations.previewInvitation(token), { college: 'Invite Uni', email: 'dean@invite.edu', role: 'admin', hasAccount: false });
+  assert.deepEqual(await lib.invitations.previewInvitation(token), { college: 'Invite Uni', email: 'dean@invite.edu', role: 'admin', portals: [...PORTAL_IDS], hasAccount: false });
 
   const input = { name: 'The Dean', password: 'a long password' };
   const tries = await Promise.allSettled([lib.invitations.acceptAsNewcomer(token, input), lib.invitations.acceptAsNewcomer(token, input)]);

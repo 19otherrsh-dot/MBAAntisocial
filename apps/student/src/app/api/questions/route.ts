@@ -9,7 +9,8 @@ import InterviewQuestion from '@campus/core/models/InterviewQuestion';
 import Application from '@campus/core/models/Application';
 import { companyKeyOf } from '@campus/core/company';
 import { QUESTION_FRESHNESS_MONTHS } from '@campus/core/constants';
-import type { QueryFilter } from 'mongoose';
+import type { QueryFilter, SortOrder } from 'mongoose';
+import { matching } from '@campus/core/search/words';
 import type { IInterviewQuestion } from '@campus/core/models/InterviewQuestion';
 import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
 
@@ -46,17 +47,13 @@ export const GET = route({ query: questionQuerySchema }, async ({ actor, query }
   if (query.company) filter.companyKey = companyKeyOf(query.company);
   if (query.track) filter.track = query.track;
   if (query.roundType) filter.roundType = query.roundType;
-  if (query.search) filter.$text = { $search: query.search };
+  if (query.search) Object.assign(filter, matching(query.search));
 
-  const sort = query.search
-    ? { score: { $meta: 'textScore' } }
-    : query.sort === 'useful'
-      ? { upvoteCount: -1, askedAt: -1 }
-      : { askedAt: -1 };
+  const sort: Record<string, SortOrder> = query.sort === 'useful' ? { upvoteCount: -1, askedAt: -1 } : { askedAt: -1 };
 
   const [found, bank] = await Promise.all([
-    InterviewQuestion.find(filter, query.search ? { score: { $meta: 'textScore' } } : {})
-      .sort(sort as never)
+    InterviewQuestion.find(filter)
+      .sort(sort)
       .skip(skip)
       .limit(oneMore(query))
       .populate('contributor', CONTRIBUTOR_FIELDS)

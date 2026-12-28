@@ -84,7 +84,7 @@ function AppealForm({ appeal, foreign, onClose, onDone }: { appeal: Row | null; 
   });
   const bind = (field: 'title' | 'about' | 'goal' | 'suggested' | 'endsAt') => ({ value: form[field], onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }), error: save.fieldErrors[field] ?? save.fieldErrors[`${field}.0`] });
   return (
-    <Dialog open onClose={onClose} title={appeal ? 'Edit appeal' : 'New appeal'} footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={save.pending} onClick={() => save.run()}>{appeal ? 'Save' : 'Save as a draft'}</Button></>}>
+    <Dialog open onClose={onClose} title={appeal ? 'Edit appeal' : 'New appeal'} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.pending} onClick={() => save.run()}>{appeal ? 'Save' : 'Save as a draft'}</Button></>}>
       {save.error && !Object.keys(save.fieldErrors).length && <Banner variant="danger">{save.error}</Banner>}
       <Input label="What it is for" maxLength={100} placeholder="New library" {...bind('title')} />
       <Textarea label="Tell people about it" optional rows={5} maxLength={4000} hint="What changes when you reach it, and who it helps." {...bind('about')} />

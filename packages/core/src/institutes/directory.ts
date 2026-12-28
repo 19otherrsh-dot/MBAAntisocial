@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import type { CvFormat } from '../cv/format';
 import InstituteModel, { type AppId, type FeedReach, type IInstitute, type Pilot, type Programme } from '../models/Institute';
 import { CAMPUSES } from '../constants';
+import type { PortalId } from '../portals';
 import { env } from '../env';
 import connectDB from '../mongodb';
 
@@ -15,6 +16,8 @@ export interface Institute {
   openSignup: boolean;
   hosts: string[];
   branding: { logoUrl: string; colour: string };
+  /** None picked means every field: see `portalsAt`. */
+  portals: PortalId[];
   programmes: Programme[];
   departments: string[];
   apps: Record<AppId, boolean>;
@@ -49,7 +52,7 @@ export function slugify(name: string): string {
 export function defaultInstitute(key: string): Institute {
   return {
     id: null, key, name: key, slug: slugify(key), emailDomains: [], openSignup: true, hosts: [],
-    branding: { logoUrl: '', colour: '' }, programmes: [], departments: [],
+    branding: { logoUrl: '', colour: '' }, portals: [], programmes: [], departments: [],
     apps: { student: true, alumni: false }, feed: 'platform', alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, limited: false, status: 'active',
   };
 }
@@ -85,6 +88,7 @@ function toInstitute(doc: IInstitute): Institute {
     id: String(doc._id), key: doc.key, name: doc.name, slug: doc.slug,
     emailDomains: doc.emailDomains ?? [], openSignup: doc.openSignup ?? false, hosts: doc.hosts ?? [],
     branding: { logoUrl: doc.branding?.logoUrl ?? '', colour: doc.branding?.colour ?? '' },
+    portals: doc.portals ?? [],
     programmes: (doc.programmes ?? []).map(({ name, durationYears }) => ({ name, durationYears })),
     departments: doc.departments ?? [],
     apps: { student: doc.apps?.student ?? true, alumni: doc.apps?.alumni ?? false },

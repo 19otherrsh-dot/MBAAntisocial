@@ -32,7 +32,7 @@ export default function Refund({ path, payment, onClose, onDone }: { path: strin
   return (
     <Dialog
       open onClose={onClose} title={`Refund ${payment.name}`} description={`${payment.description}, ${inRupees(payment.amount)} paid.`}
-      footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button variant="danger" loading={refund.pending} disabled={!valid || reason.trim().length < 3} onClick={() => refund.run()}>Refund {valid ? inRupees(paise) : ''}</Button></>}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={refund.pending} disabled={!valid || reason.trim().length < 3} onClick={() => refund.run()}>Refund {valid ? inRupees(paise) : ''}</Button></>}
     >
       {byHand && <Banner variant="warning">This did not come through Razorpay, so it cannot go back that way. Send the money yourself, then record it here.</Banner>}
       {refund.error && <Banner variant="danger">{refund.error}</Banner>}

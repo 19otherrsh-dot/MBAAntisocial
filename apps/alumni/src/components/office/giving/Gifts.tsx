@@ -85,7 +85,7 @@ const today = () => new Date().toLocaleDateString('en-CA');
 function Record({ desk, appeals, onClose, onDone }: { desk: GivingDesk; appeals: GivingDesk['appeals']; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const [once] = useState(() => crypto.randomUUID());
-  const [form, setForm] = useState({ appeal: appeals[0].id, amount: '', how: 'cheque', reference: '', at: today(), email: '', gradYear: '' });
+  const [form, setForm] = useState({ appeal: (appeals.find(({ state }) => state === 'open') ?? appeals[0]).id, amount: '', how: 'cheque', reference: '', at: today(), email: '', gradYear: '' });
   const [shown, setShown] = useState<ShownAs | null>(null);
   const [donor, setDonor] = useState(() => startDonor('', null));
   const save = useAction(async () => {
@@ -98,7 +98,7 @@ function Record({ desk, appeals, onClose, onDone }: { desk: GivingDesk; appeals:
   });
   const bind = (field: keyof typeof form) => ({ value: form[field], onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }), error: save.fieldErrors[field] });
   return (
-    <Dialog open onClose={onClose} title="Record a gift" description="For money that came some other way. It counts towards the appeal and gets a receipt." footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={save.pending} onClick={() => save.run()}>Record it</Button></>}>
+    <Dialog open onClose={onClose} title="Record a gift" description="For money that came some other way. It counts towards the appeal and gets a receipt." footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.pending} onClick={() => save.run()}>Record it</Button></>}>
       {save.error && !Object.keys(save.fieldErrors).length && <Banner variant="danger">{save.error}</Banner>}
       {save.fieldErrors.fund && <Banner variant="danger">{save.fieldErrors.fund}</Banner>}
       <Select label="Appeal" options={appeals.map(({ id, title }) => ({ value: id, label: title }))} {...bind('appeal')} />
@@ -128,7 +128,7 @@ function Details({ gift, deduct, onClose, onDone }: { gift: Row; deduct: boolean
     onDone();
   });
   return (
-    <Dialog open onClose={onClose} title={`${gift.donor.name}’s tax details`} description="For the yearly statement, and the certificate that comes of it." footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={save.pending} onClick={() => save.run()}>Save</Button></>}>
+    <Dialog open onClose={onClose} title={`${gift.donor.name}’s tax details`} description="For the yearly statement, and the certificate that comes of it." footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.pending} onClick={() => save.run()}>Save</Button></>}>
       {save.error && !Object.keys(save.fieldErrors).length && <Banner variant="danger">{save.error}</Banner>}
       <DonorFields value={donor} onChange={(next) => setDonor({ ...next, claim: true })} errors={save.fieldErrors} last={gift.hasId ? gift.donor : null} deduct={deduct} own={false} settled />
     </Dialog>

@@ -9,6 +9,8 @@ import { ADMIN_ROLES, MODERATOR_ROLES, PRIVILEGED_ROLES, STAFF_ROLES, type UserR
 import type { Actor } from '../api/handler';
 import { revokeAllSessions } from '../security/sessions';
 import { clear as clearTwoFactor } from '../security/two-factor';
+import { instituteFor } from '../institutes/directory';
+import { assertOffered } from '../portals/offered';
 import { place, studiesLine, type Studies } from '../portals/studies';
 
 /**
@@ -79,6 +81,7 @@ export async function changeRole(actor: Actor, userId: string, role: UserRole, r
 export async function setStudies(actor: Actor, userId: string, studies: Studies): Promise<void> {
   const user = await loadTarget(actor, userId);
   if (!STUDYING.includes(user.role)) throw ApiError.badRequest('Only students are in a year. Change their role first.');
+  assertOffered(await instituteFor(actor.campus), studies.portal, user.portal);
   const placed = place(studies);
   await changeMembership(userId, actor.campus, { ...placed, role: placed.senior ? 'mentor' : 'student' });
   await recordAudit({

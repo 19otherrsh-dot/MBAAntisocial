@@ -6,6 +6,7 @@ import { Bell as BellIcon, CheckCheck } from 'lucide-react';
 import { cn, timeAgo } from '@campus/core/utils';
 import { api } from '../client/api';
 import { useApiQuery } from '../client/hooks';
+import { useWayOut } from '../client/useWayOut';
 import styles from './bell.module.css';
 
 interface Row {
@@ -34,21 +35,15 @@ export default function Bell({ unread, setUnread, empty }: { unread: number; set
   const { data, loading, mutate, refetch } = useApiQuery<Loaded>(open ? '/api/notifications' : null, { limit: 20 });
   const rows = data?.notifications ?? [];
 
+  useWayOut(open, () => setOpen(false));
   // Not a modal, so it gets out of the way as soon as attention moves elsewhere.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
       if (!wrap.current?.contains(event.target as Node)) setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
     document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
+    return () => document.removeEventListener('mousedown', onPointerDown);
   }, [open]);
 
   // What was just loaded is the truth about how many are unread.

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { tooHeavy } from '@campus/core/testing/weight';
 import { wholeReads } from '@campus/core/testing/whole-reads';
 import { as } from './helpers';
 import { READ_ENDPOINTS } from './reads';
@@ -18,4 +19,17 @@ test('nothing a student reads goes through a whole collection', async ({ request
     for (const path of [...READ_ENDPOINTS, ...ASKED_FOR]) expect((await request.get(path)).status(), path).toBe(200);
   });
   expect(slow, 'Each of these needs an index that starts with what it filters by').toEqual([]);
+});
+
+test('no page is a long wait on a slow phone', async ({ browser }) => {
+  test.setTimeout(60_000);
+  // What the service worker keeps would be counted at its full size, and not as it was sent.
+  const page = await (await browser.newContext({ ...as('sneha'), serviceWorkers: 'block' })).newPage();
+  const heavy: string[] = [];
+  // The heaviest page there is, the ones opened most, and one with prices, whose sign once cost 131 KB.
+  for (const path of ['/cv', '/home', '/feed', '/offer-intel']) {
+    await page.goto(path);
+    heavy.push(...(await tooHeavy(page)));
+  }
+  expect(heavy).toEqual([]);
 });

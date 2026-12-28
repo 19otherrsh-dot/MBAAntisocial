@@ -70,7 +70,7 @@ export function Account({ path, account, title = 'Razorpay account', about, onCh
           {connect.error && !Object.keys(connect.fieldErrors).length && <Banner variant="danger">{connect.error}</Banner>}
           <Input label="Key ID" autoComplete="off" spellCheck={false} placeholder="rzp_live_…" value={form.keyId} onChange={(event) => setForm({ ...form, keyId: event.target.value })} error={connect.fieldErrors.keyId} />
           <Input label="Key secret" type="password" autoComplete="new-password" value={form.keySecret} onChange={(event) => setForm({ ...form, keySecret: event.target.value })} error={connect.fieldErrors.keySecret} />
-          <div className="row gap-2 wrap"><Button type="submit" loading={connect.pending}>Connect</Button>{changing && <Button variant="ghost" onClick={() => setChanging(false)}>Never mind</Button>}</div>
+          <div className="row gap-2 wrap"><Button type="submit" loading={connect.pending}>Connect</Button>{changing && <Button variant="ghost" onClick={() => setChanging(false)}>Cancel</Button>}</div>
         </form>
       )}
       {account && !changing && <div className="row gap-2 wrap"><Button variant="secondary" onClick={() => setChanging(true)}>Change keys</Button><Button variant="ghost" loading={disconnect.pending} onClick={() => disconnect.run()}>Disconnect</Button></div>}

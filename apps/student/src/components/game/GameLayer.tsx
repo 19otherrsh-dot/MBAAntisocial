@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { useWayOut } from '@campus/ui/client/useWayOut';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { useGame, type Celebration } from '@/lib/client/game';
@@ -87,22 +88,18 @@ function Stat({ label, value, suffix }: { label: string; value: number; suffix?:
 
 function CelebrationScreen({ celebration, onContinue }: { celebration: Celebration; onContinue: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
+  useWayOut(true, onContinue);
 
   useEffect(() => {
     playSound(celebration.kind === 'level' ? 'level' : 'success');
     const previouslyFocused = document.activeElement as HTMLElement | null;
     button.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onContinue();
-    };
-    document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
       previouslyFocused?.focus?.();
     };
-  }, [celebration.kind, onContinue]);
+  }, [celebration.kind]);
 
   return (
     <div className={styles.celebrateBackdrop} role="dialog" aria-modal="true" aria-labelledby="celebrate-title">

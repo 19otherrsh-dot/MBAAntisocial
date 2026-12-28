@@ -11,7 +11,7 @@ import { Banner } from '@campus/ui/Display';
 import { api, ApiClientError } from '@campus/ui/client/api';
 import SsoButtons from '@campus/ui/auth/SsoButtons';
 import type { PortalId } from '@campus/core/portals';
-import StudiesFields, { beginIn } from '@campus/ui/portals/StudiesFields';
+import StudiesFields, { beginIn, pickedFrom } from '@campus/ui/portals/StudiesFields';
 import { cn } from '@campus/core/utils';
 import styles from '@campus/ui/auth/auth.module.css';
 import type { Studies } from '@campus/core/portals/studies';
@@ -30,6 +30,7 @@ function passwordStrength(password: string): { filled: number; label: string; to
 interface CollegeOption {
   key: string;
   name: string;
+  portals: readonly PortalId[];
 }
 
 export default function RegisterForm({ colleges, preset, portal }: { colleges: CollegeOption[]; preset: string; /** The portal whose page they came from. */ portal: PortalId | null }) {
@@ -42,7 +43,10 @@ export default function RegisterForm({ colleges, preset, portal }: { colleges: C
     isAlumni: false,
     gradYear: '',
   });
-  const [studies, setStudies] = useState<Studies | null>(() => portal && beginIn(portal));
+  const [chosen, setStudies] = useState<Studies | null>(() => portal && beginIn(portal));
+  // Each college has its own fields, so another college can undo the choice.
+  const offered = colleges.find((college) => college.key === form.campus)?.portals;
+  const studies = pickedFrom(offered, chosen);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -229,7 +233,7 @@ export default function RegisterForm({ colleges, preset, portal }: { colleges: C
           required
         />
 
-        <StudiesFields value={studies} onChange={setStudies} errors={fieldErrors} finished={form.isAlumni} />
+        <StudiesFields offered={offered} value={studies} onChange={setStudies} errors={fieldErrors} finished={form.isAlumni} />
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '-4px' }}>
           <input

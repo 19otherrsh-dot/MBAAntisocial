@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 27 December 2026 · **Version:** 0.15.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 28 December 2026 · **Version:** 0.16.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -27,7 +27,8 @@ chooses who reads each post: their field at their college, their college, or eve
 college has its own. One college can also be set differently from the rest. No old post is ever shown to
 more people than its author chose.
 
-Apart from that, each college is closed: students sign in with their institute email and see only their
+A college can have every field or only some, picked under **Platform → Edit → Fields of study**. Where there is
+one, new students are not asked for it. Apart from that, each college is closed: students sign in with their institute email and see only their
 own campus. The alumni app is the same for every field. The main areas:
 
 | Area | What people do there |
@@ -69,8 +70,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 213 student, 133 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 64 student, 106 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 220 student, 133 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 66 student, 106 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -261,6 +262,7 @@ Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run
 **Version 0.11.0 changes data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live.
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
 **Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
+**Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -383,7 +385,7 @@ which fails with a readable message.
 | `CRON_SECRET` | Recommended | Authenticates the digest and reminder jobs |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Recommended | Error tracking (server, browser) |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional | Readable stack traces (source maps at build) |
-| `UPSTASH_REDIS_REST_URL`, `_TOKEN` | When >1 instance | Shared rate limits |
+| `UPSTASH_REDIS_REST_URL`, `_TOKEN` | Optional | Counts every rate limit across servers. Without it the database counts the ones that matter for safety |
 | `AUTH_GOOGLE_ID`, `_SECRET` | Optional | "Continue with Google". Redirect URI `<APP_URL>/api/auth/callback/google` |
 | `AUTH_MICROSOFT_ENTRA_ID_ID`, `_SECRET`, `_ISSUER` | Optional | "Continue with Microsoft". Redirect URI `<APP_URL>/api/auth/callback/microsoft-entra-id` |
 | `CALENDAR_SYNC` | Optional | `google`, `microsoft`, or both: calendars people can connect. See §4b first |
@@ -560,6 +562,10 @@ Measured on one local server and database holding 41 colleges, 90,000 people and
 | Standings across all colleges | 140 to 316 ms | about 14 ms |
 | Reminders to 900 people | only the first 500 of each kind were ever sent | all, in 1.5 s |
 
+What a page downloads the first time, compressed, is about 215 KB of code, of which 125 KB is the framework, and
+73 KB of font. On a mid-range phone on slow 4G that shows the content in about 2.8 seconds, and in 0.6 on a later
+visit. `tooHeavy` in `packages/core/src/testing/weight.ts` holds the ceilings, and a browser test keeps to them.
+
 The rules that keep it so, for whoever adds the next page:
 
 - **A list is read by an index, in the order it is shown,** a page at a time. Ask for one more than you show
@@ -567,6 +573,8 @@ The rules that keep it so, for whoever adds the next page:
 - **Nothing that grows lives inside something else.** Replies, reactions and scores have collections of their own.
 - **What a whole college asks for is worked out once** every few minutes (`remember`), or kept up to date as
   it changes. Each server remembers for itself, so two may differ by those few minutes.
+- **Search is by the beginnings of words,** inside one college: `foundBy` and `matching` in
+  `packages/core/src/search/words.ts`. "mark siz" finds "Size the market", in milliseconds among 33,000 questions.
 - **Anything done for everyone is done in batches,** can stop part-way, and carries on at the next run.
 
 ### The first day, at a college with nothing in it
@@ -585,6 +593,9 @@ Staff have a Today of their own (`components/today/StaffToday.tsx`). The daily q
 - What is seldom done to a card goes behind three dots: `Menu` in `packages/ui`.
 - Something worth knowing once is an `Explain`. A `Banner` is for what must be read before acting.
 - A button with no form around it uses `useButtonAction`, so that a failure is said and not swallowed.
+- A `Dialog` asks before it throws away more than a few words, whether it is left with Escape, the cross, a press
+  beside it, or Back on an Android phone. Anything else that lies over the page uses `useWayOut` for the same.
+  A form's way out says "Cancel". A yes-or-no question's says "Never mind", or what staying means.
 - One file to choose is a `FilePick`, and first things to do are a `Checklist`. Both are in `packages/ui`.
 - An empty page hides its filters until there is something to filter. When a filter is what emptied it, the page says that nothing matches, not that nothing is there.
 - Names of pages, buttons and labels have one capital letter, at the start. A page's heading is its name in the menu.
@@ -857,9 +868,6 @@ each time; against a long-running local server, restart it between runs or the
   students rely on them.
 - **With one feed for every college, students read strangers.** Reports and blocking are ready for that,
   but someone has to answer the reports: name a moderator at each college before it joins.
-- **Search looks for whole words.** "Market" finds "marketing"; "mark" does not. A search service is the
-  next step if people ask for more.
-- **Colleges cannot pick which fields they offer.** Every field is on the sign-up form everywhere.
 - **Only the student app has fields.** Its shared pages (jobs, whispers, costs) are the same for everyone.
 
 - **The alumni app's** name, "Alumni Network", is a placeholder.
@@ -916,7 +924,8 @@ each time; against a long-running local server, restart it between runs or the
   Deleting or moving an entry in Google or Outlook does not cancel or move the session.
 - **Openings go up unchecked.** The alumni office can take one down afterwards.
 - **Uploaded files are not scanned for viruses.** Only the type and size are checked.
-- **Rate limits** are per server instance unless the Upstash keys are set.
+- **Rate limits** that stop guessing, unwanted email and AI bills are counted in the database, across every
+  server. The rest only slow down one busy person, and each server counts them alone unless the Upstash keys are set.
 - **Auth.js is a beta release** (pinned exactly). Upgrade deliberately, with the E2E
   suite.
 - **Not externally verified:** no penetration test, no production load test, no real

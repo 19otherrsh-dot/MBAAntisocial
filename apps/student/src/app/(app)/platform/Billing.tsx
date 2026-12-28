@@ -197,7 +197,7 @@ function NewPrice({ desk, onClose, onDone }: { desk: BillingDesk; onClose: () =>
   });
   const bind = (field: keyof typeof form) => ({ value: form[field], onChange: (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value }), error: save.fieldErrors[`offering.${field}`] });
   return (
-    <Dialog open onClose={onClose} title="Add a price" footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={save.pending} onClick={() => save.run()}>Add it</Button></>}>
+    <Dialog open onClose={onClose} title="Add a price" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.pending} onClick={() => save.run()}>Add it</Button></>}>
       {save.error && !Object.keys(save.fieldErrors).length && <Banner variant="danger">{save.error}</Banner>}
       <Input label="Name" maxLength={60} placeholder="Both apps" {...bind('name')} />
       <Input label="Price for a year, ₹" inputMode="numeric" hint={desk.rate > 0 ? `Before GST. ${desk.rate}% is added.` : 'No GST is added, because you have not entered a GSTIN.'} {...bind('price')} />

@@ -107,15 +107,18 @@ function Feed() {
       {data ? <Composer key={String(open)} open={open} onPosted={(post) => mutate((feed) => ({ ...feed, posts: [post, ...feed.posts] }))} /> : <div className="skeleton" style={{ height: 72 }} />}
 
       <div className={styles.filters}>
-        <Segmented
-          ariaLabel="Whose posts" value={scope} onChange={setScope}
-          options={[
-            { value: 'all', label: 'Everyone' },
-            // Without other colleges in it, everyone is the college.
-            ...(open ? [{ value: 'college' as const, label: 'My college' }] : []),
-            { value: 'portal', label: portal.short },
-          ]}
-        />
+        {/* A college with one field and a feed of its own has only the one lot of posts. */}
+        {(open || (me && me.portals.length > 1)) && (
+          <Segmented
+            ariaLabel="Whose posts" value={scope} onChange={setScope}
+            options={[
+              { value: 'all', label: 'Everyone' },
+              // Without other colleges in it, everyone is the college.
+              ...(open ? [{ value: 'college' as const, label: 'My college' }] : []),
+              { value: 'portal', label: portal.short },
+            ]}
+          />
+        )}
         <Select
           aria-label="What kind of post" value={category} onChange={(event) => setCategory(event.target.value as PostCategory | 'all')}
           options={[{ value: 'all', label: 'Everything' }, ...POST_CATEGORIES.map((value) => ({ value, label: POST_CATEGORY_META[value].label }))]}

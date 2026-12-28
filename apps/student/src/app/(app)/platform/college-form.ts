@@ -1,4 +1,5 @@
 import { METRICS, type Metric, type PlanId } from '@campus/core/plans/registry';
+import { PORTAL_IDS, type PortalId } from '@campus/core/portals';
 import type { Branding } from '@/components/college/BrandingFields';
 import type { UsageLine } from '@/components/college/UsageBars';
 
@@ -15,6 +16,8 @@ export interface CollegeRow {
   openSignup: boolean;
   hosts: string[];
   branding: Branding;
+  /** None means all of them. */
+  portals: PortalId[];
   programmes: Array<{ name: string; durationYears: number }>;
   departments: string[];
   apps: { student: boolean; alumni: boolean };
@@ -33,6 +36,7 @@ export interface CollegeForm {
   hosts: string;
   apps: { student: boolean; alumni: boolean };
   feed: FeedReach;
+  portals: PortalId[];
   programmes: string;
   departments: string;
   plan: PlanId;
@@ -51,6 +55,7 @@ export function toForm(college: CollegeRow | null): CollegeForm {
     hosts: college?.hosts.join('\n') ?? '',
     apps: college?.apps ?? { student: true, alumni: false },
     feed: college?.feed ?? 'platform',
+    portals: college?.portals.length ? college.portals : [...PORTAL_IDS],
     programmes: college?.programmes.map((programme) => `${programme.name}, ${programme.durationYears}`).join('\n') ?? '',
     departments: college?.departments.join('\n') ?? '',
     plan: (college?.plan as PlanId) ?? 'pilot',

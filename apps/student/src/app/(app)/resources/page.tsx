@@ -192,10 +192,10 @@ function Resources({ asked }: { asked: string }) {
         </Banner>
       )}
 
-      <Segmented
+      {me && me.portals.length > 1 && <Segmented
         ariaLabel="Whose notes" value={mine ? 'mine' : 'all'} onChange={(value) => { setMine(value === 'mine'); setCourse(''); }}
         options={[{ value: 'mine', label: portal.short }, { value: 'all', label: 'Every field' }]}
-      />
+      />}
 
       {!bare && (
         <div className={styles.toolbar}>

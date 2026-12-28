@@ -106,3 +106,19 @@ it('a long conversation comes a page at a time, in order, with nothing missing o
   }
   assert.deepEqual(seen, Array.from({ length: 150 }, (_, i) => `m${i}`));
 });
+
+it('a limit on guessing holds across servers, and keeps nobody’s address', async () => {
+  const { consume, RATE_LIMITS } = await import('@campus/core/api/rate-limit');
+  const { default: RateWindow } = await import('@campus/core/models/RateWindow');
+  const key = '203.0.113.7|someone@example.edu';
+  // Together, as they would arrive at several servers.
+  const tries = await Promise.allSettled(Array.from({ length: RATE_LIMITS.login.limit + 3 }, () => consume('login', key)));
+  assert.equal(tries.filter(({ status }) => status === 'rejected').length, 3);
+  const windows = await RateWindow.find().lean();
+  assert.ok(windows.some(({ count }) => count === RATE_LIMITS.login.limit + 3));
+  assert.ok(!JSON.stringify(windows).includes('example.edu') && !JSON.stringify(windows).includes('203.0.113'));
+  // What only slows down one busy person is not worth a write each time.
+  const kept = windows.length;
+  await consume('write', 'someone');
+  assert.equal(await RateWindow.countDocuments(), kept);
+});

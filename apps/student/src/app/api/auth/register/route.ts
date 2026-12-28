@@ -9,6 +9,7 @@ import { issueToken, VERIFY_EMAIL_TTL_MS } from '@campus/core/tokens';
 import { sendVerificationEmail } from '@campus/core/email';
 import User from '@campus/core/models/User';
 import { track } from '@campus/core/analytics/track';
+import { assertOffered } from '@campus/core/portals/offered';
 import { place } from '@campus/core/portals/studies';
 
 /**
@@ -32,10 +33,13 @@ export const POST = publicRoute({ body: registerSchema, rateLimit: 'register' },
     );
   }
 
-  const decision = decideSignup(await institutes.byKey(body.campus), proven);
+  const institute = await institutes.byKey(body.campus);
+  const decision = decideSignup(institute, proven);
   if (!decision.allow) {
     throw ApiError.unprocessable('Some fields need fixing.', { [decision.field]: decision.message });
   }
+
+  assertOffered(institute!, body.studies.portal);
 
   const existing = await User.exists({ email: body.email });
   if (existing) {

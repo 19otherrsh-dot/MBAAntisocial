@@ -14,7 +14,16 @@ export function beginIn(portal: PortalId): Studies {
   return { portal, course: first.name, department: '', years: first.years, year: 1 };
 }
 
+/** What someone picked, if their college has it. Where there is only one field there is nothing to ask. */
+export function pickedFrom(offered: readonly PortalId[] | undefined, chosen: Studies | null): Studies | null {
+  if (!offered) return chosen;
+  if (chosen && offered.includes(chosen.portal)) return chosen;
+  return offered.length === 1 ? beginIn(offered[0]) : null;
+}
+
 interface StudiesFieldsProps {
+  /** The fields the college has. Left out, all of them. */
+  offered?: readonly PortalId[];
   /** Null until a field is picked, since a guess would be left standing. */
   value: Studies | null;
   onChange: (value: Studies) => void;
@@ -24,13 +33,15 @@ interface StudiesFieldsProps {
 }
 
 /** What someone studies. The field decides which portal they get, so it is asked first and explained. */
-export default function StudiesFields({ value, onChange, errors = {}, finished }: StudiesFieldsProps) {
+export default function StudiesFields({ offered, value, onChange, errors = {}, finished }: StudiesFieldsProps) {
   const say = useSay();
-  const pickField = (
+  // What someone studies already stays on the list, even where the college has stopped offering it.
+  const choices = EVERY_PORTAL.filter(({ id }) => !offered || offered.includes(id) || id === value?.portal);
+  const pickField = choices.length === 1 && value ? null : (
     <Select
       label={say('What do you study?')} name="portal" required value={value?.portal ?? ''} hint={value ? portalOf(value.portal).forWhom : undefined} error={errors['studies.portal'] ?? errors.studies}
       placeholder={say('Choose your field')} onChange={(event) => onChange(beginIn(event.target.value as PortalId))}
-      options={EVERY_PORTAL.map(({ id, name }) => ({ value: id, label: say(name) }))}
+      options={choices.map(({ id, name }) => ({ value: id, label: say(name) }))}
     />
   );
   if (!value) return pickField;

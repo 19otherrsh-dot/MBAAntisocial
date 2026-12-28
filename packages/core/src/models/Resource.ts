@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Model, type Types } from 'mongoose';
+import { foundBy } from '../search/words';
 import { RESOURCE_KINDS, type ResourceKind } from '../constants';
 import { PORTAL_IDS, type PortalId } from '../portals';
 
@@ -32,6 +33,8 @@ export interface IResource {
   upload?: Types.ObjectId;
 
   tags: string[];
+  /** What it is found by. Never read back. */
+  words?: string[];
   upvotes: Types.ObjectId[];
   upvoteCount: number;
   downloads: number;
@@ -98,6 +101,8 @@ const ResourceSchema = new Schema<IResource, ResourceModel>(
       },
     ],
 
+    words: foundBy('title', 'course', 'professor', 'tags', 'description'),
+
     honorCodeAffirmed: { type: Boolean, required: true },
 
     hiddenAt: { type: Date },
@@ -115,10 +120,7 @@ ResourceSchema.index({ campus: 1, downloads: -1, createdAt: -1 });
 ResourceSchema.index({ campus: 1, portal: 1, upvoteCount: -1, createdAt: -1 });
 ResourceSchema.index({ author: 1, createdAt: -1 });
 // The college comes first, so a search never reads another college's words.
-ResourceSchema.index(
-  { campus: 1, title: 'text', description: 'text', course: 'text', tags: 'text' },
-  { weights: { title: 10, course: 6, tags: 4, description: 1 }, name: 'resource_search_by_college' }
-);
+ResourceSchema.index({ campus: 1, words: 1 });
 
 const Resource =
   (mongoose.models.Resource as ResourceModel) ||

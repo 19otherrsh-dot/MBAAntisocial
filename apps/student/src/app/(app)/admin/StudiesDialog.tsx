@@ -10,6 +10,7 @@ import { useToast } from '@campus/ui/Toast';
 import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
 import StudiesFields from '@campus/ui/portals/StudiesFields';
+import { useMe } from '@/lib/client/me';
 
 export interface Student {
   _id: string;
@@ -24,6 +25,7 @@ export interface Student {
 /** Puts right what someone picked at sign-up. They cannot do it themselves, since it decides who may host. */
 export default function StudiesDialog({ person, onClose, onDone }: { person: Student; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
+  const { me } = useMe();
   const [studies, setStudies] = useState<Studies | null>(person.course ? { portal: person.portal, course: person.course, department: person.department, years: person.years, year: person.year } : null);
   const save = useAction(async () => {
     await api.patch('/api/admin/users', { action: 'set_studies', userId: person._id, studies });
@@ -41,7 +43,7 @@ export default function StudiesDialog({ person, onClose, onDone }: { person: Stu
       }
     >
       {save.error && <Banner variant="danger">{save.error}</Banner>}
-      <StudiesFields value={studies} onChange={setStudies} errors={save.fieldErrors} />
+      <StudiesFields offered={me?.portals} value={studies} onChange={setStudies} errors={save.fieldErrors} />
     </Dialog>
   );
 }

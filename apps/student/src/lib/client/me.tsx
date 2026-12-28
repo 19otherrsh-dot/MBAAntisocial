@@ -38,6 +38,8 @@ export interface Me {
   image: string;
   /** The college being looked at, by name. */
   campus: string;
+  /** The fields of study that college has. */
+  portals: readonly PortalId[];
   /** Every college they belong to. More than one shows a switcher. */
   colleges: Array<{ id: string; name: string; role: UserRole; active: boolean }>;
   isOperator: boolean;

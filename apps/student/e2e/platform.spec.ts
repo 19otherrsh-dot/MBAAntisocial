@@ -43,6 +43,11 @@ test('a college is added from the screen, and people join it with new and existi
   await form.getByRole('button', { name: 'Create college' }).click();
   await expect(form.getByText('Anyone can get an address there')).toBeVisible();
   await form.getByLabel('Email domains').fill('');
+  // A law college, so there is no field to ask its students about.
+  for (const field of await form.getByRole('group', { name: 'Fields of study' }).getByRole('button', { pressed: true }).allTextContents()) {
+    if (field !== 'Law') await form.getByRole('button', { name: field, exact: true }).click();
+  }
+  await expect(form.getByText('New students are not asked for their field.')).toBeVisible();
   await form.getByRole('button', { name: 'Create college' }).click();
   const card = page.getByRole('article', { name: COLLEGE });
   await expect(card.getByText('By invitation only')).toBeVisible();
@@ -65,6 +70,12 @@ test('a college is added from the screen, and people join it with new and existi
   // The link worked once.
   await dean.goto(adminLink);
   await expect(dean.getByText('expired or was already used')).toBeVisible();
+
+  // A student is asked for their course and year, and not for the only field there is.
+  const fresher = await visitor(browser);
+  await fresher.goto(await invite(page, `fresher-${run}@example.edu`, 'student'));
+  await expect(fresher.getByLabel('Course', { exact: true })).toHaveValue(/LLB/);
+  await expect(fresher.getByLabel('What do you study?')).toHaveCount(0);
 
   // Meera is at IIM Ahmedabad already. She joins with that account and moves between the two.
   const link = await invite(page, 'meera@iima.ac.in', 'alumni');
@@ -102,7 +113,10 @@ test('a college is added from the screen, and people join it with new and existi
   await expect.poll(sharesFeed, { timeout: 25_000 }).toBe(false);
   await open(dean, '/feed');
   await dean.getByLabel('Write a post').click();
-  await expect(dean.getByLabel('Who can read it').locator('option')).toHaveText(['Everyone here', 'Other fields here']);
+  // Everyone here studies law, so there is nobody to choose between.
+  await expect(dean.getByText(`Only people at ${COLLEGE} can read this.`)).toBeVisible();
+  await expect(dean.getByLabel('Who can read it')).toHaveCount(0);
+  await expect(dean.getByRole('tablist', { name: 'Whose posts' })).toHaveCount(0);
 
   // Paused, its people cannot get in; someone with another college still can.
   await page.getByRole('button', { name: `Pause ${COLLEGE}` }).click();

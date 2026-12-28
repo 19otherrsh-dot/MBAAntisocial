@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { institutes } from '@campus/core/institutes/directory';
 import { joinable } from '@campus/core/institutes/signup';
 import connectDB from '@campus/core/mongodb';
+import { portalsAt } from '@campus/core/portals/offered';
 import RegisterForm from './RegisterForm';
 import { isPortal } from '@campus/core/portals';
 
@@ -10,7 +11,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const { field } = await searchParams;
   const host = (await headers()).get('host') ?? '';
   await connectDB();
-  const colleges = joinable(await institutes.list(), 'student').map(({ key, name }) => ({ key, name }));
+  const colleges = joinable(await institutes.list(), 'student').map((college) => ({ key: college.key, name: college.name, portals: portalsAt(college) }));
   const own = await institutes.byHost(host);
   return <RegisterForm colleges={colleges} preset={colleges.some(({ key }) => key === own?.key) ? own!.key : ''} portal={isPortal(field) ? field : null} />;
 }

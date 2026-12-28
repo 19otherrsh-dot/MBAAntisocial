@@ -91,7 +91,7 @@ function OpenChapter({ onClose, onOpened }: { onClose: () => void; onOpened: () 
     onOpened();
   });
   return (
-    <Dialog open onClose={onClose} title="Open a chapter" footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={create.pending} disabled={chapter.name.trim().length < 2} onClick={() => create.run()}>Open it</Button></>}>
+    <Dialog open onClose={onClose} title="Open a chapter" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={create.pending} disabled={chapter.name.trim().length < 2} onClick={() => create.run()}>Open it</Button></>}>
       {create.error && !create.fieldErrors.name && <Banner variant="danger">{create.error}</Banner>}
       <Input label="Name" placeholder="Pune" maxLength={80} value={chapter.name} onChange={(event) => setChapter({ ...chapter, name: event.target.value })} error={create.fieldErrors.name} />
       <Select label="Kind" value={chapter.kind} onChange={(event) => setChapter({ ...chapter, kind: event.target.value })} options={Object.entries(KIND).map(([value, label]) => ({ value, label }))} />

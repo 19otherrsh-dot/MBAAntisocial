@@ -12,13 +12,16 @@ import { api, ApiClientError, errorMessage } from '../client/api';
 import { useAction } from '../client/hooks';
 import styles from './auth.module.css';
 import { rich, useSay } from '../Words';
-import StudiesFields from '../portals/StudiesFields';
+import StudiesFields, { pickedFrom } from '../portals/StudiesFields';
+import type { PortalId } from '@campus/core/portals';
 import type { Studies } from '@campus/core/portals/studies';
 
 interface Preview {
   college: string;
   email: string;
   role: UserRole;
+  /** The fields of study the college has. */
+  portals: readonly PortalId[];
   hasAccount: boolean;
 }
 
@@ -78,14 +81,15 @@ const goTo = (path: string) => window.location.assign(path);
 const STUDYING: readonly UserRole[] = ['student', 'mentor'];
 
 /** Students say what they study, alumni when they were here, and staff neither. */
-function useStanding(role: UserRole) {
+function useStanding({ role, portals }: Preview) {
   const say = useSay();
   const studying = STUDYING.includes(role);
-  const [studies, setStudies] = useState<Studies | null>(null);
+  const [chosen, setStudies] = useState<Studies | null>(null);
+  const studies = pickedFrom(portals, chosen);
   const [batch, setBatch] = useState('');
 
   const fields = studying ? (
-    <StudiesFields value={studies} onChange={setStudies} />
+    <StudiesFields offered={portals} value={studies} onChange={setStudies} />
   ) : role === 'alumni' ? (
     <Input label={say('Batch')} placeholder="2019-21" value={batch} onChange={(event) => setBatch(event.target.value)} maxLength={20} required />
   ) : null;
@@ -96,7 +100,7 @@ function useStanding(role: UserRole) {
 
 function JoinWithAccount({ token, invitation }: { token: string; invitation: Preview }) {
   const say = useSay();
-  const standing = useStanding(invitation.role);
+  const standing = useStanding(invitation);
   const [wrongAccount, setWrongAccount] = useState(false);
   const signInFirst = `/login?callbackUrl=${encodeURIComponent(`/invite?token=${token}`)}`;
 
@@ -149,7 +153,7 @@ function JoinWithAccount({ token, invitation }: { token: string; invitation: Pre
 
 function CreateAccount({ token, invitation }: { token: string; invitation: Preview }) {
   const say = useSay();
-  const standing = useStanding(invitation.role);
+  const standing = useStanding(invitation);
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [awaitingEmail, setAwaitingEmail] = useState(false);

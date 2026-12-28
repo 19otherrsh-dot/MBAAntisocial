@@ -110,7 +110,7 @@ function TaxDetails({ gift, onClose, onDone }: { gift: OneGift; onClose: () => v
     onDone();
   });
   return (
-    <Dialog open onClose={onClose} title="Add tax details" description={`So that your college can give you a certificate in ${LAW.certificate}. This covers your other gifts this year too.`} footer={<><Button variant="ghost" onClick={onClose}>Not now</Button><Button loading={save.pending} onClick={() => save.run()}>Save</Button></>}>
+    <Dialog open onClose={onClose} title="Add tax details" description={`So that your college can give you a certificate in ${LAW.certificate}. This covers your other gifts this year too.`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.pending} onClick={() => save.run()}>Save</Button></>}>
       {save.error && !Object.keys(save.fieldErrors).length && <Banner variant="danger">{save.error}</Banner>}
       <DonorFields value={donor} onChange={(next) => setDonor({ ...next, claim: true, keepId: false })} errors={save.fieldErrors} last={null} deduct settled />
     </Dialog>

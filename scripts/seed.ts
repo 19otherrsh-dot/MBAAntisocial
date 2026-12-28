@@ -38,6 +38,7 @@ import PlacementSeason from '@campus/core/models/PlacementSeason';
 import CompanyVisit, { type ICompanyVisit } from '@campus/core/models/CompanyVisit';
 import AiUsage from '@campus/core/models/AiUsage';
 import AiQuotaCounter from '@campus/core/models/AiQuotaCounter';
+import RateWindow from '@campus/core/models/RateWindow';
 import { campusMonthly, monthKey } from '@campus/core/ai-usage/quotas';
 import Message from '@campus/core/models/Message';
 import { CLASSMATE_EMAILS, clearPrep, seedPrep } from './seed-prep';
@@ -165,6 +166,8 @@ async function seed() {
       User.deleteMany({ _id: { $in: existingIds } }),
     ]);
   }
+  // Whatever was being counted starts again, or a few runs in an hour would be refused as guessing.
+  await RateWindow.deleteMany({});
   await clearPrep(CAMPUS, existingIds);
   await clearAlumni();
   await CaseComp.deleteMany({ source: 'curated' });

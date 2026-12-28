@@ -71,7 +71,7 @@ function Describe({ id, about: before, onClose, onSaved }: { id: string; about: 
   const [about, setAbout] = useState(before);
   const save = useAction(async () => { await api.patch(`/api/chapters/${id}`, { about }); onSaved(); });
   return (
-    <Dialog open onClose={onClose} title="About this chapter" footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={save.pending} onClick={() => save.run()}>Save</Button></>}>
+    <Dialog open onClose={onClose} title="About this chapter" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.pending} onClick={() => save.run()}>Save</Button></>}>
       {save.error && <Banner variant="danger">{save.error}</Banner>}
       <Textarea label="About" rows={4} maxLength={300} showCount value={about} onChange={(event) => setAbout(event.target.value)} />
     </Dialog>
@@ -82,7 +82,7 @@ function AddLead({ id, chapter, onClose, onAdded }: { id: string; chapter: strin
   const [person, setPerson] = useState<Picked | null>(null);
   const add = useAction(async () => { await api.patch('/api/office/chapters', { id, user: person!.id, leads: true }); onAdded(); });
   return (
-    <Dialog open onClose={onClose} title={`Who leads ${chapter}?`} description="They can describe the chapter and run free events for its members. They see nothing of other chapters, payments, or your records." footer={<><Button variant="ghost" onClick={onClose}>Never mind</Button><Button loading={add.pending} disabled={!person} onClick={() => add.run()}>Make them a lead</Button></>}>
+    <Dialog open onClose={onClose} title={`Who leads ${chapter}?`} description="They can describe the chapter and run free events for its members. They see nothing of other chapters, payments, or your records." footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={add.pending} disabled={!person} onClick={() => add.run()}>Make them a lead</Button></>}>
       {add.error && <Banner variant="danger">{add.error}</Banner>}
       <PersonPicker label="Find someone" value={person} onChange={setPerson} />
     </Dialog>

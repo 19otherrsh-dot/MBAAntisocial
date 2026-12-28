@@ -468,6 +468,9 @@
   flex-wrap: wrap;
 }
 
+.dialogAsk { flex: 1 1 200px; align-self: center; font-size: var(--t-sm); font-weight: 560; }
+@media (max-width: 640px) { .dialogAsk { flex-basis: 100%; } }
+
 .dialogClose {
   display: flex;
   align-items: center;

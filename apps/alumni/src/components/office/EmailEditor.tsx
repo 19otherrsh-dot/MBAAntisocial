@@ -56,13 +56,18 @@ export default function EmailEditor({ onLeave }: { onLeave: (sent: boolean) => v
     const { to } = await api.post<{ to: string }>('/api/office/emails', { action: 'test', kind, ...draft, criteria: {} });
     toast.success('Test sent', to);
   });
+  const untouched = starter(viewer.college)[kind];
+  const back = async () => {
+    const written = draft.subject !== untouched.subject || draft.body !== untouched.body;
+    if (!written || (await confirm({ title: 'Leave this email?', body: 'It is not kept, so you would have to write it again.', confirmLabel: 'Leave it', cancelLabel: 'Keep writing', destructive: true }))) onLeave(false);
+  };
   const error = send.error ?? test.error;
   const fieldErrors = { ...test.fieldErrors, ...send.fieldErrors };
 
   return (
     <>
       <Head title="Write an email" body={MAIL_KIND_COPY[kind].hint}>
-        <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => onLeave(false)}>Back</Button>
+        <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={back}>Back</Button>
       </Head>
       <form className={styles.stack} noValidate onSubmit={(event) => { event.preventDefault(); void send.run(); }}>
         {error && Object.keys(fieldErrors).length === 0 && <Banner variant="danger">{error}</Banner>}

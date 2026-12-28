@@ -13,6 +13,7 @@ import Message from '@campus/core/models/Message';
 import { analyticsEnabled, track } from '@campus/core/analytics/track';
 import { collegesOf } from '@campus/core/membership/colleges';
 import { changeMembership, type MembershipChange } from '@campus/core/membership/service';
+import { assertOffered, portalsAt } from '@campus/core/portals/offered';
 import { place } from '@campus/core/portals/studies';
 import { refreshPlace } from '@campus/core/league/week';
 
@@ -53,6 +54,7 @@ export const GET = route({}, async ({ actor }) => {
       email: user.email,
       image: user.image ?? '',
       campus: actor.campusName ?? actor.campus,
+      portals: portalsAt(institute),
       batch: actor.batch,
       portal: actor.portal,
       course: actor.course,
@@ -136,6 +138,7 @@ export const PATCH = route(
       if (current?.onboardedAt) {
         throw ApiError.forbidden('Your course and year are set at sign-up. Ask a campus admin to correct them.');
       }
+      assertOffered(await instituteFor(actor.campus), body.studies.portal, actor.portal);
       const placed = place(body.studies);
       // Alumni finished when they finished, whatever year their course has got to now.
       Object.assign(standing, actor.role === 'alumni' ? { ...placed, year: placed.years, senior: true, batch: actor.batch } : placed);

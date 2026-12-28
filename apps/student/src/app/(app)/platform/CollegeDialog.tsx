@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { EVERY_PORTAL } from '@campus/core/portals';
+import { cn } from '@campus/core/utils';
 import { METRIC_META, METRICS, PLAN_IDS, PLANS, type PlanId } from '@campus/core/plans/registry';
 import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
@@ -45,7 +47,7 @@ export default function CollegeDialog({ college, onClose, onDone }: CollegeDialo
           <Button variant="ghost" onClick={onClose} disabled={save.pending}>
             Cancel
           </Button>
-          <Button onClick={() => save.run()} loading={save.pending} disabled={!form.name.trim()}>
+          <Button onClick={() => save.run()} loading={save.pending} disabled={!form.name.trim() || form.portals.length === 0}>
             {college ? 'Save' : 'Create college'}
           </Button>
         </>
@@ -106,6 +108,20 @@ export default function CollegeDialog({ college, onClose, onDone }: CollegeDialo
         rows={2}
         optional
       />
+
+      <fieldset className={collegeStyles.group}>
+        <legend>Fields of study</legend>
+        <div className={styles.checkGrid}>
+          {EVERY_PORTAL.map(({ id, name }) => {
+            const on = form.portals.includes(id);
+            return (
+              <button key={id} type="button" aria-pressed={on} className={cn(styles.checkTile, on && styles.checkTileActive)} onClick={() => set('portals', on ? form.portals.filter((each) => each !== id) : [...form.portals, id])}>{name}</button>
+            );
+          })}
+        </div>
+        <p className={styles.settingsHint}>{form.portals.length === 1 ? 'New students are not asked for their field.' : 'New students pick from these.'} Whoever is here already keeps theirs.</p>
+        {problem('portals') && <Banner variant="danger">{problem('portals')}</Banner>}
+      </fieldset>
 
       <div className={styles.checkGrid}>
         <Textarea

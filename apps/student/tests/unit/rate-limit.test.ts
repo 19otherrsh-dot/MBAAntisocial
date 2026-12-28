@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { consume } from '@campus/core/api/rate-limit';
 import { ApiError } from '@campus/core/api/errors';
 
+// The database keeps some of these counts. Here there is none.
+delete process.env.MONGODB_URI;
 const realFetch = globalThis.fetch;
 
 afterEach(() => {

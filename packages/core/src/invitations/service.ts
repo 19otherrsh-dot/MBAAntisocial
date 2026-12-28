@@ -13,6 +13,7 @@ import { membershipAt } from '../membership/access';
 import { joinCollege } from '../membership/service';
 import { assertRoomForMember } from '../plans/usage';
 import { hashToken, issueToken, VERIFY_EMAIL_TTL_MS } from '../tokens';
+import { assertOffered, portalsAt, usualPortalAt } from '../portals/offered';
 import { place, type Studies } from '../portals/studies';
 
 const INVITATION_TTL_MS = 14 * 24 * 3_600_000;
@@ -104,6 +105,7 @@ export async function previewInvitation(raw: string) {
     college: institute.name,
     email: invitation.email,
     role: invitation.role,
+    portals: portalsAt(institute),
     hasAccount: Boolean(await User.exists({ email: invitation.email })),
   };
 }
@@ -128,8 +130,10 @@ export interface Standing {
 }
 
 /** Staff have no batch of their own; everyone else gives theirs, or keeps what is on their account. */
-function standingOf(invitation: IInvitation, given: Standing, account?: { batch: string }) {
-  const placed = place(given.studies ?? { portal: 'general', course: '', department: '', years: 3, year: invitation.role === 'student' ? 1 : 3 });
+async function standingOf(invitation: IInvitation, given: Standing, account?: { batch: string }) {
+  const institute = await instituteFor(invitation.campus);
+  if (given.studies) assertOffered(institute, given.studies.portal);
+  const placed = place(given.studies ?? { portal: usualPortalAt(institute), course: '', department: '', years: 3, year: invitation.role === 'student' ? 1 : 3 });
   const staff = STAFF_ROLES.includes(invitation.role) || OFFICE_ROLES.includes(invitation.role);
   return {
     ...placed,
@@ -158,10 +162,12 @@ export async function acceptAsMember(raw: string, userId: string, standing: Stan
   if (!user || user.email !== invitation.email) {
     throw ApiError.forbidden(`This invitation is for ${invitation.email}. Sign in with that address to accept it.`);
   }
+  // Worked out first, so that a field the college does not have leaves the invitation unused.
+  const theirs = await standingOf(invitation, standing, user);
   await redeem(invitation, () =>
     joinCollege(userId, {
       campus: invitation.campus,
-      ...standingOf(invitation, standing, user),
+      ...theirs,
       ...vouchedFor(invitation),
     })
   );
@@ -178,13 +184,14 @@ export async function acceptAsNewcomer(raw: string, input: Standing & { name: st
   }
   // A link that was emailed proves the address. One that was passed on does not.
   const verification = !invitation.delivered && env.requireEmailVerification ? issueToken(VERIFY_EMAIL_TTL_MS) : null;
+  const standing = await standingOf(invitation, input);
   const user = await redeem(invitation, () =>
     User.create({
       name: input.name,
       email: invitation.email,
       password: input.password,
       campus: invitation.campus,
-      ...standingOf(invitation, input),
+      ...standing,
       badges: invitation.role === 'alumni' ? ['alumni'] : [],
       ...vouchedFor(invitation),
       ...(invitation.delivered ? { emailVerifiedAt: new Date() } : {}),

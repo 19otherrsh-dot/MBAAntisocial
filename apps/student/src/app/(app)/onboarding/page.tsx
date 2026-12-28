@@ -16,7 +16,7 @@ import Aims from '@/components/profile/Aims';
 import styles from '../app.module.css';
 import { portalOf } from '@campus/core/portals';
 import { isSenior, type Studies } from '@campus/core/portals/studies';
-import StudiesFields from '@campus/ui/portals/StudiesFields';
+import StudiesFields, { pickedFrom } from '@campus/ui/portals/StudiesFields';
 
 /**
  * A single short step after sign-up.
@@ -36,7 +36,7 @@ export default function OnboardingPage() {
   const [optIn, setOptIn] = useState(false);
   // Pre-filled from the account; confirmed here because single sign-on cannot know it.
   const [chosen, setStudies] = useState<Studies | null>(null);
-  const studies = chosen ?? (me?.course ? { portal: me.portal, course: me.course, department: me.department, years: me.years, year: me.year } : null);
+  const studies = pickedFrom(me?.portals, chosen ?? (me?.course ? { portal: me.portal, course: me.course, department: me.department, years: me.years, year: me.year } : null));
   const portal = portalOf(studies?.portal ?? me?.portal);
   const offers = pickedOffers ?? [...portal.sessions];
   const mayHost = Boolean(me?.canMentor) || (studies !== null && isSenior(studies));
@@ -92,7 +92,7 @@ export default function OnboardingPage() {
             This decides which tools and words you get, and whether you can host sessions for juniors. It is fixed once you finish.
           </p>
         </div>
-        <StudiesFields value={studies} onChange={setStudies} errors={finish.fieldErrors} finished={me.role === 'alumni'} />
+        <StudiesFields offered={me.portals} value={studies} onChange={setStudies} errors={finish.fieldErrors} finished={me.role === 'alumni'} />
       </section>
 
       <section className={styles.settingsGroup}>

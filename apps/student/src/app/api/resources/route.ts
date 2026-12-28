@@ -13,7 +13,8 @@ import { endingOf } from '@campus/core/uploads/kinds';
 import { claimUpload, linkTo, removeUploads } from '@campus/core/uploads/service';
 import Resource from '@campus/core/models/Resource';
 import User from '@campus/core/models/User';
-import type { QueryFilter } from 'mongoose';
+import type { QueryFilter, SortOrder } from 'mongoose';
+import { matching } from '@campus/core/search/words';
 import type { IResource } from '@campus/core/models/Resource';
 import { FIVE_MINUTES, forget, remember } from '@campus/core/cache';
 import type { PortalId } from '@campus/core/portals';
@@ -39,7 +40,7 @@ export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }
   if (query.mine) filter.portal = actor.portal;
   if (query.course) filter.course = query.course;
   if (query.kind) filter.kind = query.kind;
-  if (query.search) filter.$text = { $search: query.search };
+  if (query.search) Object.assign(filter, matching(query.search));
 
   /*
    * Sorting happens in the database against the maintained `upvoteCount`
@@ -47,20 +48,13 @@ export const GET = route({ query: resourceQuerySchema }, async ({ actor, query }
    * orders by array contents, not length — then re-sorted the current page in
    * JavaScript, so "most upvoted" only ever ranked twenty arbitrary rows.
    */
-  const sort: Record<string, unknown> = query.search
-    ? { score: { $meta: 'textScore' } }
-    : query.sort === 'upvotes'
-      ? { upvoteCount: -1, createdAt: -1 }
-      : query.sort === 'downloads'
-        ? { downloads: -1, createdAt: -1 }
-        : { createdAt: -1 };
-
-  const projection = query.search ? { score: { $meta: 'textScore' } } : {};
+  const sort: Record<string, SortOrder> =
+    query.sort === 'upvotes' ? { upvoteCount: -1, createdAt: -1 } : query.sort === 'downloads' ? { downloads: -1, createdAt: -1 } : { createdAt: -1 };
 
   const shelf = query.mine ? actor.portal : 'all';
   const [found, courses] = await Promise.all([
-    Resource.find(filter, projection)
-      .sort(sort as never)
+    Resource.find(filter)
+      .sort(sort)
       .skip(skip)
       .limit(oneMore(query))
       .populate('author', AUTHOR_FIELDS)
