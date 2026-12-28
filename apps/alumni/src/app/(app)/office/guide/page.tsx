@@ -97,7 +97,7 @@ const TOPICS: readonly Topic[] = [
     title: 'When something goes wrong',
     steps: [
       <>Someone says they never asked for your email: find them in <To href="/office/records">Records</To> and delete or correct the record. Every invitation also has a link that does this for them.</>,
-      <>A post is abusive or false: open <To href="/office/reports">Reported posts</To> and take it down, or keep it if it is fine.</>,
+      <>A post is abusive or false: open <To href="/office/reports">Reported posts</To> and hide it, or only the reply that is the trouble, or keep it if it is fine. What you hide can be put back.</>,
       <>You think someone has seen what they should not have: write down what you saw and when, change nothing, and tell your college’s data protection contact and the platform team the same day. The law sets short deadlines for this.</>,
       <>You are leaving the job: ask your college’s administrator to invite whoever takes over, then to remove your access. Do not hand over your password.</>,
     ],

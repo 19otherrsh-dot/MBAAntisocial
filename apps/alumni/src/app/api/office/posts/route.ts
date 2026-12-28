@@ -1,10 +1,17 @@
 import { z } from 'zod';
 import { ok, route } from '@campus/core/api/handler';
-import { decideReport, reportedPosts } from '@/lib/feed/service';
+import { decidePost, decideReply, hiddenPosts, POST_DECISIONS, reportedPosts } from '@/lib/feed/reports';
 import { objectId } from '@/lib/joining/schemas';
 
-export const GET = route({ requireAlumniOffice: true }, async ({ actor }) => ok({ posts: await reportedPosts(actor.campus) }));
-export const POST = route({ requireAlumniOffice: true, body: z.object({ id: objectId, keep: z.boolean() }), rateLimit: 'write' }, async ({ actor, body }) => {
-  await decideReport(actor, body.id, body.keep);
+const query = z.object({ show: z.enum(['waiting', 'hidden']).default('waiting') });
+export const GET = route({ requireAlumniOffice: true, query }, async ({ actor, query: { show } }) => ok({ posts: await (show === 'hidden' ? hiddenPosts : reportedPosts)(actor.campus) }));
+
+const body = z.union([
+  z.object({ id: objectId, decision: z.enum(POST_DECISIONS) }).strict(),
+  z.object({ id: objectId, reply: objectId, hide: z.boolean() }).strict(),
+]);
+export const POST = route({ requireAlumniOffice: true, body, rateLimit: 'write' }, async ({ actor, body: asked }) => {
+  if ('reply' in asked) await decideReply(actor, asked.id, asked.reply, asked.hide);
+  else await decidePost(actor, asked.id, asked.decision);
   return ok({ done: true });
 });

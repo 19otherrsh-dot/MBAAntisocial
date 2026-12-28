@@ -189,7 +189,7 @@ function Messages() {
   const conversations = list.data?.conversations ?? [];
   const peer = thread.data?.peer;
 
-  if (!peerId && !list.loading && conversations.length === 0) {
+  if (!peerId && list.data && conversations.length === 0) {
     return (
       <>
         <h2 className={styles.pageTitle}>Messages</h2>
@@ -213,7 +213,9 @@ function Messages() {
       <aside className={chat.list} aria-label="Conversations">
         <div className={chat.listHead}>Messages</div>
         <div className={chat.listBody}>
-          {list.loading ? (
+          {!list.data && list.error ? (
+            <LoadProblem error={list.error} />
+          ) : list.loading ? (
             <div className="skeleton" style={{ height: 64 }} />
           ) : conversations.length === 0 ? (
             <p className={chat.listHint}>This is your first conversation.</p>

@@ -34,6 +34,7 @@ export const load = async () => ({
   profile: await import('@/lib/people/profile'),
   chapters: await import('@/lib/people/chapters'),
   feed: await import('@/lib/feed/service'),
+  reports: await import('@/lib/feed/reports'),
   records: await import('@/lib/records/service'),
   mailJob: await import('@/lib/mail/job'),
   preferences: await import('@/lib/mail/preferences'),

@@ -6,6 +6,7 @@ import type { GivingSetup as SetupData } from '@campus/core/giving/office';
 import type { PaymentSetup } from '@campus/core/payments/account';
 import { LAW } from '@campus/core/giving/law';
 import { formatDate } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import ButtonLink from '@campus/ui/ButtonLink';
 import { Banner, Chip } from '@campus/ui/Display';
@@ -81,8 +82,9 @@ function Accountant({ setup, onChanged }: { setup: SetupData; onChanged: () => v
 }
 
 function Foreign({ fcra }: { fcra: string }) {
-  const { data, mutate } = useApiQuery<PaymentSetup>(fcra ? '/api/office/payments/setup' : null);
-  if (!fcra || !data) return null;
+  const { data, error, mutate } = useApiQuery<PaymentSetup>(fcra ? '/api/office/payments/setup' : null);
+  if (!fcra) return null;
+  if (!data) return <LoadProblem error={error} />;
   // Swapped in place, so that the webhook secret stays on screen: it is shown once.
   const update = async () => { const now = await api.get<PaymentSetup>('/api/office/payments/setup'); mutate(() => now); };
   return (

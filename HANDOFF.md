@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 28 December 2026 · **Version:** 0.19.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 28 December 2026 · **Version:** 0.20.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -70,8 +70,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 227 student, 136 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 74 student, 110 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 227 student, 137 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 75 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -263,7 +263,7 @@ Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
 **Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
 **Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones. Version 0.17.0 changes no data.
-**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Version 0.19.0 changes no data and adds indexes: run `npm run db:indexes`.
+**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Versions 0.19.0 and 0.20.0 change no data and add indexes: run `npm run db:indexes`.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -610,6 +610,9 @@ reported by ten people is there once, and one decision closes all ten and tells 
 again by more reports, only by a moderator. The exception is a practice topic, whose words are replaced when it is hidden. A suspended account is restored by an admin, under **Admin → People**.
 Something new to report is an entry in `REPORT_TARGETS`, with `hide` and `show`, and a new kind of decision is an entry in `RULES`.
 
+The alumni app has the same for its own posts, in `apps/alumni/src/lib/feed/reports.ts`: what the office hides is under **Hidden** and can be put back, one reply can be hidden
+without the post, and a post the office has looked at is no longer hidden by reports alone.
+
 ### When the connection drops
 
 `packages/ui/src/client/connection.ts` knows whether the server can be reached, and one line at the bottom of either app says when it cannot. What was on
@@ -632,6 +635,7 @@ connection shows an offline page at its own address, which opens the real one by
 - Something worth knowing once is an `Explain`. A `Banner` is for what must be read before acting.
 - What a page asked for and did not get is a `LoadProblem`. It offers to try again when that could help, and `useApiQuery` tries again by itself.
   Say that something does not exist only when the server said so, never because it could not be reached.
+  `silences` in `packages/core/src/testing/nothing-comes.ts` holds every page of both apps to it: each is opened while nothing it asks for comes, and has to say so.
 - Words someone may leave half-written use `useDraft`, and are there when they come back. Signing out forgets them.
 - A page is one file until a part of it can stand alone. Its cards, forms and types then sit beside it in the same folder.
 - A button with no form around it uses `useButtonAction`, so that a failure is said and not swallowed.

@@ -1,5 +1,6 @@
 'use client';
 
+import LoadProblem from '@campus/ui/LoadProblem';
 import { Switch } from '@campus/ui/Field';
 import { useToast } from '@campus/ui/Toast';
 import { api, errorMessage } from '@campus/ui/client/api';
@@ -8,12 +9,12 @@ import styles from '@/app/(app)/app.module.css';
 
 export default function Emails() {
   const toast = useToast();
-  const { data, mutate } = useApiQuery<{ email: boolean }>('/api/me/emails');
+  const { data, error, mutate } = useApiQuery<{ email: boolean }>('/api/me/emails');
   const set = (email: boolean) => {
     mutate(() => ({ email }));
     api.patch('/api/me/emails', { email }).catch((error) => { mutate(() => ({ email: !email })); toast.error('That was not saved', errorMessage(error)); });
   };
-  if (!data) return null;
+  if (!data) return <LoadProblem error={error} />;
   return (
     <section className={styles.card} aria-labelledby="email-me">
       <h2 id="email-me" className={styles.section}>Email me</h2>

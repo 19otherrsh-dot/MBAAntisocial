@@ -1,9 +1,7 @@
 import { Types } from 'mongoose';
 import { z } from 'zod';
 import { ApiError } from '@campus/core/api/errors';
-import { recordAudit } from '@campus/core/audit';
-import type { Actor } from '@campus/core/api/handler';
-import AlumniPost, { POST_MAX, REPLY_MAX, type IAlumniPost } from '@campus/core/models/AlumniPost';
+import AlumniPost, { POST_MAX, REPLY_MAX, type IAlumniPost, type IAlumniReply } from '@campus/core/models/AlumniPost';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import Chapter from '@campus/core/models/Chapter';
 import User from '@campus/core/models/User';
@@ -37,13 +35,13 @@ const readable = async (member: Member) => {
   return { $and: [readableBy(member.actor.campus, readerOf(member), mine(member)), ...(apart.length ? [{ $or: [{ official: true }, { author: { $nin: apart } }] }] : [])] };
 };
 
-async function chapterNames(campus: string): Promise<(id: string) => string> {
+export async function chapterNames(campus: string): Promise<(id: string) => string> {
   const names = new Map((await Chapter.find({ campus }).select('name').lean()).map(({ _id, name }) => [String(_id), name]));
   return (id) => names.get(id) ?? 'A closed chapter';
 }
 
 /** Names and batches for a page of posts. Nothing from a profile that its owner controls. */
-async function bylines(campus: string, ids: Types.ObjectId[]) {
+export async function bylines(campus: string, ids: Types.ObjectId[]) {
   const [users, profiles] = await Promise.all([
     User.find({ _id: { $in: ids } }).select('name image').lean(),
     AlumniProfile.find({ campus, user: { $in: ids } }).select('user gradYear programme listed').lean(),
@@ -73,14 +71,15 @@ async function present(member: Member, posts: Listed[]) {
     chapterNames(campus),
     bylines(campus, posts.flatMap((post) => [post.author, ...post.replies.map((reply) => reply.author)])),
   ]);
+  const standing = (reply: IAlumniReply) => !reply.hiddenAt && !apart.has(String(reply.author));
   return posts.map((post) => ({
     id: String(post._id), text: post.text, link: post.link, at: post.createdAt, official: post.official,
     author: post.official ? { id: '', name: campusName ?? campus, batch: 'From the alumni office', image: undefined, hasPage: false } : byline(post.author),
     audience: audienceLabel(post.audience, chapterName),
     likes: post.likeCount ?? post.likes.length, liked: post.likes.some((id) => String(id) === me),
     mine: String(post.author) === me, canRemove: String(post.author) === me || Boolean(post.official && isAlumniOffice),
-    replyCount: post.replyCount ?? post.replies.filter((reply) => !apart.has(String(reply.author))).length,
-    replies: post.replies.filter((reply) => !apart.has(String(reply.author))).map((reply) => ({
+    replyCount: post.replyCount ?? post.replies.filter(standing).length,
+    replies: post.replies.filter(standing).map((reply) => ({
       id: String(reply._id), text: reply.text, at: reply.createdAt, author: byline(reply.author), mine: String(reply.author) === me,
     })),
   }));
@@ -91,7 +90,7 @@ export type FeedPost = Awaited<ReturnType<typeof present>>[number];
 export async function readFeed(member: Member, { audience, before }: { audience?: string; before?: Date }) {
   const [where, apart] = await Promise.all([readable(member), apartFrom(member.actor.id)]);
   // Cut down inside the database, so a post with hundreds of replies costs what any other does.
-  const standing = { $filter: { input: '$replies', as: 'reply', cond: { $not: [{ $in: ['$$reply.author', apart] }] } } };
+  const standing = { $filter: { input: '$replies', as: 'reply', cond: { $and: [{ $not: [{ $in: ['$$reply.author', apart] }] }, { $not: [{ $gt: ['$$reply.hiddenAt', null] }] }] } } };
   const rows = await AlumniPost.aggregate<Listed>([
     { $match: { ...where, ...(audience ? { audience } : {}), ...(before ? { createdAt: { $lt: before } } : {}) } },
     { $sort: { createdAt: -1 } }, { $limit: PAGE + 1 },
@@ -163,30 +162,6 @@ export async function reportPost(member: Member, id: string, reason: string): Pr
     { $push: { reports: { by, reason, at: new Date() } } },
     { returnDocument: 'after' }
   ).lean<IAlumniPost>();
-  // Reporting twice is not worth an error.
-  if (post && post.reports.length >= HIDE_AFTER) await AlumniPost.updateOne({ _id: id }, { $set: { hiddenAt: new Date() } });
-}
-
-/* ───────────────── The office's side ───────────────── */
-
-/** Staff see what is reported to them, and nothing else from groups they are not in. */
-export async function reportedPosts(campus: string) {
-  const posts = await AlumniPost.find({ campus, 'reports.0': { $exists: true } }).sort({ createdAt: -1 }).limit(100).lean<IAlumniPost[]>();
-  const [byline, chapterName] = await Promise.all([bylines(campus, posts.flatMap((post) => [post.author, ...post.replies.map((reply) => reply.author)])), chapterNames(campus)]);
-  return posts.map((post) => ({
-    id: String(post._id), text: post.text, link: post.link, at: post.createdAt, author: byline(post.author).name, audience: audienceLabel(post.audience, chapterName),
-    // The trouble may be in the replies, so they are part of what is judged.
-    replies: post.replies.map((reply) => ({ id: String(reply._id), author: byline(reply.author).name, text: reply.text })),
-    hidden: Boolean(post.hiddenAt), reports: post.reports.map(({ reason, at }) => ({ reason, at })),
-  }));
-}
-export type ReportedPost = Awaited<ReturnType<typeof reportedPosts>>[number];
-
-export async function decideReport(by: Actor, id: string, keep: boolean): Promise<void> {
-  const where = { _id: id, campus: by.campus, 'reports.0': { $exists: true } };
-  const post = keep
-    ? await AlumniPost.findOneAndUpdate(where, { $set: { reports: [] }, $unset: { hiddenAt: 1, hiddenBy: 1 } }).lean()
-    : await AlumniPost.findOneAndUpdate(where, { $set: { hiddenAt: new Date(), hiddenBy: new Types.ObjectId(by.id), reports: [] } }).lean();
-  if (!post) throw ApiError.notFound('Someone has already dealt with this.');
-  await recordAudit({ actor: by, action: keep ? 'post.kept' : 'content.hidden', target: { type: 'alumni_post', id, label: post.text.slice(0, 80) } });
+  // Reporting twice is not worth an error. Once the office has let it stand, it is for them to look again.
+  if (post && !post.keptAt && post.reports.length >= HIDE_AFTER) await AlumniPost.updateOne({ _id: id, hiddenAt: { $exists: false } }, { $set: { hiddenAt: new Date() } });
 }

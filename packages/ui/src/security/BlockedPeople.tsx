@@ -5,17 +5,20 @@ import { formatDate } from '@campus/core/utils';
 import Button from '../Button';
 import { Banner } from '../Display';
 import { api } from '../client/api';
+import LoadProblem from '../LoadProblem';
 import { useAction, useApiQuery } from '../client/hooks';
 import styles from './security.module.css';
 
 /** Whom you have blocked, and the way back. Nothing at all for the many who never have. */
 export default function BlockedPeople() {
-  const { data, refetch } = useApiQuery<{ people: Blocked[] }>('/api/blocks');
+  const { data, error, refetch } = useApiQuery<{ people: Blocked[] }>('/api/blocks');
   const unblock = useAction(async (id: string) => {
     await api.delete('/api/blocks', undefined, { person: id });
     refetch();
   });
-  if (!data?.people.length) return null;
+  // Whoever came to unblock someone should not think that there is nobody.
+  if (!data) return <LoadProblem error={error} />;
+  if (data.people.length === 0) return null;
   return (
     <section className={styles.settingsSection} aria-labelledby="blocked">
       <div>

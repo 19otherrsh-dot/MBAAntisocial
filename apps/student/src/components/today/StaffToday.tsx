@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Flag, GraduationCap } from 'lucide-react';
 import ButtonLink from '@campus/ui/ButtonLink';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { pluralise } from '@campus/core/utils';
 import { canSee, NAV_GROUPS, type NavItem } from '@/components/layout/navigation';
@@ -49,8 +50,9 @@ export default function StaffToday() {
 
 /** What nobody else can do for them. Nothing waiting, and it is not there. */
 function Waiting() {
-  const { data } = useApiQuery<{ reports: number; alumni: number }>('/api/campus/waiting');
-  if (!data || data.reports + data.alumni === 0) return null;
+  const { data, error } = useApiQuery<{ reports: number; alumni: number }>('/api/campus/waiting');
+  if (!data) return <LoadProblem error={error} />;
+  if (data.reports + data.alumni === 0) return null;
   return (
     <section className={styles.section} aria-label="Waiting for you">
       <h3 className={styles.sectionHead}>Waiting for you</h3>

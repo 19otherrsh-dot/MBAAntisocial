@@ -7,6 +7,7 @@ import Button from '../Button';
 import { Input } from '../Field';
 import { Banner } from '../Display';
 import { useToast } from '../Toast';
+import LoadProblem from '../LoadProblem';
 import { useAction, useApiQuery } from '../client/hooks';
 import { api } from '../client/api';
 import { APPS, CURRENT_APP } from '@campus/core/apps';
@@ -33,7 +34,7 @@ type Flow = null | 'setup' | 'regenerate' | 'disable' | 'signout';
  * use their tools.
  */
 export default function SecuritySettings({ leave }: { leave: Leave }) {
-  const { data, refetch } = useApiQuery<TwoFactorState>('/api/me/two-factor');
+  const { data, error, refetch } = useApiQuery<TwoFactorState>('/api/me/two-factor');
   const [flow, setFlow] = useState<Flow>(null);
   const close = () => {
     setFlow(null);
@@ -51,6 +52,7 @@ export default function SecuritySettings({ leave }: { leave: Leave }) {
         </p>
       </div>
 
+      {!data && <LoadProblem error={error} />}
       {data && (
         <p className={styles.status}>
           <ShieldCheck size={16} aria-hidden />

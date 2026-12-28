@@ -136,7 +136,7 @@ it('nothing crosses from one college to another', async () => {
   assert.deepEqual((await lib.records.searchRecords(a, page)).records.map((record) => record.name), ['Ours']);
   await assert.rejects(lib.records.deleteRecord(officeA, row.id), status(404));
   await assert.rejects(lib.records.copyLink(officeA, row.id), status(404));
-  await assert.rejects(lib.feed.decideReport(officeA, post.id, false), status(404));
+  await assert.rejects(lib.reports.decidePost(officeA, post.id, 'hide'), status(404));
   await assert.rejects(lib.chapters.archiveChapter(officeA, chapter), status(404));
 });
 
@@ -166,9 +166,9 @@ it('batch and chapter posts reach that group only, and the office reads what is 
   assert.equal((await lib.feed.removeReply(author, batch.id, replied.replies[0].id)).replies.length, 1, 'only its writer removes a reply');
   await lib.feed.reportPost(mate, batch.id, 'not ok');
   await lib.feed.reportPost(mate, batch.id, 'not ok');
-  const [reported] = await lib.feed.reportedPosts(campus);
+  const [reported] = await lib.reports.reportedPosts(campus);
   assert.deepEqual([reported.text, reported.reports.length], ['Batch only', 1]);
-  await lib.feed.decideReport(by, batch.id, false);
+  await lib.reports.decidePost(by, batch.id, 'hide');
   assert.deepEqual(await texts(mate), []);
 });
 
@@ -238,4 +238,47 @@ it('people with a block between them are gone from each other’s directory and 
     await assert.rejects(lib.directory.personPage(as, who.actor.id), status(404));
   }
   assert.equal((await search(bystander)).length, 3);
+});
+
+it('what the office decides about a post holds, can be undone, and can be about one reply', async () => {
+  const campus = await college('People Decided');
+  const [author, rude, ...readers] = await Promise.all([1, 2, 3, 4, 5].map(() => alum(campus, 2015)));
+  const by = await office(campus);
+  const post = await lib.feed.createPost(author, { text: 'Who is coming in March?', link: '', audience: 'college', official: false });
+  await lib.feed.replyTo(readers[0], post.id, 'I am');
+  await lib.feed.replyTo(rude, post.id, 'Nobody wants you there');
+  const report = () => Promise.all(readers.map((reader) => lib.feed.reportPost(reader, post.id, 'The second reply')));
+  const seen = async () => (await lib.feed.readFeed(readers[0], {})).posts.find(({ id }) => id === post.id);
+
+  await report();
+  assert.equal(await seen(), undefined, 'three reports put it aside');
+  const [waiting] = await lib.reports.reportedPosts(campus);
+  assert.deepEqual([waiting.hidden, waiting.hiddenBy, waiting.reports.length], [true, null, 3]);
+
+  // The reply was the trouble, and the post was not.
+  await lib.reports.decideReply(by, post.id, waiting.replies.find(({ text }) => /Nobody/.test(text))!.id, true);
+  await lib.reports.decidePost(by, post.id, 'keep');
+  assert.deepEqual([(await seen())!.replies.map(({ text }) => text), (await seen())!.replyCount], [['I am'], 1]);
+  assert.deepEqual((await lib.feed.readPost(readers[1], post.id)).replies.length, 1, 'nor on a page of its own');
+  assert.equal((await lib.feed.likePost(readers[1], post.id, true)).replies.length, 1, 'nor after doing something to the post');
+
+  // Looked at once, it takes the office and not three members to hide it.
+  await report();
+  assert.ok(await seen());
+  assert.equal((await lib.reports.reportedPosts(campus)).length, 1, 'but the office hears of it');
+  await lib.reports.decidePost(by, post.id, 'hide');
+  assert.equal(await seen(), undefined);
+  assert.equal((await lib.reports.reportedPosts(campus)).length, 0);
+  await assert.rejects(lib.reports.decidePost(by, post.id, 'keep'), status(404));
+
+  const [hidden] = await lib.reports.hiddenPosts(campus);
+  assert.deepEqual([hidden.id, hidden.hiddenBy, hidden.reports.length], [post.id, by.name, 3], 'with who, and why');
+  await assert.rejects(lib.reports.decidePost(await office(await college('People Decided Elsewhere')), post.id, 'put_back'), status(404));
+  await lib.reports.decidePost(by, post.id, 'put_back');
+  await lib.reports.decideReply(by, post.id, hidden.replies.find((reply) => reply.hidden)!.id, false);
+  assert.equal((await seen())!.replies.length, 2);
+  assert.deepEqual(await lib.reports.hiddenPosts(campus), []);
+  // With nothing reported and nothing hidden, it is no longer the office's to touch.
+  await assert.rejects(lib.reports.decideReply(by, post.id, hidden.replies[0].id, true), status(404));
+  assert.equal(await lib.Audit.countDocuments({ campus, action: 'content.restored' }), 2);
 });

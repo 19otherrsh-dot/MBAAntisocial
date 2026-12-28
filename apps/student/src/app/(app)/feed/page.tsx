@@ -105,7 +105,7 @@ function Feed() {
       )}
 
       {/* Drawn once it is known who would read it. */}
-      {data ? <Composer key={String(open)} open={open} onPosted={(post) => mutate((feed) => ({ ...feed, posts: [post, ...feed.posts] }))} /> : <div className="skeleton" style={{ height: 72 }} />}
+      {data ? <Composer key={String(open)} open={open} onPosted={(post) => mutate((feed) => ({ ...feed, posts: [post, ...feed.posts] }))} /> : !error && <div className="skeleton" style={{ height: 72 }} />}
 
       <div className={styles.filters}>
         {/* A college with one field and a feed of its own has only the one lot of posts. */}

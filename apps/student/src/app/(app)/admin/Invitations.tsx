@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { ROLE_META, type UserRole } from '@campus/core/constants';
 import { formatDate, pluralise } from '@campus/core/utils';
+import LoadProblem from '@campus/ui/LoadProblem';
 import Button from '@campus/ui/Button';
 import { Chip } from '@campus/ui/Display';
 import { useToast } from '@campus/ui/Toast';
@@ -22,7 +23,7 @@ interface Pending {
 
 /** Inviting people to this college, and the invitations nobody has used yet. */
 export default function Invitations({ college }: { college: string }) {
-  const { data, refetch } = useApiQuery<{ invitations: Pending[] }>('/api/admin/invitations');
+  const { data, error, refetch } = useApiQuery<{ invitations: Pending[] }>('/api/admin/invitations');
   const [inviting, setInviting] = useState(false);
   const toast = useToast();
   const waiting = data?.invitations ?? [];
@@ -48,6 +49,7 @@ export default function Invitations({ college }: { college: string }) {
         </Button>
       </div>
 
+      {!data && <LoadProblem error={error} />}
       {waiting.length > 0 && (
         <div className={styles.board} role="list" aria-label="Invitations not used yet">
           {waiting.map((invitation) => (

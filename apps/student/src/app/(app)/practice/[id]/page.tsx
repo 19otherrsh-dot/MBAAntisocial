@@ -11,6 +11,7 @@ import ButtonLink from '@campus/ui/ButtonLink';
 import { Avatar, Banner, Chip, EmptyState } from '@campus/ui/Display';
 import Markdown from '@campus/ui/Markdown';
 import { useToast } from '@campus/ui/Toast';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { api, errorMessage } from '@campus/ui/client/api';
 import { useConfirm } from '@campus/ui/useConfirm';
 import ReportButton from '@/components/report/ReportButton';
@@ -27,9 +28,9 @@ export type Practice = Omit<PracticePage, Dated> & { startsAt: string; now: stri
 
 export default function PracticeRoom({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { data, error, setData } = useLive<Practice>(`/api/practice/${id}`, 5000);
-  if (error && !data) return <EmptyState title="That practice does not exist" body="It may have been set up at another college." action={<ButtonLink href="/practice">See what is on</ButtonLink>} />;
-  if (!data) return <div className="skeleton" style={{ height: 420 }} />;
+  const { data, refused, missed, setData } = useLive<Practice>(`/api/practice/${id}`, 5000);
+  if (refused && !data) return <EmptyState title="That practice does not exist" body="It may have been set up at another college." action={<ButtonLink href="/practice">See what is on</ButtonLink>} />;
+  if (!data) return missed ? <LoadProblem error={missed} /> : <div className="skeleton" style={{ height: 420 }} />;
   return <Room data={data} onChange={setData} />;
 }
 

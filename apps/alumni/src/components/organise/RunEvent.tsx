@@ -84,12 +84,14 @@ export default function RunEvent({ id }: { id: string }) {
 /** Photos someone in them asked to have taken down. Nothing at all when there are none. */
 function Hidden({ id }: { id: string }) {
   const path = `/api/organise/events/${id}/photos`;
-  const { data, mutate } = useApiQuery<{ photos: PhotoView[] }>(path);
+  const { data, error, mutate } = useApiQuery<{ photos: PhotoView[] }>(path);
   const decide = useAction(async (photo: string, keep: boolean) => {
     await api.post(path, { id: photo, keep });
     mutate(({ photos }) => ({ photos: photos.filter((each) => each.id !== photo) }));
   });
-  if (!data?.photos.length) return null;
+  // Someone may be waiting for theirs to come down, so not knowing is said.
+  if (!data) return <LoadProblem error={error} />;
+  if (data.photos.length === 0) return null;
   return (
     <section className={appStyles.card} aria-labelledby="hidden">
       <div>

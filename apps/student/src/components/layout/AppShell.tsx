@@ -14,6 +14,7 @@ import { MeProvider, useMe } from '@/lib/client/me';
 import { GameProvider } from '@/lib/client/game';
 import GameHud from '@/components/game/GameHud';
 import GameLayer from '@/components/game/GameLayer';
+import LoadProblem from '@campus/ui/LoadProblem';
 import { useLiveLink, useRealtime } from '@/lib/client/realtime';
 import { api } from '@campus/ui/client/api';
 import { NOW_AND_THEN, useNews } from '@campus/ui/client/useNews';
@@ -48,7 +49,7 @@ function ShellFrame({ children, brand, plays }: { children: React.ReactNode; bra
   const portal = usePortal();
   const pathname = usePathname();
   const router = useRouter();
-  const { me } = useMe();
+  const { me, problem } = useMe();
 
   /*
    * A new account sees onboarding once, before anything else. Routed from the
@@ -112,7 +113,11 @@ function ShellFrame({ children, brand, plays }: { children: React.ReactNode; bra
            * only the content does, which is what keeps it from feeling jumpy.
            */}
           <ViewTransition key={pathname} enter="page-in" exit="page-out" default="none">
-            <div className={styles.page}>{children}</div>
+            <div className={styles.page}>
+              {/* Pages wait for the account with grey boxes. When it does not come, this is said once, for all of them. */}
+              <LoadProblem error={problem} />
+              {children}
+            </div>
           </ViewTransition>
         </main>
       </div>

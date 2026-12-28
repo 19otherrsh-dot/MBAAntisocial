@@ -483,6 +483,12 @@ ul, ol { list-style: none; }
   border-radius: var(--r-md);
 }
 
+/*
+ * Once a page has said that something did not come, the grey boxes after it
+ * would say the opposite. It is still asked for behind the scenes.
+ */
+.load-problem ~ .skeleton, .load-problem ~ div > .skeleton { display: none; }
+
 /* Honour the OS setting rather than animating regardless. */
 @media (prefers-reduced-motion: reduce) {
   *,

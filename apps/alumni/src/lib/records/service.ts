@@ -14,6 +14,7 @@ import AlumniRecord, { RECORDS_ORDER, type IAlumniRecord } from '@campus/core/mo
 import AlumniPost from '@campus/core/models/AlumniPost';
 import JoinRequest from '@campus/core/models/JoinRequest';
 import { instituteLimits, usageOf } from '@campus/core/plans/usage';
+import { isWaiting } from '../feed/reports';
 import { claimUrl } from '../joining/links';
 import { sendClaimLink } from '../joining/letters';
 
@@ -150,7 +151,7 @@ export async function overview(campus: string) {
   const [records, members, listed, waiting, reported, help, news, events] = await Promise.all([
     countRecords(campus),
     AlumniProfile.countDocuments({ campus }), directorySize(campus),
-    JoinRequest.countDocuments({ campus, status: 'waiting' }), AlumniPost.countDocuments({ campus, 'reports.0': { $exists: true } }),
+    JoinRequest.countDocuments({ campus, status: 'waiting' }), AlumniPost.countDocuments(isWaiting(campus)),
     helpFigures(campus),
     AlumniPost.countDocuments({ campus, official: true }), AlumniEvent.countDocuments({ campus, status: { $ne: 'draft' } }),
   ]);

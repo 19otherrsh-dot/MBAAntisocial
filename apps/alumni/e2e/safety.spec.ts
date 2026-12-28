@@ -37,3 +37,37 @@ test('a phone can install it, and a store can be told it is ours', async ({ page
   await page.goto('/legal/delete-account');
   await expect(page.getByRole('link', { name: 'help@example.com' })).toBeVisible();
 });
+
+test('the office hides the one reply that is the trouble, and can put back what it hid', async ({ page, browser }) => {
+  const [nandini, office] = [await another(browser, 'nandini'), await another(browser, 'office')];
+  const text = `Who is in town in March? ${Date.now().toString(36)}`;
+  const post = await (await page.request.post('/api/feed', { data: { text, audience: 'college' } })).json();
+  const act = async (who: typeof page, data: object) => expect((await who.request.patch(`/api/feed/${post.id}`, { data })).ok()).toBe(true);
+  await act(nandini, { action: 'reply', text: 'Not you again, I hope' });
+  await act(nandini, { action: 'report', reason: 'I should not have written that' });
+
+  await office.goto('/office/reports');
+  const card = office.getByRole('article', { name: 'Post by Farhan Ali' }).filter({ hasText: text });
+  await expect(card.getByText('Reported by 1 person')).toBeVisible();
+  await card.getByRole('button', { name: 'Hide the reply by Nandini Rao' }).click();
+  await expect(card.getByRole('button', { name: 'Put back the reply by Nandini Rao' })).toBeVisible();
+  await page.goto('/home');
+  const mine = page.getByRole('article').filter({ hasText: text });
+  // With nothing to read, the button asks for a reply. With one, it counts it.
+  await expect(mine.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
+
+  await card.getByRole('button', { name: 'Hide the post' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible();
+  await expect(mine).toHaveCount(0);
+
+  await office.getByRole('tab', { name: 'Hidden' }).click();
+  await expect(card.getByText('Hidden by Alumni Office')).toBeVisible();
+  await card.getByRole('button', { name: 'Put the post back' }).click();
+  await card.getByRole('button', { name: 'Put back the reply by Nandini Rao' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await mine.getByRole('button', { name: '1 reply' }).click();
+  await expect(mine.getByText('Not you again')).toBeVisible();
+});

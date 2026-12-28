@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell as BellIcon, CheckCheck } from 'lucide-react';
 import { cn, timeAgo } from '@campus/core/utils';
+import LoadProblem from '../LoadProblem';
 import ShowMore from '../ShowMore';
 import { api } from '../client/api';
 import { useApiQuery } from '../client/hooks';
@@ -34,7 +35,7 @@ export default function Bell({ unread, setUnread, empty }: { unread: number; set
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   // Fetched only while the panel is open.
-  const { data, loading, mutate, refetch } = useApiQuery<Loaded>(open ? '/api/notifications' : null, { limit: 20 });
+  const { data, error, mutate, refetch } = useApiQuery<Loaded>(open ? '/api/notifications' : null, { limit: 20 });
   const rows = data?.notifications ?? [];
 
   useWayOut(open, () => setOpen(false));
@@ -88,8 +89,8 @@ export default function Bell({ unread, setUnread, empty }: { unread: number; set
             {unread > 0 && <button type="button" className={styles.all} onClick={readAll}><CheckCheck size={13} aria-hidden /> Mark all read</button>}
           </div>
           <div className={styles.list}>
-            {loading && <div className={styles.empty}>Loading…</div>}
-            {!loading && rows.length === 0 && <div className={styles.empty}>{empty}</div>}
+            {!data && (error ? <LoadProblem error={error} /> : <div className={styles.empty}>Loading…</div>)}
+            {data && rows.length === 0 && <div className={styles.empty}>{empty}</div>}
             {rows.map((row) => (
               <button type="button" key={row._id} className={cn(styles.item, !row.readAt && styles.unread)} onClick={() => follow(row)}>
                 <span className={styles.text}>

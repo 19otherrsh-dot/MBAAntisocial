@@ -41,5 +41,6 @@ export const OFFICE_ACTION_LABELS = {
   'gift.recorded': 'Recorded a gift',
   'gift.details': 'Changed a donor’s tax details',
   'content.hidden': 'Hid a post',
+  'content.restored': 'Put a post back',
 } as const satisfies Partial<Record<AuditAction, string>>;
 export const OFFICE_ACTIONS = Object.keys(OFFICE_ACTION_LABELS) as AuditAction[];

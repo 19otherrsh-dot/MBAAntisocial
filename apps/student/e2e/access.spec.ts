@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import { appPages, barriers, barriersEverywhere, NARROW, rounds, sticksOut } from '@campus/core/testing/access';
+import { silences } from '@campus/core/testing/nothing-comes';
 import { PORTAL_IDS } from '@campus/core/portals';
 import { authFile, type AccountName } from './global-setup';
 import { dismissCelebrations, setUpTwoStep } from './helpers';
@@ -12,6 +13,8 @@ interface Visit {
   at?: (page: Page) => Promise<string[]>;
   /** Covered somewhere else, and where. */
   elsewhere?: string;
+  /** Why it need not say so when what it asks for does not come. */
+  quiet?: string;
 }
 const read = async (page: Page, url: string) => (await page.request.get(url)).json();
 const tabs = (base: string, names: readonly string[]) => async () => names.map((name) => `${base}?tab=${name}`);
@@ -30,6 +33,7 @@ const VISITS: Record<string, Visit> = {
   '/practice/[id]': { at: async (page) => { const { open, mine } = await read(page, '/api/practice'); return [...open, ...mine].slice(0, 4).map(({ _id }: { _id: string }) => `/practice/${_id}`); } },
   '/rooms/[id]': { at: async (page) => [`/rooms/${(await read(page, '/api/rooms'))[0]._id}`] },
   '/for/[portal]': { at: async () => PORTAL_IDS.map((id) => `/for/${id}`) },
+  '/ai-interview': { quiet: 'It only suggests companies, and any can be typed.' },
   '/pay/[id]': { elsewhere: 'billing.spec.ts' },
   '/bills/[id]': { elsewhere: 'billing.spec.ts' },
   '/invoices/[id]': { elsewhere: 'billing.spec.ts' },
@@ -43,8 +47,8 @@ const visitorOf = (route: string): AccountName | undefined => (isOutside(route) 
 
 for (const { who, routes, label } of rounds(PAGES, visitorOf)) {
   test(`nothing stands in the way: ${label}`, async ({ browser }) => {
-    test.setTimeout(150_000);
-    const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce', storageState: who ? authFile(who) : { cookies: [], origins: [] } });
+    test.setTimeout(200_000);
+    const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block', storageState: who ? authFile(who) : { cookies: [], origins: [] } });
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     if (who === 'admin' || who === 'devansh') {
@@ -52,6 +56,7 @@ for (const { who, routes, label } of rounds(PAGES, visitorOf)) {
       await setUpTwoStep(page, who === 'admin' ? '/admin' : '/platform');
     }
     const found: string[] = [];
+    const loud: string[] = [];
     for (const route of routes) {
       for (const url of (await VISITS[route]?.at?.(page)) ?? [route]) {
         expect(url, 'no page is left with a gap in its address').not.toContain('[');
@@ -60,8 +65,10 @@ for (const { who, routes, label } of rounds(PAGES, visitorOf)) {
         await expect(page.locator('main .skeleton').first()).toBeHidden({ timeout: 15_000 });
         if (who) await dismissCelebrations(page);
         found.push(...(await barriersEverywhere(page)).map((line) => `${url} ${line}`));
+        if (!VISITS[route]?.quiet) loud.push(url);
       }
     }
+    if (who) found.push(...(await silences(page, loud)));
     await context.close();
     expect(found).toEqual([]);
   });

@@ -13,6 +13,6 @@ export default function LoadProblem({ error }: { error: string | null }) {
   const say = useSay();
   if (!error) return null;
   return (
-    <Banner variant="danger" action={someMissed() && <Button size="sm" variant="secondary" onClick={askMissedAgain}>{say('Try again')}</Button>}>{say(error)}</Banner>
+    <Banner variant="danger" className="load-problem" action={someMissed() && <Button size="sm" variant="secondary" onClick={askMissedAgain}>{say('Try again')}</Button>}>{say(error)}</Banner>
   );
 }

@@ -100,6 +100,8 @@ interface MeResponse {
 
 interface MeApi {
   me: Me | null;
+  /** Why it is not here, when it did not come. Every page waits for it. */
+  problem: string | null;
   /** Known from the first draw, before the rest of the account is here. */
   role: UserRole | null;
   loading: boolean;
@@ -129,7 +131,7 @@ export function MeProvider({ children, role: startsAs }: { children: React.React
    * without the provider copying server state into its own `useState` via an
    * effect.
    */
-  const { data, loading, refetch } = useApiQuery<MeResponse>('/api/me');
+  const { data, error, loading, refetch } = useApiQuery<MeResponse>('/api/me');
 
   // The session ended somewhere else — signed out everywhere, a password
   // change, a suspension. Clear this device's cookie too and go to sign-in.
@@ -176,6 +178,7 @@ export function MeProvider({ children, role: startsAs }: { children: React.React
   const value = useMemo<MeApi>(
     () => ({
       me,
+      problem: data ? null : error,
       role: me?.role ?? startsAs,
       loading,
       unread,
@@ -186,7 +189,7 @@ export function MeProvider({ children, role: startsAs }: { children: React.React
       setUnread,
       setUnreadMessages,
     }),
-    [me, startsAs, loading, unread, unreadMessagesOverride, data, refresh, patch, setUnread, setUnreadMessages]
+    [me, error, startsAs, loading, unread, unreadMessagesOverride, data, refresh, patch, setUnread, setUnreadMessages]
   );
 
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>;
