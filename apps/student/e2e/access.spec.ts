@@ -34,6 +34,7 @@ const VISITS: Record<string, Visit> = {
   '/rooms/[id]': { at: async (page) => [`/rooms/${(await read(page, '/api/rooms'))[0]._id}`] },
   '/for/[portal]': { at: async () => PORTAL_IDS.map((id) => `/for/${id}`) },
   '/ai-interview': { quiet: 'It only suggests companies, and any can be typed.' },
+  '/hidden/[id]': { elsewhere: 'staff.spec.ts' },
   '/pay/[id]': { elsewhere: 'billing.spec.ts' },
   '/bills/[id]': { elsewhere: 'billing.spec.ts' },
   '/invoices/[id]': { elsewhere: 'billing.spec.ts' },

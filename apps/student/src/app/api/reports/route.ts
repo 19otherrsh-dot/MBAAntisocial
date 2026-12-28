@@ -25,6 +25,6 @@ export const GET = route({ requireModerator: true, query: paginationSchema.exten
 );
 
 /** Settles what is reported, or puts back what was hidden. */
-export const PATCH = route({ body: resolveReportSchema, requireModerator: true, rateLimit: 'write' }, async ({ actor, body: { reportId, resolution, note } }) =>
-  ok({ report: resolution === 'put_back' ? await putBack(actor, reportId, note) : await decide(actor, reportId, resolution, note) })
+export const PATCH = route({ body: resolveReportSchema, requireModerator: true, rateLimit: 'write' }, async ({ actor, body: { reportId, resolution, note, message } }) =>
+  ok({ report: resolution === 'put_back' ? await putBack(actor, reportId, note) : await decide(actor, reportId, resolution, note, message) })
 );

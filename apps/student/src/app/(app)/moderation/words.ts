@@ -21,7 +21,7 @@ interface DecisionWords {
 export const DECISIONS: Record<Resolution, DecisionWords> = {
   hide_content: {
     title: 'Hide this?',
-    description: 'Nobody sees it any more. It is not deleted, and you can put it back under Decided.',
+    description: 'Nobody but whoever wrote it sees it any more. They are told, and can ask for a second look. You can put it back under Decided.',
     confirm: 'Hide it',
     done: 'Hidden',
   },

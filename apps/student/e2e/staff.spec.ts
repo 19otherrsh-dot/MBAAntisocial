@@ -1,4 +1,6 @@
 import { test, expect, devices, request } from '@playwright/test';
+import { barriersEverywhere } from '@campus/core/testing/access';
+import { silences } from '@campus/core/testing/nothing-comes';
 import { authFile, type AccountName } from './global-setup';
 import { as, expectNoHorizontalScroll, open, setUpTwoStep } from './helpers';
 
@@ -40,6 +42,54 @@ test.describe('as an admin', () => {
     await expect(settled.getByRole('button', { name: 'Put back' })).toHaveCount(0);
     expect(await visible()).toBe(true);
     await Promise.all([author, ...readers].map((context) => context.dispose()));
+  });
+
+  test('whoever wrote what was hidden is told, asks for a second look, and hears the answer', async ({ page, browser, baseURL }) => {
+    test.setTimeout(90_000);
+    const author = await browser.newContext({ storageState: authFile('priya'), viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const theirs = await author.newPage();
+    const reporter = await request.newContext({ baseURL, storageState: authFile('meera'), extraHTTPHeaders: { origin: baseURL! } });
+    const content = `The mess food is a disgrace ${Date.now().toString(36)}`;
+    const { post } = await (await author.request.post('/api/feed', { data: { content, category: 'general', audience: 'campus' }, headers: { origin: baseURL! } })).json();
+    await reporter.post('/api/reports', { data: { targetType: 'post', target: post._id, reason: 'harassment', detail: 'Aimed at the cook' } });
+
+    await open(page, '/moderation');
+    await setUpTwoStep(page, '/moderation');
+    await page.getByRole('article', { name: 'Post, Priya Deshmukh' }).filter({ hasText: content }).getByRole('button', { name: 'Hide it' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('A word to whoever wrote it').fill('Say it to the mess committee.');
+    await dialog.getByRole('button', { name: 'Hide it' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await open(theirs, '/feed');
+    await theirs.getByRole('button', { name: /^Notifications/ }).click();
+    await theirs.getByRole('button', { name: /Your post was hidden/ }).first().click();
+    await theirs.waitForURL('**/hidden/*');
+    await expect(theirs.getByRole('heading', { name: 'Your post is hidden' })).toBeVisible();
+    const main = theirs.getByRole('main');
+    await expect(main).toContainText(content);
+    await expect(main).toContainText('Say it to the mess committee.');
+    await expect(main).not.toContainText(/Aimed at the cook|Meera|Campus Admin/);
+    expect(await barriersEverywhere(theirs)).toEqual([]);
+    expect(await silences(theirs, [new URL(theirs.url()).pathname])).toEqual([]);
+    await theirs.reload();
+    await theirs.getByLabel('Think this is wrong?').fill('It is about the food, and nobody is named.');
+    await theirs.getByRole('button', { name: 'Ask for a second look' }).click();
+    await expect(theirs.getByText('Someone will look at it again')).toBeVisible();
+    // Somebody else with the address gets nothing.
+    expect((await reporter.get(`/api${new URL(theirs.url()).pathname}`)).status()).toBe(404);
+
+    await open(page, '/home');
+    await page.getByRole('region', { name: 'Waiting for you' }).getByRole('link', { name: 'Look' }).click();
+    const look = page.getByRole('article', { name: 'A second look at a post' }).filter({ hasText: content });
+    await expect(look).toContainText('nobody is named');
+    await expect(look).toContainText('You hid this yourself.');
+    expect(await barriersEverywhere(page)).toEqual([]);
+    await look.getByRole('button', { name: 'Put it back' }).click();
+    await expect(look).toHaveCount(0);
+    await theirs.reload();
+    await expect(theirs.getByRole('heading', { name: 'Your post is back' })).toBeVisible();
+    await Promise.all([author.close(), reporter.dispose()]);
   });
 
   test('a staff page that cannot check who is there says so, and is never left empty', async ({ page }) => {

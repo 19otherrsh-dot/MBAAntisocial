@@ -5,6 +5,7 @@ import { Check, EyeOff, UserX } from 'lucide-react';
 import Button from '@campus/ui/Button';
 import { Chip, EmptyState } from '@campus/ui/Display';
 import LoadProblem from '@campus/ui/LoadProblem';
+import Looks from '@campus/ui/moderation/Looks';
 import ShowMore from '@campus/ui/ShowMore';
 import { useToast } from '@campus/ui/Toast';
 import { nextPage, useApiQuery } from '@campus/ui/client/hooks';
@@ -20,15 +21,19 @@ import { TARGET_LABEL } from './words';
 type Page = Awaited<ReturnType<typeof openCases>>;
 type Case = Page['reports'][number];
 
-/** What is waiting for a decision. */
+/** What is waiting for a moderator: people who asked for a second look first, since they have waited longest. */
 export default function Queue() {
+  return <><Looks /><Reported /></>;
+}
+
+function Reported() {
   const { data, error, refetch, mutate } = useApiQuery<Page>('/api/reports');
   const [deciding, setDeciding] = useState<{ item: Case; decision: Resolution } | null>(null);
   const toast = useToast();
 
   if (!data) return error ? <LoadProblem error={error} /> : <div className="skeleton" style={{ height: 240 }} />;
   if (data.reports.length === 0) {
-    return <EmptyState art={<Check size={40} strokeWidth={1.4} />} title="Nothing waiting" body="Reports from your campus land here as they come in." />;
+    return <EmptyState art={<Check size={40} strokeWidth={1.4} />} title="No reports waiting" body="Reports from your campus land here as they come in." />;
   }
   return (
     <>

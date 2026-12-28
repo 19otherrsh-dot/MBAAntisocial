@@ -41,6 +41,14 @@ interface Hidden {
   hiddenBy: string;
   hiddenReason: string;
 }
+/** Whoever wrote it, who is told when it is hidden. */
+interface Written {
+  /** In a sentence to them: "Your post was hidden". */
+  thing: string;
+  by(report: Reported): Promise<unknown>;
+  /** They wrote without their name, and moderators are not given it. */
+  anonymous?: boolean;
+}
 interface Target {
   /** What the queue calls it. */
   preview(report: Reported): Promise<Preview | null>;
@@ -48,6 +56,8 @@ interface Target {
   hide?(report: Reported, by: Hidden): Promise<unknown>;
   /** Undoes it. Left out where hiding changed more than whether it can be seen. */
   show?(report: Reported): Promise<unknown>;
+  /** Left out for people, and for what nobody wrote. */
+  written?: Written;
   /** The college whose moderators deal with it, when that need not be the reporter's own. Null when the reporter cannot see it. */
   homeOf?(reporter: Actor, target: string, parent?: string): Promise<string | null>;
   /** Puts it out of sight until a moderator has looked, and back again. */
@@ -73,6 +83,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     },
     hide: (report, by) => Post.updateOne(at(report), { $set: by }),
     show: (report) => Post.updateOne(at(report), BACK),
+    written: { thing: 'post', by: async (report) => (await Post.findOne(at(report)).select('author').lean())?.author },
     homeOf: async (reporter, target) => (await readablePost(reporter, target))?.campus ?? null,
     hold: (report, held) => Post.updateOne(at(report), held ? { $set: { heldAt: new Date() } } : { $unset: { heldAt: 1 } }),
   },
@@ -83,6 +94,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     },
     hide: (report, { hiddenAt }) => changeReply(report, { $set: { hiddenAt } }),
     show: (report) => changeReply(report, BACK),
+    written: { thing: 'reply', by: async (report) => (await PostReply.findOne(at(report)).select('author').lean())?.author },
     homeOf: async (reporter, _target, parent) => (parent && (await readablePost(reporter, parent))?.campus) || null,
     hold: (report, held) => changeReply(report, held ? { $set: { heldAt: new Date() } } : { $unset: { heldAt: 1 } }),
   },
@@ -93,6 +105,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     },
     hide: (report, by) => Resource.updateOne(at(report), { $set: by }),
     show: (report) => Resource.updateOne(at(report), BACK),
+    written: { thing: 'shared file', by: async (report) => (await Resource.findOne(at(report)).select('author').lean())?.author },
   },
   whisper: {
     // The author stays unpublished even here: a moderator judges the words,
@@ -104,6 +117,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     // The one place a takedown really matters: an anonymous review names a real person.
     hide: (report, by) => Whisper.updateOne(at(report), { $set: by }),
     show: (report) => Whisper.updateOne(at(report), BACK),
+    written: { thing: 'review', anonymous: true, by: async (report) => (await Whisper.findOne(at(report)).select('author').lean())?.author },
   },
   practice: {
     async preview(report) {
@@ -111,6 +125,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
       return group && { subject: nameOf(group.host), text: group.title || 'A surprise topic', available: !group.cancelledAt };
     },
     hide: (report, { hiddenAt }) => PracticeGroup.updateOne(at(report), { $set: { cancelledAt: hiddenAt, title: 'Removed by a moderator' } }),
+    written: { thing: 'practice topic', by: async (report) => (await PracticeGroup.findOne(at(report)).select('host').lean())?.host },
   },
   /** Feedback after a practice. The reader is not told who wrote it. A moderator is, because a cruel note is something someone did. */
   practice_note: {
@@ -120,6 +135,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     },
     hide: (report, { hiddenAt }) => PracticeRating.updateOne(at(report), { $set: { hiddenAt } }),
     show: (report) => PracticeRating.updateOne(at(report), BACK),
+    written: { thing: 'practice feedback', by: async (report) => (await PracticeRating.findOne(at(report)).select('from').lean())?.from },
   },
   deck: {
     async preview(report) {
@@ -128,6 +144,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     },
     hide: (report, { hiddenAt }) => Deck.updateOne(at(report), { $set: { hiddenAt } }),
     show: (report) => Deck.updateOne(at(report), BACK),
+    written: { thing: 'flashcard deck', by: async (report) => (await Deck.findOne(at(report)).select('owner').lean())?.owner },
   },
   split: {
     async preview(report) {
@@ -136,6 +153,7 @@ export const REPORT_TARGETS: Record<ReportTarget, Target> = {
     },
     hide: (report, { hiddenAt }) => Bounty.updateOne(at(report), { $set: { hiddenAt } }),
     show: (report) => Bounty.updateOne(at(report), BACK),
+    written: { thing: 'cost split', by: async (report) => (await Bounty.findOne(at(report)).select('owner').lean())?.owner },
   },
   ai: {
     preview: async ({ excerpt }) => ({ subject: 'An answer from the AI', text: excerpt ?? '', available: true }),

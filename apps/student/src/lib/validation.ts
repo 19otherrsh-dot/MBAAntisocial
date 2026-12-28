@@ -386,6 +386,8 @@ export const resolveReportSchema = z.object({
   reportId: objectId,
   resolution: z.enum([...RESOLUTIONS, 'put_back']),
   note: trimmed(1000).default(''),
+  /** For whoever wrote it, when it is hidden. */
+  message: trimmed(400).default(''),
 });
 
 // ───────────────────────── Notifications ─────────────────────────

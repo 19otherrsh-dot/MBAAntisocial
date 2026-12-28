@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 28 December 2026 · **Version:** 0.20.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 28 December 2026 · **Version:** 0.21.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -70,8 +70,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 227 student, 137 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 75 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 229 student, 138 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 76 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -263,7 +263,7 @@ Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
 **Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
 **Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones. Version 0.17.0 changes no data.
-**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Versions 0.19.0 and 0.20.0 change no data and add indexes: run `npm run db:indexes`.
+**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Versions 0.19.0 to 0.21.0 change no data and add indexes, and 0.21.0 one collection: run `npm run db:indexes`.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -612,6 +612,11 @@ Something new to report is an entry in `REPORT_TARGETS`, with `hide` and `show`,
 
 The alumni app has the same for its own posts, in `apps/alumni/src/lib/feed/reports.ts`: what the office hides is under **Hidden** and can be put back, one reply can be hidden
 without the post, and a post the office has looked at is no longer hidden by reports alone.
+
+**Whoever wrote it is told,** in both apps, with the reason and whatever the moderator chose to say to them. They are never told who reported it, who decided, or what moderators
+noted for each other, and in the alumni app not the reasons either, because members write those in their own words. They can ask once for a second look, which waits at the top of the
+moderators' list and is answered either way. `packages/core/src/moderation/hidings.ts` has all of it. Each app says what it can hide with a `Hideable`, and in the student app something new
+to hide needs `written` in `REPORT_TARGETS`.
 
 ### When the connection drops
 

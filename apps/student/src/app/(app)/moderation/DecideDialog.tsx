@@ -5,6 +5,7 @@ import Button from '@campus/ui/Button';
 import Dialog from '@campus/ui/Dialog';
 import { Banner } from '@campus/ui/Display';
 import { Textarea } from '@campus/ui/Field';
+import MessageToAuthor from '@campus/ui/moderation/MessageToAuthor';
 import { api } from '@campus/ui/client/api';
 import { useAction } from '@campus/ui/client/hooks';
 import type { Resolution } from '@campus/core/models/Report';
@@ -19,11 +20,12 @@ interface DecideDialogProps {
 
 export default function DecideDialog({ reportId, decision, onClose, onDone }: DecideDialogProps) {
   const [note, setNote] = useState('');
+  const [message, setMessage] = useState('');
   const { title, description, confirm } = DECISIONS[decision];
   // A suspension without a reason could not be looked at again.
   const needsReason = decision === 'suspend_user';
   const settle = useAction(async () => {
-    await api.patch('/api/reports', { reportId, resolution: decision, note: note.trim() });
+    await api.patch('/api/reports', { reportId, resolution: decision, note: note.trim(), message: message.trim() });
     onDone();
   });
   return (
@@ -40,9 +42,10 @@ export default function DecideDialog({ reportId, decision, onClose, onDone }: De
       }
     >
       {settle.error && <Banner variant="danger">{settle.error}</Banner>}
+      {decision === 'hide_content' && <MessageToAuthor value={message} onChange={setMessage} />}
       <Textarea
         label={needsReason ? 'Reason' : 'Note for the record'}
-        placeholder="Why you decided this. Other moderators can read it."
+        hint="Only other moderators can read this."
         value={note}
         onChange={(event) => setNote(event.target.value)}
         maxLength={1000}

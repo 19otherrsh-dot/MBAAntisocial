@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         <li><strong>Nobody, unless you say so.</strong> You are only in the directory if you agree to be.</li>
         <li><strong>Alumni and staff of your own college</strong> can then see your name, batch, programme, city, industry, skills and what you are happy to help with. Nothing is shown to another college.</li>
         <li><strong>You choose, one by one,</strong> whether your email, phone and employer are seen by all alumni, only your batch, or nobody. What is hidden cannot be searched for either.</li>
-        <li><strong>Your posts</strong> are seen by the audience you choose: the college, your batch or a chapter. The alumni office can also read a post that someone reports.</li>
+        <li><strong>Your posts</strong> are seen by the audience you choose: the college, your batch or a chapter. The alumni office can also read a post that someone reports. If it hides something of yours, you are told, and can ask once for a second look. What you write then is read by the office, and kept until you delete your account.</li>
       </ul>
 
       <h2>Whether people come back</h2>

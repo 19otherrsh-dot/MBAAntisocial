@@ -25,6 +25,7 @@ const ACTION_LABEL: Record<string, string> = {
   'report.resolved': 'Resolved a report',
   'content.hidden': 'Hid content',
   'content.restored': 'Put content back',
+  'content.upheld': 'Looked again, and kept it hidden',
   'comp.created': 'Added a competition',
   'comp.updated': 'Edited a competition',
   'comp.archived': 'Archived a competition',

@@ -46,7 +46,9 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Reports.</strong> A report goes to the moderators at the college the post came from,
-          with your name. The person who wrote it is not told who reported them.
+          with your name. The person who wrote it is not told who reported them. If something of yours
+          is hidden, you are told and given the reason, and can ask once for a second look. What you
+          write then is read by the moderators, and kept until you delete your account.
         </li>
         <li>
           <strong>What you post without your name.</strong> A course review never shows who wrote it, and

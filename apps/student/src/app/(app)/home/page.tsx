@@ -13,6 +13,8 @@ import GameCard from '@/components/today/GameCard';
 import { greet } from '@/components/today/greeting';
 import { CampusPulsePanel, ImpactPanel, PipelinePanel } from '@/components/today/Panels';
 import StaffToday from '@/components/today/StaffToday';
+import Waiting from '@/components/today/Waiting';
+import { useViewer } from '@/components/layout/viewer';
 import { Chip, Stat, Banner, Avatar } from '@campus/ui/Display';
 import ButtonLink from '@campus/ui/ButtonLink';
 import {
@@ -65,6 +67,7 @@ export default function HomePage() {
 
 function StudentToday() {
   const { me } = useMe();
+  const { canModerate } = useViewer();
   const now = useNow();
 
   const tasks = useApiQuery<TaskResponse>('/api/tasks', { includeCompleted: 'false' });
@@ -115,6 +118,8 @@ function StudentToday() {
         </p>
       </div>
 
+      {/* Some students moderate, and nobody else tells them that something waits. */}
+      {canModerate && <Waiting />}
       <FirstSteps title="Start here" steps={steps} hide={hide} />
       <GameCard />
 

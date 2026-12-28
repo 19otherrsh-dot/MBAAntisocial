@@ -19,6 +19,7 @@ export const AUDIT_ACTIONS = [
   'report.resolved',
   'content.hidden',
   'content.restored',
+  'content.upheld',
   'comp.created',
   'comp.updated',
   'comp.archived',

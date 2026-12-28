@@ -35,6 +35,7 @@ const VISITS: Record<string, Visit> = {
   '/sample-receipt': { who: 'office' },
   '/invoices/[id]': { who: 'office', at: async (page) => [`/invoices/${(await read(page, '/api/office/giving/gifts')).gifts[0].papers[0].id}`] },
   '/bills/[id]': { elsewhere: 'the student app’s billing.spec.ts' },
+  '/hidden/[id]': { elsewhere: 'safety.spec.ts, and looked over in the student app’s staff.spec.ts' },
   '/pay/[id]': { elsewhere: 'giving.spec.ts' },
   '/join/[slug]': { at: async () => ['/join/iim-ahmedabad'] },
   '/verify/[code]': { at: async () => ['/verify/nothing'] },

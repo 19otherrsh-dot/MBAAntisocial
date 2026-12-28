@@ -232,6 +232,7 @@ export function titleForPath(pathname: string, { words }: Pick<Portal, 'words'>)
   const match = matchPath(pathname);
   if (match) return match.item.word ? words[match.item.word] : match.item.label;
   if (pathname.startsWith('/profile')) return 'Profile';
+  if (pathname.startsWith('/hidden')) return 'Something of yours';
   if (pathname.startsWith('/onboarding')) return 'Welcome';
   return APPS.student.name;
 }

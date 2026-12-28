@@ -1,0 +1,15 @@
+.page { display: flex; flex-direction: column; gap: var(--s-5); max-width: 640px; }
+.title { font-size: var(--t-2xl); letter-spacing: -0.025em; }
+.lead { margin-top: var(--s-2); color: var(--text-secondary); line-height: 1.55; }
+.card { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); min-width: 0; }
+.words { max-height: 14lh; overflow-y: auto; font-size: var(--t-md); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-4); margin: 0; font-size: var(--t-sm); line-height: 1.5; }
+.facts dt { color: var(--text-secondary); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.looks { display: flex; flex-direction: column; gap: var(--s-3); }
+.heading { font-size: var(--t-md); font-weight: 620; }
+.why { padding: var(--s-3) var(--s-4); background: var(--bg-sunken); border-radius: var(--r-md); font-size: var(--t-sm); line-height: 1.55; overflow-wrap: anywhere; }
+.why strong { display: block; font-weight: 580; }
+.hint { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+@media (max-width: 640px) { .card { padding: var(--s-4); } }

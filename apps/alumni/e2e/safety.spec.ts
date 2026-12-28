@@ -50,6 +50,7 @@ test('the office hides the one reply that is the trouble, and can put back what 
   const card = office.getByRole('article', { name: 'Post by Farhan Ali' }).filter({ hasText: text });
   await expect(card.getByText('Reported by 1 person')).toBeVisible();
   await card.getByRole('button', { name: 'Hide the reply by Nandini Rao' }).click();
+  await office.getByRole('dialog').getByRole('button', { name: 'Hide it' }).click();
   await expect(card.getByRole('button', { name: 'Put back the reply by Nandini Rao' })).toBeVisible();
   await page.goto('/home');
   const mine = page.getByRole('article').filter({ hasText: text });
@@ -57,8 +58,28 @@ test('the office hides the one reply that is the trouble, and can put back what 
   await expect(mine.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
 
   await card.getByRole('button', { name: 'Hide the post' }).click();
+  await office.getByRole('dialog').getByLabel('A word to whoever wrote it').fill('Try the events page.');
+  await office.getByRole('dialog').getByRole('button', { name: 'Hide it' }).click();
   await expect(card).toHaveCount(0);
+
+  // He is told, and asks. The office says no.
+  await page.goto('/home');
+  await page.getByRole('button', { name: /^Notifications/ }).click();
+  await page.getByRole('button', { name: /Your post was hidden/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Your post is hidden', level: 1 })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('Try the events page.');
+  await expect(page.getByRole('main')).not.toContainText('I should not have written that');
+  await page.getByLabel('Think this is wrong?').fill('It is a question, and not an event.');
+  await page.getByRole('button', { name: 'Ask for a second look' }).click();
+  await expect(page.getByText('Someone will look at it again')).toBeVisible();
+  await office.reload();
+  const look = office.getByRole('article', { name: 'A second look at a post' }).filter({ hasText: text });
+  await look.getByRole('button', { name: 'Keep it hidden' }).click();
+  await office.getByRole('dialog').getByRole('button', { name: 'Keep it hidden' }).click();
+  await expect(look).toHaveCount(0);
   await page.reload();
+  await expect(page.getByText(/and it stays hidden$/)).toBeVisible();
+  await page.goto('/home');
   await expect(page.getByRole('heading', { name: /^Hello/ })).toBeVisible();
   await expect(mine).toHaveCount(0);
 

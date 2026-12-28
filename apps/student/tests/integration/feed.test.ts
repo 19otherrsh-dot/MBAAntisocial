@@ -23,6 +23,8 @@ const load = async () => ({
   targets: await import('@/lib/moderation/targets'),
   decide: await import('@/lib/moderation/decide'),
   queue: await import('@/lib/moderation/queue'),
+  hidings: await import('@campus/core/moderation/hidings'),
+  Hiding: (await import('@campus/core/models/Hiding')).default,
   Whisper: (await import('@campus/core/models/Whisper')).default,
   Notification: (await import('@campus/core/models/Notification')).default,
   blocks: await import('@campus/core/safety/blocks'),
@@ -296,4 +298,86 @@ it('an anonymous review can be judged without saying who wrote it, and a person 
   await lib.decide.decide(moderator, about._id, 'suspend_user', 'Kept writing after being asked to stop');
   const [{ canPutBack }] = (await lib.queue.decidedCases(campus, { page: 1, limit: 20 })).decided;
   assert.equal(canPutBack, false, 'an account is restored by an admin, under People');
+});
+
+it('whoever wrote it is told that it was hidden, but not by whom, and can ask once for a second look', async () => {
+  const campus = await college('Second look');
+  const [author, reporter, stranger, first, second] = [await person(campus, 'law'), await person(campus, 'law'), await person(campus, 'law'), await person(campus, 'law', 'moderator'), await person(campus, 'law', 'moderator')];
+  const { HIDEABLE } = lib.decide;
+  const post = await lib.Post.create({ campus, portal: 'law', author: author.id, batch: '2025-29', audience: 'campus', content: 'The moot was badly run' });
+  const hide = async (message = '') => {
+    const filed = (await lib.reports.fileReport(await person(campus, 'law'), { targetType: 'post', target: String(post._id), reason: 'harassment', detail: 'It is about me' }))!;
+    await lib.decide.decide(first, filed._id, 'hide_content', 'Between us: he always does this', message);
+  };
+  await lib.reports.fileReport(reporter, { targetType: 'post', target: String(post._id), reason: 'harassment', detail: 'It is about me' });
+  await hide('Say what went wrong, and leave the names out.');
+
+  const heard = async () => (await lib.Notification.find({ user: author.id }).sort({ _id: 1 }).lean()).map(({ title, body, href }) => ({ title, body, href }));
+  const [notice] = await heard();
+  assert.equal(notice.title, 'Your post was hidden');
+  assert.match(notice.body, /^Harassment or abuse\./);
+  const id = notice.href.split('/').at(-1)!;
+  const own = await lib.hidings.ownHiding(HIDEABLE, author, id);
+  assert.deepEqual([own.text, own.reason, own.message, own.canAsk], ['The moot was badly run', 'Harassment or abuse', 'Say what went wrong, and leave the names out.', true]);
+  // Nothing they get says who reported it, who decided, or what moderators tell each other.
+  const everything = JSON.stringify([await heard(), own]);
+  for (const secret of [reporter.name, reporter.id, first.name, first.id, 'It is about me', 'Between us']) assert.ok(!everything.includes(secret), secret);
+  await assert.rejects(lib.hidings.ownHiding(HIDEABLE, stranger, id), /nothing here for you/);
+  await assert.rejects(lib.hidings.askAgain(HIDEABLE, stranger, id, 'Let me see it please'), /asked already/);
+
+  await lib.hidings.askAgain(HIDEABLE, author, id, 'It names nobody, and it is true');
+  await assert.rejects(lib.hidings.askAgain(HIDEABLE, author, id, 'And another thing'), /asked already/);
+  assert.equal(await lib.hidings.looksWaiting(campus, 'student'), 1);
+  const [look] = await lib.hidings.waitingLooks(HIDEABLE, second);
+  assert.deepEqual([look.why, look.author, look.hiddenBy, look.yours], ['It names nobody, and it is true', author.name, first.name, false]);
+  assert.equal((await lib.hidings.waitingLooks(HIDEABLE, first))[0].yours, true);
+  assert.equal((await lib.hidings.waitingLooks(HIDEABLE, { ...second, campus: 'Another' })).length, 0);
+
+  // Two answers at once: one counts.
+  const both = await Promise.allSettled([lib.hidings.answerLook(HIDEABLE, second, id, true, ''), lib.hidings.answerLook(HIDEABLE, first, id, true, '')]);
+  assert.equal(both.filter(({ status }) => status === 'fulfilled').length, 1);
+  assert.equal(await lib.hidings.looksWaiting(campus, 'student'), 0);
+  assert.equal((await heard()).at(-1)!.title, 'Your post is back');
+  assert.ok(await lib.access.readablePost(stranger, String(post._id)));
+  // Hidden once more, it is a new decision, which they may ask about once more. This time it stands.
+  await hide();
+  const again = (await heard()).at(-1)!.href.split('/').at(-1)!;
+  assert.notEqual(again, id);
+  await lib.hidings.askAgain(HIDEABLE, author, again, 'I still think it is fair');
+  await lib.hidings.answerLook(HIDEABLE, second, again, false, 'It could be read as naming someone.');
+  const final = await lib.hidings.ownHiding(HIDEABLE, author, again);
+  assert.deepEqual([final.stands?.message, final.canAsk, final.waiting, final.backAt], ['It could be read as naming someone.', false, false, null]);
+  assert.ok(!JSON.stringify(final).includes(second.name));
+  // A moderator can still change their mind, and that is told too.
+  const settled = (await lib.queue.decidedCases(campus, { page: 1, limit: 20 })).decided.find(({ canPutBack }) => canPutBack)!;
+  await lib.decide.putBack(first, settled._id, '');
+  assert.equal((await heard()).at(-1)!.title, 'Your post is back');
+});
+
+it('a review without a name stays without one, a deleted post asks nobody for anything, and it all goes with the account', async () => {
+  const campus = await college('Second look, no name');
+  const [author, reader, moderator] = [await person(campus, 'law'), await person(campus, 'law'), await person(campus, 'law', 'moderator')];
+  const { HIDEABLE } = lib.decide;
+  const hidden = async (targetType: 'whisper' | 'post', target: unknown) => {
+    const filed = (await lib.reports.fileReport(reader, { targetType, target: String(target), reason: 'other', detail: '' }))!;
+    await lib.decide.decide(moderator, filed._id, 'hide_content', '');
+    const id = String((await lib.Hiding.findOne({ target: new Types.ObjectId(String(target)) }).lean())!._id);
+    await lib.hidings.askAgain(HIDEABLE, author, id, 'Please look at it again');
+    return id;
+  };
+  const whisper = await lib.Whisper.create({ campus, author: author.id, targetType: 'professor', targetName: 'Prof. Example', content: 'Talks over people', rating: 2, difficulty: 3, workload: 3 });
+  await hidden('whisper', whisper._id);
+  const looks = await lib.hidings.waitingLooks(HIDEABLE, moderator);
+  assert.equal(looks[0].author, null);
+  assert.doesNotMatch(JSON.stringify(looks), new RegExp(`${author.name}"|${author.id}`));
+
+  const post = await lib.Post.create({ campus, portal: 'law', author: author.id, batch: '2025-29', audience: 'campus', content: 'Never mind' });
+  await hidden('post', post._id);
+  await lib.Post.deleteOne({ _id: post._id });
+  assert.deepEqual((await lib.hidings.waitingLooks(HIDEABLE, moderator)).map(({ thing }) => thing), ['review']);
+  assert.equal(await lib.hidings.looksWaiting(campus, 'student'), 1, 'and it is not counted either');
+
+  assert.equal(((await lib.lifecycle.exportAccount(author.id)) as unknown as { hiddenByModerators: unknown[] }).hiddenByModerators.length, 2);
+  await lib.lifecycle.deleteAccount(author.id);
+  assert.equal(await lib.Hiding.countDocuments({ author: new Types.ObjectId(author.id) }), 0);
 });

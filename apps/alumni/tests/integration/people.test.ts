@@ -282,3 +282,37 @@ it('what the office decides about a post holds, can be undone, and can be about 
   await assert.rejects(lib.reports.decideReply(by, post.id, hidden.replies[0].id, true), status(404));
   assert.equal(await lib.Audit.countDocuments({ campus, action: 'content.restored' }), 2);
 });
+
+it('an alum is told when the office hides their post or one reply, without the reasons people gave, and can ask again', async () => {
+  const campus = await college('People Told');
+  const [author, replier, reporter] = await Promise.all([1, 2, 3].map(() => alum(campus, 2015)));
+  const by = await office(campus);
+  const { HIDEABLE } = lib.reports;
+  const post = await lib.feed.createPost(author, { text: 'My firm is hiring', link: '', audience: 'college', official: false });
+  await lib.feed.replyTo(replier, post.id, 'Nobody should work there');
+  await lib.feed.reportPost(reporter, post.id, 'I was let go from there, and he knows it');
+  const [{ replies }] = await lib.reports.reportedPosts(campus);
+  await lib.reports.decideReply(by, post.id, replies[0].id, true, 'Tell him in private.');
+  await lib.reports.decidePost(by, post.id, 'hide');
+
+  const told = async (who: Member) => lib.Notice.find({ user: who.actor.id, app: 'alumni', kind: 'moderation_action' }).sort({ _id: 1 }).lean();
+  const [[aboutPost], [aboutReply]] = [await told(author), await told(replier)];
+  assert.deepEqual([aboutPost.title, aboutReply.title], ['Your post was hidden', 'Your reply was hidden']);
+  const idOf = ({ href }: { href: string }) => href.split('/').at(-1)!;
+  const seen = await lib.hidings.ownHiding(HIDEABLE, replier.actor, idOf(aboutReply));
+  assert.deepEqual([seen.text, seen.message], ['Nobody should work there', 'Tell him in private.']);
+  assert.doesNotMatch(JSON.stringify([aboutPost, aboutReply, seen]), /let go|Office \d/);
+
+  await lib.hidings.askAgain(HIDEABLE, author.actor, idOf(aboutPost), 'It is a real opening');
+  await lib.hidings.askAgain(HIDEABLE, replier.actor, idOf(aboutReply), 'I meant the hours');
+  assert.equal((await lib.records.overview(campus)).counts.looks, 2);
+  await lib.hidings.answerLook(HIDEABLE, by, idOf(aboutPost), true, '');
+  await lib.hidings.answerLook(HIDEABLE, by, idOf(aboutReply), true, '');
+  assert.deepEqual([(await told(author)).at(-1)!.title, (await told(replier)).at(-1)!.title], ['Your post is back', 'Your reply is back']);
+  const back = (await lib.feed.readFeed(reporter, {})).posts.find(({ id }) => id === post.id)!;
+  assert.deepEqual(back.replies.map(({ text }) => text), ['Nobody should work there']);
+  // Someone at another college cannot look at any of it, whatever they are there.
+  const elsewhere = await office(await college('People Told Elsewhere'));
+  assert.deepEqual(await lib.hidings.waitingLooks(HIDEABLE, elsewhere), []);
+  await assert.rejects(lib.hidings.answerLook(HIDEABLE, elsewhere, idOf(aboutPost), false, ''), status(409));
+});

@@ -12,6 +12,7 @@ import { AlumniEvent } from '@campus/core/models/AlumniEvent';
 import AlumniProfile from '@campus/core/models/AlumniProfile';
 import AlumniRecord, { RECORDS_ORDER, type IAlumniRecord } from '@campus/core/models/AlumniRecord';
 import AlumniPost from '@campus/core/models/AlumniPost';
+import { looksWaiting } from '@campus/core/moderation/hidings';
 import JoinRequest from '@campus/core/models/JoinRequest';
 import { instituteLimits, usageOf } from '@campus/core/plans/usage';
 import { isWaiting } from '../feed/reports';
@@ -148,15 +149,15 @@ async function countRecords(campus: string) {
 /** The office's front page. */
 export async function overview(campus: string) {
   const institute = await instituteFor(campus);
-  const [records, members, listed, waiting, reported, help, news, events] = await Promise.all([
+  const [records, members, listed, waiting, reported, looks, help, news, events] = await Promise.all([
     countRecords(campus),
     AlumniProfile.countDocuments({ campus }), directorySize(campus),
-    JoinRequest.countDocuments({ campus, status: 'waiting' }), AlumniPost.countDocuments(isWaiting(campus)),
+    JoinRequest.countDocuments({ campus, status: 'waiting' }), AlumniPost.countDocuments(isWaiting(campus)), looksWaiting(campus, 'alumni'),
     helpFigures(campus),
     AlumniPost.countDocuments({ campus, official: true }), AlumniEvent.countDocuments({ campus, status: { $ne: 'draft' } }),
   ]);
   return {
-    counts: { ...records, members, listed, waiting, reported, news, events },
+    counts: { ...records, members, listed, waiting, reported, looks, news, events },
     help,
     usage: await usageOf(institute),
     /** Its plan has run out, so nothing can be added. */

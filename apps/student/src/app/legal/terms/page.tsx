@@ -42,8 +42,9 @@ export default function TermsPage() {
       <h2>Moderation</h2>
       <p>
         Campus moderators can hide content and suspend accounts that break these terms. Hidden
-        content is kept so the decision can be reviewed. If you think a call was wrong, contact your
-        campus moderators or your institute&apos;s student affairs office.
+        content is kept so the decision can be reviewed. You are told when something of yours is hidden,
+        and can ask once for a second look. If you still think a call was wrong, contact your
+        institute&apos;s student affairs office.
       </p>
 
       <h2>AI features</h2>

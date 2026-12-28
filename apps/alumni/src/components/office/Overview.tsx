@@ -21,6 +21,7 @@ type Counts = OfficeOverview['counts'];
 const TODO: ReadonlyArray<{ count: keyof Counts; href: string; text: (count: number) => string }> = [
   { count: 'waiting', href: '/office/approvals', text: (count) => `${pluralise(count, 'person', 'people')} waiting to be let in` },
   { count: 'reported', href: '/office/reports', text: (count) => `${pluralise(count, 'reported post')} to look at` },
+  { count: 'looks', href: '/office/reports', text: (count) => `${pluralise(count, 'person', 'people')} asked for a second look at something hidden` },
   { count: 'askedToDelete', href: '/office/records?state=asked_to_delete', text: (count) => `${pluralise(count, 'person', 'people')} asked you to delete their record` },
   { count: 'wrongPerson', href: '/office/records?state=wrong_person', text: (count) => `${pluralise(count, 'address', 'addresses')} belong to someone else` },
 ];

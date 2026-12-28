@@ -2,11 +2,12 @@ import { Types } from 'mongoose';
 import { ApiError } from '@campus/core/api/errors';
 import type { Actor } from '@campus/core/api/handler';
 import { recordAudit } from '@campus/core/audit';
-import { MODERATOR_ROLES, STAFF_ROLES } from '@campus/core/constants';
+import { MODERATOR_ROLES, REPORT_REASON_META, STAFF_ROLES } from '@campus/core/constants';
 import { membershipAt, membersOf } from '@campus/core/membership/access';
 import { changeMembership } from '@campus/core/membership/service';
-import Report, { type IReport, type Resolution } from '@campus/core/models/Report';
+import Report, { type IReport, type ReportTarget, type Resolution } from '@campus/core/models/Report';
 import User from '@campus/core/models/User';
+import { tellBack, tellHidden, type Hideable } from '@campus/core/moderation/hidings';
 import { notify } from '@campus/core/notifications';
 import { REPORT_TARGETS } from './targets';
 
@@ -26,7 +27,7 @@ interface Rule {
   status: Exclude<IReport['status'], 'open'>;
   /** Refuses what may not be done, before anything is. */
   check?(actor: Actor, report: IReport, note: string): Promise<void> | void;
-  act(actor: Actor, report: IReport, note: string): Promise<unknown>;
+  act(actor: Actor, report: IReport, note: string, message: string): Promise<unknown>;
   /** What each of the people who reported it is told. */
   told: string;
 }
@@ -38,10 +39,17 @@ const RULES: Record<Resolution, Rule> = {
     check: (_actor, { targetType }) => {
       if (!REPORT_TARGETS[targetType].hide) throw ApiError.badRequest('There is nothing here to hide.');
     },
-    async act(actor, report, note) {
+    async act(actor, report, note, message) {
       // Hidden, never deleted: a decision has to remain reviewable, including when it was the wrong one.
       await REPORT_TARGETS[report.targetType].hide?.(report, { hiddenAt: new Date(), hiddenBy: actor.id, hiddenReason: `${report.reason}: ${note}`.slice(0, 500) });
       await recordAudit({ actor, action: 'content.hidden', target: { type: report.targetType, id: String(report.target) }, detail: { reason: report.reason, note, report: String(report._id) } });
+      const { written, show } = REPORT_TARGETS[report.targetType];
+      const author = await written?.by(report);
+      if (!written || !author) return;
+      await tellHidden({
+        campus: report.campus, app: 'student', kind: report.targetType, target: report.target, parent: report.parent, ref: report._id, author, by: actor,
+        thing: written.thing, anonymous: written.anonymous, reason: REPORT_REASON_META[report.reason].label, message, final: !show,
+      });
     },
     told: 'The content has been taken down. Thanks for flagging it.',
   },
@@ -69,7 +77,7 @@ const find = async (actor: Actor, id: string): Promise<IReport> => {
 };
 
 /** Settles one report, and with it every other open one about the same thing. */
-export async function decide(actor: Actor, id: string, decision: Resolution, note: string) {
+export async function decide(actor: Actor, id: string, decision: Resolution, note: string, message = '') {
   const report = await find(actor, id);
   if (report.status !== 'open') throw ApiError.conflict('Another moderator has already decided this.');
   const { status, check, act, told } = RULES[decision];
@@ -80,7 +88,7 @@ export async function decide(actor: Actor, id: string, decision: Resolution, not
   const taken = await Report.updateOne({ _id: report._id, status: 'open' }, { $set: resolved });
   if (taken.modifiedCount === 0) throw ApiError.conflict('Another moderator has already decided this.');
   try {
-    await act(actor, report, note);
+    await act(actor, report, note, message);
   } catch (error) {
     await Report.updateOne({ _id: report._id }, { $set: { status: 'open', resolutionNote: '' }, $unset: { decision: 1, resolvedBy: 1, resolvedAt: 1 } });
     throw error;
@@ -107,6 +115,14 @@ export async function putBack(actor: Actor, id: string, note: string) {
   if (!canPutBack(report, !preview.available)) throw ApiError.conflict('There is nothing here to put back.');
   await kind.show?.(report);
   await Report.updateOne({ _id: report._id }, { $set: { undoneAt: new Date(), undoneBy: actor.id } });
+  await tellBack(actor, { app: 'student', target: report.target });
   await recordAudit({ actor, action: 'content.restored', target: { type: report.targetType, id: String(report.target) }, detail: { note, report: String(report._id) } });
   return { _id: String(report._id), status: report.status, closed: 0 };
 }
+
+/** What the student app can hide, for telling whoever wrote it and for second looks. */
+export const HIDEABLE: Hideable = {
+  app: 'student',
+  textOf: async ({ kind, target, parent, campus }) => (await REPORT_TARGETS[kind as ReportTarget].preview({ target, parent, campus }))?.text ?? null,
+  putBack: (by, { ref }) => putBack(by, String(ref), 'Asked for a second look'),
+};
