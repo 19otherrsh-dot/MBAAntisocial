@@ -41,6 +41,21 @@ test.describe('as an admin', () => {
     expect(await visible()).toBe(true);
     await Promise.all([author, ...readers].map((context) => context.dispose()));
   });
+
+  test('a staff page that cannot check who is there says so, and is never left empty', async ({ page }) => {
+    const check = '**/api/me/two-factor';
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route(check, async (route) => { await held; await route.abort(); });
+    await open(page, '/moderation');
+    const main = page.getByRole('main');
+    await expect(main.locator('.skeleton').first()).toBeVisible();
+    answer();
+    await expect(main.getByText('We could not reach the server. Check your connection and try again.')).toBeVisible();
+    await page.unroute(check);
+    await main.getByRole('button', { name: 'Try again' }).click();
+    await expect(main.getByRole('heading', { name: 'Moderation' }).or(main.getByRole('heading', { name: /two-step verification|Confirm it’s you/ })).last()).toBeVisible();
+  });
 });
 
 test.describe('as the placement office', () => {

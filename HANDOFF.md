@@ -71,7 +71,7 @@ dark mode, installable as an app (PWA).
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
 | Unit and integration tests | 227 student, 136 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 73 student, 110 alumni, 8 with both apps running, passing. A few run at one size only |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 74 student, 110 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |

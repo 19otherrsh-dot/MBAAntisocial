@@ -6,6 +6,7 @@ import Button from '../Button';
 import ButtonLink from '../ButtonLink';
 import { Input } from '../Field';
 import { Banner } from '../Display';
+import LoadProblem from '../LoadProblem';
 import { useAction, useApiQuery } from '../client/hooks';
 import { api } from '../client/api';
 import type { TwoFactorState } from './SecuritySettings';
@@ -17,7 +18,7 @@ import styles from './security.module.css';
  * set up two-step verification, or enter a code for this session.
  */
 export default function StepUpGate({ children, setupHref = '/profile#security' }: { children: React.ReactNode; /** Where this app keeps its security settings. */ setupHref?: string }) {
-  const { data, refetch } = useApiQuery<TwoFactorState>('/api/me/two-factor');
+  const { data, error, refetch } = useApiQuery<TwoFactorState>('/api/me/two-factor');
   const [code, setCode] = useState('');
   const verify = useAction(async () => {
     await api.post('/api/me/two-factor', { action: 'verify', code });
@@ -25,7 +26,8 @@ export default function StepUpGate({ children, setupHref = '/profile#security' }
     refetch();
   });
 
-  if (!data) return null;
+  // A whole page waits behind this, so it never waits in silence.
+  if (!data) return error ? <LoadProblem error={error} /> : <div className="skeleton" style={{ height: 320 }} />;
   // Not a privileged role: the page shows its own "not for you" message.
   if (!data.required || data.verified) return <>{children}</>;
 
