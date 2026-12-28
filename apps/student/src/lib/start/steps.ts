@@ -5,7 +5,7 @@ import { MODERATOR_ROLES } from '@campus/core/constants';
 import { membersOf } from '@campus/core/membership/access';
 import Application from '@campus/core/models/Application';
 import Cv from '@campus/core/models/Cv';
-import { DeckStudy } from '@campus/core/models/Flashcard';
+import LessonProgress from '@campus/core/models/LessonProgress';
 import InterviewQuestion from '@campus/core/models/InterviewQuestion';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import PlacementSeason from '@campus/core/models/PlacementSeason';
@@ -44,8 +44,8 @@ const HELLO: StartStep = { id: 'hello', title: 'Say hello on the feed', why: 'As
 const student = (actor: Actor): StartStep[] => {
   const { anEmployer } = portalOf(actor.portal).words;
   return [
+    { id: 'lesson', title: 'Finish your first lesson', why: 'Six quick questions about what you study. It takes about two minutes.', href: '/home', action: 'Start', done: ({ id }) => some(LessonProgress.exists({ user: id, stars: { $gt: 0 } })) },
     { id: 'task', title: 'Add what is due this week', why: 'One list for assignments, exams and everything with a date, and a reminder before each.', href: '/tasks', action: 'Add a task', done: ({ id }) => some(Task.exists({ user: id })) },
-    { id: 'deck', title: 'Take a deck of flashcards', why: 'A few minutes a day. Each card comes back just before you would forget it.', href: '/cards', action: 'Pick a deck', done: ({ id }) => some(DeckStudy.exists({ user: id })) },
     { id: 'cv', title: 'Start your CV', why: 'Write each thing down once, while you remember it. Versions for each job come later.', href: '/cv', action: 'Start writing', done: ({ id }) => some(Cv.exists({ user: id })) },
     { id: 'target', title: `Track ${anEmployer} you would like`, why: 'You see what your college was asked there, and hear about visits and deadlines.', href: '/pipeline', action: 'Track one', done: ({ id }) => some(Application.exists({ user: id })) },
     HELLO,

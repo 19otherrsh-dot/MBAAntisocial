@@ -51,7 +51,7 @@ export function Wordmark({ className, showMark = true, size = 24 }: WordmarkProp
       {showMark && <LogoMark size={size} className="logo-mark" />}
       <span
         style={{
-          fontWeight: 680,
+          fontWeight: 'calc(680 + var(--heavier))',
           letterSpacing: '-0.035em',
           fontSize: `${size * 0.72}px`,
           whiteSpace: 'nowrap',

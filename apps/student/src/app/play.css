@@ -1,0 +1,75 @@
+/* ==========================================================================
+   The student app's own look. It is part game, so things are round, thick and
+   bright, and what can be pressed stands on a lip and goes down on it. Only
+   settings are here: the shared pieces read them, and the alumni app does not.
+   ========================================================================== */
+
+html:root {
+  --stroke: 2px;
+  --lip: 4px;
+  --heavier: 130;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+
+  /* This typeface is a little smaller to the eye than most. */
+  --t-xs: 0.8125rem;
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-md: 1.0625rem;
+  --t-lg: 1.1875rem;
+
+  --bg: #ffffff;
+  --bg-sunken: #f7f5fc;
+  --surface-hover: #f5f3fb;
+  --surface-active: #e9e6f4;
+  --line: #e6e3f0;
+  --line-strong: #cfcadf;
+  --text: #2a2640;
+  --text-secondary: #5b5672;
+  --text-muted: #6b6683;
+
+  --teal: #00a184;
+  --amber: #e08a00;
+  --rose: #d42b45;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:root:not([data-theme='light']) {
+    --bg: #13111d;
+    --bg-sunken: #0e0c16;
+    --surface: #1b1829;
+    --surface-raised: #211e32;
+    --surface-hover: #272339;
+    --surface-active: #312c47;
+    --line: #322d48;
+    --line-strong: #4a4467;
+    --text: #f4f2fb;
+    --text-secondary: #b3aecb;
+    --text-muted: #9a94b5;
+    --teal: #2bc9a4;
+    --amber: #ffb02e;
+    --rose: #f2707f;
+  }
+}
+html:root[data-theme='dark'] {
+  --bg: #13111d;
+  --bg-sunken: #0e0c16;
+  --surface: #1b1829;
+  --surface-raised: #211e32;
+  --surface-hover: #272339;
+  --surface-active: #312c47;
+  --line: #322d48;
+  --line-strong: #4a4467;
+  --text: #f4f2fb;
+  --text-secondary: #b3aecb;
+  --text-muted: #9a94b5;
+  --teal: #2bc9a4;
+  --amber: #ffb02e;
+  --rose: #f2707f;
+}
+
+body { font-weight: 500; letter-spacing: 0; }
+h1, h2, h3, h4 { letter-spacing: -0.012em; }

@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   white-space: nowrap;
   border-radius: var(--r-md);
   border: 1px solid transparent;
@@ -16,12 +16,16 @@
     background var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
     transform var(--dur-fast) var(--ease);
   position: relative;
+  /* Each kind of button says what colour its lip is. Where there is no lip, neither shows. */
+  box-shadow: 0 var(--lip) 0 var(--button-lip, transparent);
 }
 
 .button:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(max(1px, var(--lip) - 1px));
+  box-shadow: 0 min(1px, var(--lip)) 0 var(--button-lip, transparent);
 }
 
 .button:disabled {
@@ -40,17 +44,20 @@
 
 /* Variants */
 .primary {
+  --button-lip: color-mix(in srgb, var(--accent) 68%, #000);
   background: var(--accent);
   color: var(--on-accent);
 }
 .primary:hover:not(:disabled) { background: var(--accent-hover); }
 
 .secondary {
+  --button-lip: var(--line-strong);
   background: var(--surface);
   color: var(--text);
-  border-color: var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
 }
 .secondary:hover:not(:disabled) {
+  --button-lip: var(--text-muted);
   background: var(--surface-hover);
   border-color: var(--text-muted);
 }
@@ -65,6 +72,7 @@
 }
 
 .soft {
+  --button-lip: color-mix(in srgb, var(--accent-soft) 80%, var(--accent));
   background: var(--accent-soft);
   color: var(--accent-text);
 }
@@ -73,6 +81,7 @@
 }
 
 .danger {
+  --button-lip: color-mix(in srgb, var(--danger) 68%, #000);
   background: var(--danger);
   color: var(--on-danger);
 }
@@ -109,7 +118,7 @@
 
 .label {
   font-size: var(--t-sm);
-  font-weight: 560;
+  font-weight: calc(560 + var(--heavier));
   color: var(--text);
   display: flex;
   align-items: center;
@@ -140,7 +149,7 @@
 .control {
   width: 100%;
   background: var(--surface);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   border-radius: var(--r-md);
   padding: 0 var(--s-3);
   height: 38px;
@@ -222,7 +231,7 @@
   margin-left: auto;
 }
 
-.charCountOver { color: var(--danger); font-weight: 600; }
+.charCountOver { color: var(--danger); font-weight: calc(600 + var(--heavier)); }
 
 /* ───────────────────────── Chip ───────────────────────── */
 
@@ -233,7 +242,7 @@
   padding: 2px 8px;
   border-radius: var(--r-full);
   font-size: var(--t-xs);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   line-height: 1.5;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -261,7 +270,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--r-full);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
   flex-shrink: 0;
   overflow: hidden;
   user-select: none;
@@ -283,7 +292,7 @@
   gap: 2px;
   padding: 3px;
   background: var(--bg-sunken);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-md);
   /* As wide as its choices, also where a column would stretch it across the page. */
   width: fit-content;
@@ -300,7 +309,7 @@
   padding: 5px 11px;
   border-radius: calc(var(--r-md) - 3px);
   font-size: var(--t-sm);
-  font-weight: 540;
+  font-weight: calc(540 + var(--heavier));
   color: var(--text-secondary);
   white-space: nowrap;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -372,7 +381,7 @@
 }
 
 .switchText { display: flex; flex-direction: column; gap: 2px; }
-.switchLabel { font-size: var(--t-base); font-weight: 540; }
+.switchLabel { font-size: var(--t-base); font-weight: calc(540 + var(--heavier)); }
 .switchHint { font-size: var(--t-xs); color: var(--text-muted); line-height: 1.45; }
 
 /* ───────────────────────── Empty state ───────────────────────── */
@@ -388,7 +397,7 @@
 
 .emptyArt { color: var(--line-strong); margin-bottom: var(--s-2); }
 
-.emptyTitle { font-size: var(--t-lg); font-weight: 620; }
+.emptyTitle { font-size: var(--t-lg); font-weight: calc(620 + var(--heavier)); }
 
 .emptyBody {
   font-size: var(--t-base);
@@ -420,7 +429,7 @@
 
 .dialog {
   background: var(--surface-raised);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-lg);
   width: 100%;
@@ -441,7 +450,7 @@
   padding: var(--s-5) var(--s-5) var(--s-3);
 }
 
-.dialogTitle { font-size: var(--t-lg); font-weight: 620; }
+.dialogTitle { font-size: var(--t-lg); font-weight: calc(620 + var(--heavier)); }
 .dialogDescription {
   font-size: var(--t-sm);
   color: var(--text-secondary);
@@ -468,7 +477,7 @@
   flex-wrap: wrap;
 }
 
-.dialogAsk { flex: 1 1 200px; align-self: center; font-size: var(--t-sm); font-weight: 560; }
+.dialogAsk { flex: 1 1 200px; align-self: center; font-size: var(--t-sm); font-weight: calc(560 + var(--heavier)); }
 @media (max-width: 640px) { .dialogAsk { flex-basis: 100%; } }
 
 .dialogClose {
@@ -515,7 +524,7 @@
   padding: var(--s-3) var(--s-4);
   border-radius: var(--r-md);
   background: var(--surface-raised);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
   animation: rise var(--dur) var(--ease) both;
@@ -535,7 +544,7 @@
 .toastInfo .toastIcon { color: var(--accent); }
 
 .toastText { flex: 1; font-size: var(--t-sm); line-height: 1.5; }
-.toastTitle { font-weight: 580; }
+.toastTitle { font-weight: calc(580 + var(--heavier)); }
 .toastBody { color: var(--text-secondary); margin-top: 1px; }
 
 .toastDismiss {
@@ -561,10 +570,10 @@
   width: 32px;
   height: 32px;
   border-radius: var(--r-md);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   background: var(--surface);
   font-size: var(--t-sm);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   transition:
@@ -599,7 +608,7 @@
 
 .statValue {
   font-size: var(--t-xl);
-  font-weight: 650;
+  font-weight: calc(650 + var(--heavier));
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -608,7 +617,7 @@
 .statLabel {
   font-size: var(--t-xs);
   color: var(--text-muted);
-  font-weight: 500;
+  font-weight: calc(500 + var(--heavier));
 }
 
 .statMeta { font-size: var(--t-xs); color: var(--text-secondary); }
@@ -643,7 +652,7 @@
 }
 
 .bannerIcon { flex-shrink: 0; margin-top: 2px; }
-.bannerTitle { font-weight: 580; }
+.bannerTitle { font-weight: calc(580 + var(--heavier)); }
 .bannerAction { margin-left: auto; flex-shrink: 0; }
 /* Beside the words while there is room for both, and under them in a narrow card or on a phone. */
 .banner:has(> .bannerAction) { flex-wrap: wrap; }
@@ -664,25 +673,25 @@
   height: 28px;
   margin-right: var(--s-3);
   padding: 0 var(--s-3);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   border-radius: calc(var(--r-md) - 4px);
   background: var(--surface-hover);
   color: var(--text);
   font: inherit;
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   cursor: pointer;
 }
 .control[type='file']::file-selector-button:hover { background: var(--surface-active); }
 
 /* ───────────────────────── Checklist ───────────────────────── */
 
-.checklist { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
-.checklistTitle { font-size: var(--t-md); font-weight: 640; }
+.checklist { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); }
+.checklistTitle { font-size: var(--t-md); font-weight: calc(640 + var(--heavier)); }
 .checklistNote { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.5; }
 .checklistItems { display: flex; flex-direction: column; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
 .checklistItems li { display: flex; align-items: flex-start; gap: var(--s-3); }
 .checklistItems li > svg { flex-shrink: 0; margin-top: 2px; }
-.checklistItems strong { font-weight: 580; }
+.checklistItems strong { font-weight: calc(580 + var(--heavier)); }
 @media (max-width: 560px) { .checklist { padding: var(--s-4); } }
 
 /* ───────────────────────── Menu ───────────────────────── */
@@ -696,13 +705,13 @@
   max-width: min(280px, calc(100vw - 2 * var(--s-4)));
   margin: 0;
   padding: var(--s-1);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface-raised);
   color: var(--text);
   box-shadow: var(--shadow-md);
 }
-.menuItem { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 38px; padding: 0 var(--s-3); border-radius: var(--r-sm); font-size: var(--t-sm); font-weight: 540; text-align: left; overflow-wrap: anywhere; }
+.menuItem { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 38px; padding: 0 var(--s-3); border-radius: var(--r-sm); font-size: var(--t-sm); font-weight: calc(540 + var(--heavier)); text-align: left; overflow-wrap: anywhere; }
 .menuItem svg { flex: none; color: var(--text-secondary); }
 .menuItem:hover, .menuItem:focus-visible { background: var(--surface-hover); outline: none; }
 .menuDanger, .menuDanger svg { color: var(--danger); }
@@ -716,7 +725,7 @@
   gap: 6px;
   padding: 2px 0;
   color: var(--text-secondary);
-  font-weight: 540;
+  font-weight: calc(540 + var(--heavier));
   cursor: pointer;
   list-style: none;
   border-radius: var(--r-sm);
@@ -743,9 +752,9 @@
 
 /* ───────────────────────── Language ───────────────────────── */
 
-.languages { display: inline-flex; margin-left: auto; border: 1px solid var(--line-strong); border-radius: var(--r-full); padding: 2px; }
+.languages { display: inline-flex; margin-left: auto; border: var(--stroke) solid var(--line-strong); border-radius: var(--r-full); padding: 2px; }
 .languages button { min-height: 28px; padding: 0 var(--s-3); border-radius: var(--r-full); font-size: var(--t-sm); color: var(--text-secondary); }
-.languages button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 580; }
+.languages button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); font-weight: calc(580 + var(--heavier)); }
 
 /* ───────────────────────── Choosing a file ───────────────────────── */
 
@@ -765,4 +774,4 @@
 .filePick:hover, .filePickOver { border-color: var(--accent); background: var(--accent-soft); }
 .filePick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .filePickText { display: flex; flex-direction: column; min-width: 0; font-size: var(--t-xs); }
-.filePickText strong { font-size: var(--t-sm); font-weight: 560; color: var(--text); overflow-wrap: anywhere; }
+.filePickText strong { font-size: var(--t-sm); font-weight: calc(560 + var(--heavier)); color: var(--text); overflow-wrap: anywhere; }

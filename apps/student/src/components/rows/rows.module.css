@@ -3,7 +3,7 @@
   padding: 0;
   list-style: none;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
 }
@@ -21,17 +21,17 @@
 
 .lead { display: flex; flex: none; }
 .words { flex: 1 1 220px; min-width: 0; }
-.title { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-2); font-size: var(--t-base); font-weight: 570; line-height: 1.4; overflow-wrap: anywhere; }
+.title { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-2); font-size: var(--t-base); font-weight: calc(570 + var(--heavier)); line-height: 1.4; overflow-wrap: anywhere; }
 .meta { margin-top: 2px; font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.5; }
 
 /* Opens more about the thing the line is about. */
-.meta button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 550; cursor: pointer; }
+.meta button { min-height: 24px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: calc(550 + var(--heavier)); cursor: pointer; }
 .meta button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .aside { display: flex; align-items: center; gap: var(--s-2); flex: none; margin-left: auto; }
 
 .figure { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
-.figure strong { font-size: var(--t-md); font-weight: 640; white-space: nowrap; }
+.figure strong { font-size: var(--t-md); font-weight: calc(640 + var(--heavier)); white-space: nowrap; }
 .figure span { font-size: var(--t-xs); color: var(--text-secondary); }
 
 @media (max-width: 560px) {

@@ -5,7 +5,7 @@
   min-width: 0;
   color: var(--text-secondary);
   font-size: var(--t-sm);
-  font-weight: 560;
+  font-weight: calc(560 + var(--heavier));
 }
 
 /* Logos arrive in every shape; this keeps them legible on dark surfaces too. */

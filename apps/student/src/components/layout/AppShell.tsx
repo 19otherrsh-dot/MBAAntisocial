@@ -81,6 +81,16 @@ function ShellFrame({ children, brand, plays }: { children: React.ReactNode; bra
     );
   }
 
+  // A lesson has the screen to itself, and its own way out.
+  if (pathname.startsWith('/learn/')) {
+    return (
+      <main id="content" className={styles.lesson} tabIndex={-1} data-ready={me ? '' : undefined}>
+        <h1 className="sr-only">Lesson</h1>
+        {children}
+      </main>
+    );
+  }
+
   return (
     <div className={cn(styles.shell, collapsed && styles.shellCollapsed)} data-ready={me ? '' : undefined}>
       <a href="#content" className="skip-link">Skip to content</a>

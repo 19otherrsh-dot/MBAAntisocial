@@ -46,7 +46,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               background: '#5b47f5',
               color: '#fff',
               fontSize: 15,
-              fontWeight: 600,
+              fontWeight: 'calc(600 + var(--heavier))',
               cursor: 'pointer',
             }}
           >

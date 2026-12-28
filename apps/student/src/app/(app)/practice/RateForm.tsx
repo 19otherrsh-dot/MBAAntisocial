@@ -31,7 +31,7 @@ export default function RateForm({ data, onDone }: { data: Practice; onDone: (da
           <div className={styles.person} aria-hidden><Avatar name={person.name} image={person.image} seed={person._id} size={28} /><strong>{person.name}</strong></div>
           {rubric.map(({ key, label, help }) => (
             <div key={key} className={styles.rate}>
-              <div><div style={{ fontSize: 'var(--t-sm)', fontWeight: 560 }}>{label}</div><div className={styles.note} id={`${person._id}-${key}`}>{help}</div></div>
+              <div><div style={{ fontSize: 'var(--t-sm)', fontWeight: 'calc(560 + var(--heavier))' }}>{label}</div><div className={styles.note} id={`${person._id}-${key}`}>{help}</div></div>
               <RatingInput label={`${label}, ${person.name}`} describedBy={`${person._id}-${key}`} value={scores[person._id]?.[key] ?? null} onChange={(value) => setScores({ ...scores, [person._id]: { ...scores[person._id], [key]: value } })} />
             </div>
           ))}

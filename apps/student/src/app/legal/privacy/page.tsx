@@ -26,7 +26,9 @@ export default function PrivacyPage() {
         <li>How many times you used the AI features each month. Never what you typed there.</li>
         <li>What you ask alumni for: notes, goals, check-ins, referral requests, and up to three CVs you upload for them.</li>
         <li>What you write in the CV studio, the group practices you join, the marks you give and get, and how well you know each flashcard.</li>
+        <li>Which lessons you have done, your best stars in each, and which questions you got wrong, so that they can come back. Your college sees how many people use lessons, never who, or how they did.</li>
         <li>If you connect a calendar: permission to see when you are busy and to add your sessions. Never what is in it.</li>
+        <li>If you ask us about the app for your college: what you wrote in the form, and our notes on the talk. It deletes itself a year after we last spoke, or six months after it is settled.</li>
         <li>If you turn on notifications for a device: an address your browser gives us to reach it.</li>
       </ul>
 

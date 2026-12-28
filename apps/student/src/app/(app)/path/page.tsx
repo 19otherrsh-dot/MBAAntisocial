@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   BookOpen,
@@ -13,7 +12,6 @@ import {
   Gift,
   Heart,
   Library,
-  Lock,
   Mic,
   Shield,
   Star,
@@ -35,9 +33,6 @@ import { cn, pluralise } from '@campus/core/utils';
 import g from '@/components/game/game.module.css';
 import styles from '../app.module.css';
 
-/** Horizontal offsets that make the path wind, repeating every eight steps. */
-const WIND = [0, 44, 66, 44, 0, -44, -66, -44];
-
 const MEDAL_ICON: Record<AchievementState['icon'], typeof Flame> = {
   flame: Flame,
   book: BookOpen,
@@ -47,6 +42,7 @@ const MEDAL_ICON: Record<AchievementState['icon'], typeof Flame> = {
   library: Library,
   bot: Bot,
   heart: Heart,
+  star: Star,
 };
 
 const MEDAL_COLOURS = [
@@ -100,7 +96,7 @@ export default function PathPage() {
           </div>
           <div className="row gap-3 wrap" style={{ marginTop: 'var(--s-3)', fontSize: 'var(--t-sm)', opacity: 0.92 }}>
             <span className="row gap-1">
-              <Flame size={15} fill="currentColor" /> {pluralise(state.streak.days, 'day')} streak
+              <Flame size={15} fill="currentColor" /> {state.streak.days}-day streak
             </span>
             <span className="row gap-1" title="Each covers a missed day beyond the grace day">
               <Shield size={15} fill="currentColor" /> {pluralise(state.streak.shields, 'shield')}
@@ -113,18 +109,6 @@ export default function PathPage() {
       </section>
 
       <div className={styles.homeColumns}>
-        <section className={styles.panel}>
-          <div className={styles.panelHead}>
-            <h3 className={styles.panelTitle}>
-              <Target size={16} style={{ color: 'var(--accent)' }} />
-              Your season path
-            </h3>
-            <span className="dim" style={{ fontSize: 'var(--t-sm)' }}>
-              {state.path.filter((step) => step.status === 'done').length}/{state.path.length}
-            </span>
-          </div>
-          <SeasonPath steps={state.path} onClaim={claimPath} />
-        </section>
         <div className="stack gap-5">
           <section className={styles.panel}>
             <div className={styles.panelHead}>
@@ -236,44 +220,6 @@ export default function PathPage() {
             </div>
           </section>
 
-          <section className={styles.panel}>
-            <div className={styles.panelHead}>
-              <h3 className={styles.panelTitle}>
-                <Trophy size={16} style={{ color: 'var(--violet)' }} />
-                Achievements
-              </h3>
-            </div>
-            <div style={{ padding: 'var(--s-4)' }} className={g.achievements}>
-              {state.achievements.map((achievement, index) => {
-                const Icon = MEDAL_ICON[achievement.icon];
-                const [a, b] = MEDAL_COLOURS[index % MEDAL_COLOURS.length];
-                const locked = achievement.tier === 0;
-                const fraction = achievement.next ? Math.min(1, achievement.value / achievement.next) : 1;
-                return (
-                  <div key={achievement.key} className={g.achievement}>
-                    <span
-                      className={cn(g.medal, locked && g.medalLocked)}
-                      style={locked ? undefined : ({ '--medal-a': a, '--medal-b': b } as React.CSSProperties)}
-                    >
-                      <Icon size={24} />
-                      <span className={g.medalTier}>{locked ? '–' : achievement.tier}</span>
-                    </span>
-                    <div style={{ minWidth: 0 }}>
-                      <div className={g.achName}>{achievement.name}</div>
-                      <div className={g.achDesc}>{achievement.description}</div>
-                      <div className={g.questBar} style={{ height: 6 }}>
-                        <div className={g.questBarFill} style={{ width: `${fraction * 100}%`, background: locked ? 'var(--line-strong)' : 'var(--violet)' }} />
-                      </div>
-                      <div className={g.questCount}>
-                        {achievement.next === null ? 'Maxed out' : `${achievement.value}/${achievement.next}`}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
           <div className="row gap-3 wrap">
             <Link href="/leaderboard?track=week" className={g.chunky}>
               <Trophy size={16} /> Weekly league <ArrowRight size={14} />
@@ -291,65 +237,96 @@ export default function PathPage() {
             </button>
           </div>
         </div>
-
+        <div className="stack gap-5">
+          <section className={styles.panel}>
+            <div className={styles.panelHead}>
+              <h3 className={styles.panelTitle}>
+                <Target size={16} style={{ color: 'var(--accent)' }} />
+                Milestones
+              </h3>
+              <span className="dim" style={{ fontSize: 'var(--t-sm)' }}>
+                {state.path.filter((step) => step.status === 'done').length}/{state.path.length}
+              </span>
+            </div>
+            <Milestones steps={state.path} onClaim={claimPath} />
+          </section>
+        </div>
       </div>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHead}>
+          <h3 className={styles.panelTitle}>
+            <Trophy size={16} style={{ color: 'var(--violet)' }} />
+            Achievements
+          </h3>
+        </div>
+        <div style={{ padding: 'var(--s-4)' }} className={g.achievements}>
+          {state.achievements.map((achievement, index) => {
+            const Icon = MEDAL_ICON[achievement.icon];
+            const [a, b] = MEDAL_COLOURS[index % MEDAL_COLOURS.length];
+            const locked = achievement.tier === 0;
+            const fraction = achievement.next ? Math.min(1, achievement.value / achievement.next) : 1;
+            return (
+              <div key={achievement.key} className={g.achievement}>
+                <span
+                  className={cn(g.medal, locked && g.medalLocked)}
+                  style={locked ? undefined : ({ '--medal-a': a, '--medal-b': b } as React.CSSProperties)}
+                >
+                  <Icon size={24} />
+                  <span className={g.medalTier}>{locked ? '–' : achievement.tier}</span>
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <div className={g.achName}>{achievement.name}</div>
+                  <div className={g.achDesc}>{achievement.description}</div>
+                  <div className={g.questBar} style={{ height: 6 }}>
+                    <div className={g.questBarFill} style={{ width: `${fraction * 100}%`, background: locked ? 'var(--line-strong)' : 'var(--violet)' }} />
+                  </div>
+                  <div className={g.questCount}>
+                    {achievement.next === null ? 'Maxed out' : `${achievement.value}/${achievement.next}`}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </>
   );
 }
 
-function SeasonPath({ steps, onClaim }: { steps: PathStepState[]; onClaim: (key: string) => Promise<void> }) {
-  const router = useRouter();
-
+/** From just arrived to placement ready. What can be claimed comes first, then what to aim for next. */
+function Milestones({ steps, onClaim }: { steps: PathStepState[]; onClaim: (key: string) => Promise<void> }) {
+  const [all, setAll] = useState(false);
+  const claimable = steps.filter((step) => step.status === 'done' && !step.claimed);
+  const ahead = steps.filter((step) => step.status !== 'done');
+  const shown = all ? steps : [...claimable, ...ahead.slice(0, 3)];
   return (
-    <div className={g.path}>
-      {steps.map((step, index) => {
-        const offset = WIND[index % WIND.length];
-        const labelLeft = offset > 0;
-        const claimable = step.status === 'done' && !step.claimed;
-        const Icon = step.status === 'locked' ? Lock : step.status === 'done' ? Check : step.milestone ? Trophy : Star;
-
-        const activate = () => {
-          if (step.status === 'locked') return;
-          playSound('tap');
-          if (claimable) void onClaim(step.key);
-          else router.push(step.href);
-        };
-
-        return (
-          <div key={step.key} className={g.pathRow} style={{ '--wind': offset } as React.CSSProperties}>
-            <div style={{ position: 'relative' }}>
-              {step.status === 'current' && <span className={g.startBubble}>Next</span>}
-              <button
-                type="button"
-                className={cn(
-                  g.node,
-                  step.milestone && g.nodeMilestone,
-                  step.status === 'done' && g.nodeDone,
-                  step.status === 'locked' && g.nodeLocked,
-                  step.status === 'current' && g.nodeCurrent,
-                  claimable && g.nodeClaimable
-                )}
-                onClick={activate}
-                aria-disabled={step.status === 'locked'}
-                aria-label={`${step.title} — ${step.status === 'locked' ? 'locked' : claimable ? `claim ${step.xp} XP` : step.status}`}
-              >
-                <Icon size={step.milestone ? 32 : 26} strokeWidth={2.6} />
-              </button>
-              <div className={cn(g.nodeLabel, labelLeft ? g.nodeLabelLeft : g.nodeLabelRight)}>
-                <div className={g.nodeTitle} style={step.status === 'locked' ? { color: 'var(--text-muted)' } : undefined}>
-                  {step.title}
-                </div>
-                {claimable ? (
-                  <div className={g.nodeClaim}>Tap to claim +{step.xp} XP</div>
-                ) : (
-                  step.status !== 'locked' && <div className={g.nodeHint}>{step.hint}</div>
-                )}
+    <>
+      <ul className={g.milestones}>
+        {shown.map((step) => {
+          const waiting = step.status === 'done' && !step.claimed;
+          return (
+            <li key={step.key} className={g.milestone}>
+              <span className={cn(g.milestoneMark, step.status === 'done' && g.milestoneDone, step.status === 'current' && g.milestoneNext)} aria-hidden>
+                {step.status === 'done' ? <Check size={18} strokeWidth={3} /> : step.milestone ? <Trophy size={17} /> : <Star size={17} />}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div className={g.nodeTitle}>{step.title}</div>
+                <div className={g.nodeHint}>{step.hint}</div>
               </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
+              {waiting ? (
+                <button type="button" className={cn(g.chunky, g.chunkyGold, g.chunkyGlow)} onClick={() => void onClaim(step.key)} aria-label={`Claim ${step.xp} XP for ${step.title}`}>+{step.xp} XP</button>
+              ) : step.status === 'current' ? (
+                <Link href={step.href} className={g.chunky} aria-label={`Go: ${step.title}`}>Go</Link>
+              ) : (
+                <span className={g.questCount}>{step.claimed ? 'Claimed' : `+${step.xp} XP`}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className={g.milestonesAll} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `See all ${steps.length}`}</button>
+    </>
   );
 }
 

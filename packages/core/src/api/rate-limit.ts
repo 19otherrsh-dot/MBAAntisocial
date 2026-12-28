@@ -55,6 +55,8 @@ export const RATE_LIMITS = {
   twoFactor: { limit: 8, windowSeconds: 900, everywhere: true },
   /** Anything that sends an email to an address the caller typed. */
   authEmail: { limit: 5, windowSeconds: 3600, everywhere: true },
+  /** A college asking about the platform. Nobody asks more than a few times. */
+  enquiry: { limit: 6, windowSeconds: 3600, everywhere: true },
   /**
    * Joining the alumni app, counted per network. A whole reunion may be on one
    * Wi-Fi, so this is loose; what an address can be sent is limited by `authEmail`.
@@ -72,6 +74,7 @@ export const RATE_LIMITS = {
   payment: { limit: 120, windowSeconds: 600 },
   /** Flashcards, answered one by one and quickly. */
   cards: { limit: 400, windowSeconds: 600 },
+  lessons: { limit: 60, windowSeconds: 600 },
   /** Staff looking at figures that take some working out. */
   figures: { limit: 60, windowSeconds: 3600 },
   report: { limit: 10, windowSeconds: 3600, everywhere: true },

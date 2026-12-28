@@ -12,6 +12,7 @@ export default function FrontLayout({ children }: { children: React.ReactNode })
       <nav className={styles.nav} aria-label="Main">
         <Link href="/" aria-label={`${APPS.student.name} home`}><Wordmark size={26} /></Link>
         <div className={styles.navActions}>
+          <Link href="/colleges" className={styles.navLink}>For colleges</Link>
           <ButtonLink href="/login" variant="ghost" size="sm">Sign in</ButtonLink>
           <ButtonLink href="/register" size="sm">Get started</ButtonLink>
         </div>
@@ -24,6 +25,7 @@ export default function FrontLayout({ children }: { children: React.ReactNode })
             {EVERY_PORTAL.map(({ id, short }) => <Link key={id} href={`/for/${id}`}>{short}</Link>)}
           </nav>
           <nav className={styles.footerLinks} aria-label="Policies">
+            <Link href="/colleges">For colleges</Link>
             <Link href="/legal/honor-code">Sharing policy</Link>
             <Link href="/legal/privacy">Privacy</Link>
             <Link href="/legal/terms">Terms</Link>

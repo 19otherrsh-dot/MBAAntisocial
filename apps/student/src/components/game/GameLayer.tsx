@@ -4,11 +4,13 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useWayOut } from '@campus/ui/client/useWayOut';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { useGame, type Celebration } from '@/lib/client/game';
 import { useCountUpFromZero } from '@campus/ui/client/useCountUp';
 import { playSound } from '@/lib/client/sound';
 import Confetti from '@campus/ui/Confetti';
+import { cn } from '@campus/core/utils';
 import Mascot, { type MascotMood } from './Mascot';
 import styles from './game.module.css';
 
@@ -25,6 +27,8 @@ const subscribeNever = () => () => {};
 /** Everything the game draws on top of the app: XP floats, quest toasts, celebrations. */
 export default function GameLayer() {
   const { celebration, dismissCelebration, floats, toasts, dismissToast, claimQuest } = useGame();
+  // A lesson ends on a page of its own, which should be seen before anything covers it.
+  const inLesson = usePathname().startsWith('/learn/');
   // False during server render and hydration, true after: the portal target
   // only exists in the browser, and rendering it early would mismatch.
   const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
@@ -41,7 +45,7 @@ export default function GameLayer() {
         ))}
       </div>
 
-      <div className={styles.questToasts}>
+      <div className={cn(styles.questToasts, inLesson && styles.questToastsHigh)}>
         {toasts.map(({ id, quest }) => (
           <div key={id} className={styles.questToast} role="status">
             <span className={styles.questToastIcon}>
@@ -65,7 +69,7 @@ export default function GameLayer() {
         ))}
       </div>
 
-      {celebration && (
+      {celebration && !inLesson && (
         <CelebrationScreen key={celebration.id} celebration={celebration} onContinue={dismissCelebration} />
       )}
     </>,

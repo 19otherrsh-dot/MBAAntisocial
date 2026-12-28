@@ -276,7 +276,7 @@ function Interview() {
           </div>
         </header>
 
-        <div className={chat.stream} aria-live="polite">
+        <div className={chat.stream} role="log" aria-label="Messages" tabIndex={0}>
           {messages.map((message, index) => (
             <div key={index} className={cn(chat.msg, message.role === 'user' && chat.msgMine)}>
               {message.role === 'assistant' && <span className={chat.msgAuthor}>Interviewer</span>}

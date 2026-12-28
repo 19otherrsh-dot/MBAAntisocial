@@ -4,7 +4,7 @@
   gap: var(--s-4);
   padding: var(--s-5);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
 }
 
@@ -16,7 +16,7 @@
   flex-wrap: wrap;
 }
 
-.panelTitle { font-size: var(--t-md); font-weight: 620; }
+.panelTitle { font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); }
 .panelNote { font-size: var(--t-sm); color: var(--text-secondary); }
 
 .linkButton {

@@ -85,7 +85,7 @@ export async function keyboardBarriers(page: Page): Promise<string[]> {
 }
 
 /** Whether anything is cut off or has to be dragged into view, which it must not at this width. */
-export const sticksOut = (page: Page): Promise<number> => page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - window.innerWidth));
+export const sticksOut = (page: Page): Promise<number> => page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
 
 /** Colours fade from one to the next, and half way is no colour anybody chose. */
 const settled = (page: Page) => page.waitForTimeout(350);

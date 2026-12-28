@@ -1,7 +1,7 @@
 /* Always black on white: this is a document, and ends up on paper. */
 .sheet { max-width: 760px; margin: var(--s-6) auto; padding: var(--s-7) var(--s-6); background: #fff; color: #17161c; border-radius: var(--r-lg); font-size: var(--t-sm); line-height: 1.6; }
 .sheet h1 { font-size: var(--t-xl); }
-.sheet h2 { margin-bottom: var(--s-1); font-size: var(--t-xs); font-weight: 560; color: #5d5a68; }
+.sheet h2 { margin-bottom: var(--s-1); font-size: var(--t-xs); font-weight: calc(560 + var(--heavier)); color: #5d5a68; }
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
 .parties { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); margin: var(--s-6) 0; overflow-wrap: anywhere; }
 .address { white-space: pre-line; }
@@ -19,4 +19,4 @@
 .facts dt { color: #5d5a68; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .note { margin-top: var(--s-5); padding: var(--s-3) var(--s-4); border: 1px solid #dcdae3; border-radius: var(--r-md); }
-.test { margin-bottom: var(--s-5); padding: var(--s-2) var(--s-4); border: 2px solid #b4530a; border-radius: var(--r-md); color: #8a3d05; font-weight: 620; }
+.test { margin-bottom: var(--s-5); padding: var(--s-2) var(--s-4); border: 2px solid #b4530a; border-radius: var(--r-md); color: #8a3d05; font-weight: calc(620 + var(--heavier)); }

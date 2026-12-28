@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 28 December 2026 · **Version:** 0.21.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 28 December 2026 · **Version:** 0.22.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -38,7 +38,8 @@ own campus. The alumni app is the same for every field. The main areas:
 | **Prep** | Write a CV once and make a version for each kind of job, checked, compared with a job description, and printed in the college's format; practise with classmates against a clock, and mark each other: discussions, business cases, whiteboard problems, clinical cases, moots or debates, by field; revise flashcards that come back just before they are forgotten; book seniors for mocks, vivas, moots and exam advice, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; competitions |
 | **Campus** | Feed and Q&A, direct messages (opened by a completed session, an opportunity that asks for them, or a full cost split), study rooms, a resource library, by field or for all, anonymous whispers, a syndicate for splitting costs, standings |
 | **Institute** | Campus report for the placement office, with how ready the batch is as group figures only; the college's CV format; moderation queue; the admin console |
-| **Game layer** | XP, levels, a daily goal, three daily quests and a chest, streaks with shields, achievements, a season path, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
+| **Lessons** | The home page is a path of units, seven for each field: three short lessons and a review in each. Six questions to a lesson, marked at once, with the reason. Stars for getting them right, and what went wrong comes back under Mistakes |
+| **Game layer** | XP, levels, a daily goal, three daily quests (one is always a lesson) and a chest, streaks with shields, achievements, milestones, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
 
 In the alumni app:
 
@@ -70,8 +71,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 229 student, 138 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 76 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 238 student, 138 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 81 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -263,7 +264,7 @@ Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
 **Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
 **Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones. Version 0.17.0 changes no data.
-**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Versions 0.19.0 to 0.21.0 change no data and add indexes, and 0.21.0 one collection: run `npm run db:indexes`.
+**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Versions 0.19.0 to 0.22.0 change no data and add indexes, 0.21.0 one collection, and 0.22.0 two: run `npm run db:indexes`.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -452,6 +453,8 @@ packages/core/src/   shared by both; never imports from an app
   cv/                the CV studio: what a CV holds, versions, the college's format, checks, job matching
   practice/          group discussions and cases: kinds, topics, the clock, marks
   cards/             flashcards, and when each comes back
+  lessons/           what each field learns, how it is marked, and how far someone is
+  enquiries/         colleges that asked for a demo
   reporting/         the alumni office's figures, and how a trial is going
   reputation/        what counts as help, and what it is called
   calendars/         Google and Microsoft, and keeping both sides' calendars right
@@ -520,6 +523,7 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 | `SECTION_META` in `packages/core/src/cv/content.ts` | What a CV can hold. `CV_CHECKS` beside it is what the checker says |
 | `KIND_META` in `packages/core/src/practice/kinds.ts` | Each kind of group practice: its clock, its marks, how many people. Topics are in `topics.ts` |
 | `review()` in `packages/core/src/cards/schedule.ts` | When a flashcard comes back |
+| `isRight()` in `packages/core/src/lessons/mark.ts` | Whether an answer is right, for the page and the server alike |
 | `READINESS_STEPS` in `apps/student/src/lib/readiness/steps.ts` | What being ready means, for the student's own list and for staff figures alike |
 | `protect()` in `apps/student/src/lib/readiness/protect.ts` | What keeps group figures from pointing at a person. **Every new breakdown for staff goes through it** |
 | `REPORT_TARGETS` in `apps/student/src/lib/moderation/targets.ts` | What can be reported, how a moderator sees it, and how it is taken down |
@@ -537,7 +541,8 @@ between two people, and what each has not read), `WeekScore` (one person's point
 history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 `AiQuotaCounter`, `PushSubscription`, `AuditLog`, `ReminderLog`, `StepUp`, `Cv` (one per person per
 college, with its versions), `PracticeGroup`, `PracticeRating`, `Deck`, `Card`, `DeckStudy`,
-`CardMemory` (how well one person knows one card), `ReadinessSnapshot` (one a day, already safe to show).
+`CardMemory` (how well one person knows one card), `LessonProgress` (one per person per lesson),
+`Enquiry` (a college that asked for a demo; deletes itself), `ReadinessSnapshot` (one a day, already safe to show).
 
 For the alumni app: `AlumniRecord` (the college's line about someone, account or not),
 `AlumniProfile` (what a member says about themselves, and their privacy), `AlumniImport`,
@@ -597,11 +602,34 @@ The rules that keep it so, for whoever adds the next page:
 
 ### The first day, at a college with nothing in it
 
-Someone who signs up is shown onboarding on its own, with no menu around it. Today then opens with a short list of what to do first: `apps/student/src/lib/start/steps.ts` has one list each for a junior, a senior, the placement office and an admin. Each step finds out from the data whether it has happened, and a new step is a new entry. A student sees the list for 30 days at most, and staff until all of it is done. Panels with nothing to say are left out until there is something.
+Someone who signs up is shown onboarding on its own, with no menu around it. Today, the tab beside the path, then opens with a short list of what to do first: `apps/student/src/lib/start/steps.ts` has one list each for a junior, a senior, the placement office and an admin. Each step finds out from the data whether it has happened, and a new step is a new entry. A student sees the list for 30 days at most, and staff until all of it is done. Panels with nothing to say are left out until there is something.
 
 Staff, which means an admin or the placement office, have an app of their own inside the student one. `studentOnly` in `components/layout/navigation.ts`
 marks the pages their menu leaves out, and `tabsFor` gives them their own tabs on a phone. Points, streaks and badges are not shown to them, and Season
-and the profile leave out what is for people who study there. Their Today (`components/today/StaffToday.tsx`) starts with what is waiting for them. The daily quests leave out what a college has none of yet, such as reacting to posts where nobody has posted: a quest says so with `needs` in `lib/game/quests.ts`, and `lib/game/needs.ts` looks it up once for each college and day.
+and the profile leave out what is for people who study there. Their home page (`components/today/StaffToday.tsx`) starts with what is waiting for them. The daily quests leave out what a college has none of yet, such as reacting to posts where nobody has posted: a quest says so with `needs` in `lib/game/quests.ts`, and `lib/game/needs.ts` looks it up once for each college and day.
+
+### Lessons and the look
+
+`packages/core/src/lessons` has all of it. A unit is three lessons in `content/`, written with `choose`, `fill`, `judge`, `match` and
+`order`. **The right answer is written first,** and the page mixes them up. `course.ts` says which units a field has, and
+`tests/unit/lessons.test.ts` reads every question for what a person would miss: two answers alike, a gap left out, no reason given.
+The review at the end of a unit is made from its lessons. Every unit can be started at any time; inside one, each lesson opens the next.
+
+The page has the whole lesson from the start and marks it itself, so it goes on without a signal. The first answer to each question is
+sent at the end, and the server marks them again before it gives any XP. Somebody who looks for the answers in the browser can find
+them; all it gets them is ten points. There are no lives to lose, on purpose: they punish the people who need the practice.
+
+How playful the student app looks is settings, not separate components: `app/play.css` turns up `--stroke`, `--lip` and `--heavier`,
+which every button, card and heading in `packages/ui` reads. The alumni app leaves them as they are in `base.css`.
+New CSS writes `border: var(--stroke) solid var(--line)` and `font-weight: calc(600 + var(--heavier))`.
+
+### Selling it
+
+Anyone can play the first lesson of a field at `/try/<field>` without an account. `/colleges` is for the people who buy: what each
+office gets, how a pilot works, and a form. What it sends is under **Platform → Enquiries**, where the team moves it from New to
+Signed up, keeps notes, and starts the college from it; every operator gets a notification and an email. An enquiry deletes itself a
+year after the last word, or six months once it is settled. The figures on that page are counted from the lessons, so they stay true.
+Nothing on it is a customer's name or a quote, because there are none yet. Add them when there are, with their permission.
 
 ### Reports and what is decided about them
 
@@ -914,7 +942,7 @@ each time; against a long-running local server, restart it between runs or the
 
 - **The student app's name,** "Antisocial", is a working one, now that it is not only for one degree. It is
   set in one place, `APPS` in `packages/core/src/apps.ts`. The logo is in `components/brand/Logo.tsx`.
-- **Practice cases for medicine and law, and the first flashcards for every field,** were written from
+- **Practice cases for medicine and law, and the first flashcards and the lessons for every field,** were written from
   settled, textbook ground with invented people and facts. A teacher of each should read them before
   students rely on them.
 - **With one feed for every college, students read strangers.** Reports and blocking are ready for that,

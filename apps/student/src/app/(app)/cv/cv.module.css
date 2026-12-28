@@ -1,12 +1,12 @@
-.section { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.section { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); }
 .sectionHead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
-.title { font-size: var(--t-base); font-weight: 620; }
+.title { font-size: var(--t-base); font-weight: calc(620 + var(--heavier)); }
 .note { font-size: var(--t-sm); color: var(--text-secondary); }
 .entries { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .entry { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 .entry:first-child { border-top: 0; padding-top: 0; }
 .entryMain { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.entryTitle { font-size: var(--t-sm); font-weight: 580; }
+.entryTitle { font-size: var(--t-sm); font-weight: calc(580 + var(--heavier)); }
 .points { margin: var(--s-1) 0 0; padding-left: 1.1em; list-style: disc; font-size: var(--t-sm); color: var(--text-secondary); }
 .tools { display: flex; flex-shrink: 0; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s-3); }

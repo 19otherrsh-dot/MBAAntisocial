@@ -28,12 +28,13 @@ test('ticking off tasks shows XP and, past the daily goal, a celebration', async
 test.describe('as a senior', () => {
   test.use(as('priya'));
 
-test('the Path page shows level, quests, the season path, and achievements', async ({ page }) => {
+test('the Quests page shows level, quests, milestones, and achievements', async ({ page }) => {
   await open(page, '/path');
-  await expect(page.getByRole('heading', { name: 'Your season path' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Milestones' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Daily quests' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Achievements' })).toBeVisible();
-  await expect(page.getByText('Next', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^See all \d+$/ }).click();
+  await expect(page.getByText('Campus legend')).toBeVisible();
 });
 
 test('the weekly league shows a podium', async ({ page }) => {

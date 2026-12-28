@@ -1,10 +1,9 @@
 import type { AchievementCounts } from './achievements';
 
 /**
- * The season path: an ordered run of milestones from "just arrived" to
- * "placement ready", drawn as a winding trail. One step is current; the ones
- * after it are visible but locked, so there is always exactly one obvious next
- * thing to do. Each step pays a one-off bonus when claimed.
+ * Milestones: an ordered run from "just arrived" to "placement ready". One is
+ * next; the ones after it are visible but locked, so there is always exactly
+ * one obvious thing to aim for. Each pays a one-off bonus when claimed.
  */
 export interface PathCounts extends AchievementCounts {
   hasBio: boolean;
@@ -25,6 +24,7 @@ export interface PathStepDefinition {
 }
 
 const STUDENT_PATH: PathStepDefinition[] = [
+  { key: 's_lesson', title: 'Finish your first lesson', hint: 'Six quick questions about what you study.', href: '/home', xp: 10, done: (c) => c.lessons >= 1 },
   { key: 's_profile', title: 'Say who you are', hint: 'Add a line about what you are aiming for.', href: '/profile', xp: 10, done: (c) => c.hasBio },
   { key: 's_track', title: 'Track your first application', hint: 'Pipeline shows what your campus was asked there.', href: '/pipeline', xp: 15, done: (c) => c.applications >= 1 },
   { key: 's_ai', title: 'Warm up with the AI interviewer', hint: 'Finish one AI mock and get a scorecard.', href: '/ai-interview', xp: 20, done: (c) => c.aiDebriefs >= 1 },
@@ -35,6 +35,7 @@ const STUDENT_PATH: PathStepDefinition[] = [
   { key: 's_intel', title: 'Log what a panel asked', hint: 'The most useful thing you can leave behind.', href: '/intel', xp: 40, done: (c) => c.questionsLogged >= 1, milestone: true },
   { key: 's_share', title: 'Share your notes', hint: 'One upload helps a whole section.', href: '/resources', xp: 30, done: (c) => c.resourcesShared >= 1 },
   { key: 's_streak7', title: 'Hold a 7-day streak', hint: 'A week of small things adds up.', href: '/home', xp: 40, done: (c) => c.longestStreak >= 7 },
+  { key: 's_lessons', title: 'Finish 15 lessons', hint: 'One a day gets you there in a fortnight or so.', href: '/home', xp: 40, done: (c) => c.lessons >= 15 },
   { key: 's_mock3', title: 'Three mocks down', hint: 'By the third, the nerves are gone.', href: '/sessions', xp: 60, done: (c) => c.sessionsAttended >= 3, milestone: true },
   { key: 's_level5', title: 'Reach level 5', hint: 'Shortlisted. Keep going.', href: '/path', xp: 50, done: (c) => c.level >= 5 },
   { key: 's_intel5', title: 'Log five questions', hint: 'Your debriefs are a junior’s prep sheet.', href: '/intel', xp: 60, done: (c) => c.questionsLogged >= 5 },

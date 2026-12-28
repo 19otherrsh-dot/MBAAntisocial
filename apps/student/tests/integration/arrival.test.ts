@@ -37,7 +37,7 @@ it('each kind of newcomer gets their own first steps, which tick themselves', as
   const campus = 'First Steps College';
   const [junior, senior, office, admin, alum] = await Promise.all([person(campus), person(campus, 'student', true), person(campus, 'placement_office'), person(campus, 'admin'), person(campus, 'alumni')]);
   const ids = async (who: Actor) => (await lib.start.startFor(who)).map(({ id }) => id);
-  assert.deepEqual(await ids(junior), ['task', 'deck', 'cv', 'target', 'hello']);
+  assert.deepEqual(await ids(junior), ['lesson', 'task', 'cv', 'target', 'hello']);
   assert.deepEqual(await ids(senior), ['slot', 'question', 'notes', 'hello']);
   assert.deepEqual(await ids(office), ['season', 'library', 'seniors']);
   assert.deepEqual(await ids(admin), ['look', 'help', 'season', 'library', 'seniors', 'students']);

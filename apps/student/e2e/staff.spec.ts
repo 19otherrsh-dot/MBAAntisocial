@@ -132,7 +132,7 @@ test.describe('as the placement office', () => {
     const small = await phone.newPage();
     await open(small, '/campus');
     const tabs = small.getByRole('navigation', { name: 'Sections' });
-    await expect(tabs.getByRole('link')).toHaveText(['Today', 'Feed', 'Season', 'Report']);
+    await expect(tabs.getByRole('link')).toHaveText(['Home', 'Feed', 'Season', 'Report']);
     await expect(tabs.getByRole('link', { name: 'Report' })).toHaveAttribute('aria-current', 'page');
     await expectNoHorizontalScroll(small);
     await phone.close();

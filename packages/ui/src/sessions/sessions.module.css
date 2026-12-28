@@ -5,7 +5,7 @@
   gap: var(--s-4);
   padding: var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   transition: border-color var(--dur-fast) var(--ease);
 }
@@ -21,7 +21,7 @@
   padding: var(--s-2);
   border-radius: var(--r-md);
   background: var(--bg-sunken);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   flex-shrink: 0;
   align-self: flex-start;
 }
@@ -31,12 +31,12 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
 }
 
 .day {
   font-size: var(--t-xl);
-  font-weight: 680;
+  font-weight: calc(680 + var(--heavier));
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -52,7 +52,7 @@
 .top { display: flex; align-items: flex-start; gap: var(--s-2); flex-wrap: wrap; }
 
 .person { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
-.name { font-weight: 580; font-size: var(--t-base); }
+.name { font-weight: calc(580 + var(--heavier)); font-size: var(--t-base); }
 .role { font-size: var(--t-xs); color: var(--text-muted); }
 
 .note {
@@ -105,14 +105,14 @@
   flex-wrap: wrap;
 }
 
-.criterionName { font-size: var(--t-base); font-weight: 550; }
+.criterionName { font-size: var(--t-base); font-weight: calc(550 + var(--heavier)); }
 .criterionHelp { font-size: var(--t-xs); color: var(--text-muted); margin-top: 1px; max-width: 44ch; }
 
 .feedback {
   padding: var(--s-3);
   border-radius: var(--r-md);
   background: var(--bg-sunken);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
@@ -129,7 +129,7 @@
 }
 
 .scoreValue {
-  font-weight: 650;
+  font-weight: calc(650 + var(--heavier));
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -137,5 +137,5 @@
 .comment { font-size: var(--t-sm); line-height: 1.6; }
 
 .list { display: flex; flex-direction: column; gap: var(--s-3); }
-.join { color: var(--accent-text); font-weight: 550; }
+.join { color: var(--accent-text); font-weight: calc(550 + var(--heavier)); }
 .missing { color: var(--amber-text); }

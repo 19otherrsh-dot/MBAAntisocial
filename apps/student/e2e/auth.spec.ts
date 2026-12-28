@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PASSWORD, waitForApp } from './helpers';
 
-test('a new account confirms its year in onboarding, then lands on Today and stays there', async ({ page }) => {
+test('a new account confirms its year in onboarding, then lands on the path and stays there', async ({ page }) => {
   await page.goto('/register');
   await page.getByLabel('Full name').fill('E2E Student');
   await page.getByLabel('Institute email').fill(`e2e-${Date.now()}@iima.ac.in`);
@@ -22,8 +22,10 @@ test('a new account confirms its year in onboarding, then lands on Today and sta
   await expect(page.getByRole('heading', { name: 'Will you host?' })).toBeVisible();
   await page.getByRole('button', { name: 'Finish setup' }).click();
   await page.waitForURL('**/home');
+  await expect(page.getByRole('link', { name: 'The parts of a case, next' })).toBeVisible();
 
   // Someone who can host is asked to first, and each thing ticks itself when it is done.
+  await page.getByRole('link', { name: 'Start here: 4 things to do first' }).click();
   const start = page.getByRole('region', { name: 'Start here' });
   await expect(start.getByRole('listitem')).toHaveCount(4);
   await expect(start.getByText('0 of 4 done')).toBeVisible();

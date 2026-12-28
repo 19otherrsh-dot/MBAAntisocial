@@ -47,7 +47,7 @@ export default function Sidebar({ brand, collapsed, onToggle }: SidebarProps) {
           {!collapsed && (
             <span
               className={styles.brandName}
-              style={{ marginLeft: 8, fontWeight: 680, letterSpacing: '-0.035em', fontSize: 16 }}
+              style={{ marginLeft: 8, fontWeight: 'calc(680 + var(--heavier))', letterSpacing: '-0.035em', fontSize: 16 }}
             >
               Anti<span style={{ color: 'var(--accent)' }}>social</span>
             </span>

@@ -41,7 +41,7 @@
 
 .status svg { display: inline-block; vertical-align: -3px; margin-right: 6px; }
 
-.on { color: var(--success, #1a7f4b); font-weight: 600; margin-right: 4px; }
+.on { color: var(--success, #1a7f4b); font-weight: calc(600 + var(--heavier)); margin-right: 4px; }
 
 .gate {
   max-width: 420px;
@@ -71,7 +71,7 @@
   color: var(--accent, currentColor);
 }
 
-.gateTitle { font-size: var(--t-lg, 1.25rem); font-weight: 650; }
+.gateTitle { font-size: var(--t-lg, 1.25rem); font-weight: calc(650 + var(--heavier)); }
 .gateBody { color: var(--text-secondary); line-height: 1.55; font-size: var(--t-sm); }
 
 .settingsGroup {
@@ -80,11 +80,11 @@
   gap: var(--s-4);
   padding: var(--s-5);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
 }
 
-.settingsTitle { font-size: var(--t-md); font-weight: 620; }
+.settingsTitle { font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); }
 .settingsHint { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.55; }
 
 .people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }

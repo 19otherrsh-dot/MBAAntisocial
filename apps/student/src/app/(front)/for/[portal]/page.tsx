@@ -48,8 +48,9 @@ export default async function PortalPage(props: Props) {
         <p className={styles.subtitle}>{portal.forWhom}</p>
         <div className={styles.heroActions}>
           <ButtonLink href={`/register?field=${portal.id}`} size="lg" iconAfter={<ArrowRight size={17} />}>Join your campus</ButtonLink>
-          <ButtonLink href="/#fields" size="lg" variant="secondary">I study something else</ButtonLink>
+          <ButtonLink href={`/try/${portal.id}`} size="lg" variant="secondary">Try a lesson first</ButtonLink>
         </div>
+        <p className={styles.heroNote}><Link href="/#fields" className={styles.link}>I study something else</Link></p>
       </header>
 
       <Section id="yours" title="Made for your field">

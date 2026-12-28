@@ -7,7 +7,7 @@
   width: min(340px, 34vw);
   height: 36px;
   padding: 0 6px 0 var(--s-3);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
   color: var(--text-muted);
@@ -21,13 +21,13 @@
 
 .key {
   padding: 2px 7px;
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-sm);
   background: var(--bg-sunken);
   color: var(--text-secondary);
   font: inherit;
   font-size: 11px;
-  font-weight: 560;
+  font-weight: calc(560 + var(--heavier));
   white-space: nowrap;
 }
 
@@ -36,7 +36,7 @@
   max-height: min(70dvh, 560px);
   margin: 12dvh auto auto;
   padding: 0;
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--text);
@@ -74,12 +74,12 @@
 }
 .field input:focus { outline: none; }
 .field input::placeholder { color: var(--text-muted); }
-.close { height: 36px; padding: 0 var(--s-3); border-radius: var(--r-md); color: var(--text-secondary); font-size: var(--t-sm); font-weight: 550; }
+.close { height: 36px; padding: 0 var(--s-3); border-radius: var(--r-md); color: var(--text-secondary); font-size: var(--t-sm); font-weight: calc(550 + var(--heavier)); }
 .close:hover { background: var(--surface-hover); color: var(--text); }
 
 .results { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s-1) var(--s-2) var(--s-2); }
 .results:empty { display: none; }
-.heading { padding: var(--s-3) var(--s-3) var(--s-1); font-size: var(--t-xs); font-weight: 600; color: var(--text-muted); }
+.heading { padding: var(--s-3) var(--s-3) var(--s-1); font-size: var(--t-xs); font-weight: calc(600 + var(--heavier)); color: var(--text-muted); }
 
 .result {
   display: flex;
@@ -93,7 +93,7 @@
 }
 .result svg { flex: none; }
 .resultActive { background: var(--accent-soft); color: var(--accent-text); }
-.label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 540; }
+.label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: calc(540 + var(--heavier)); }
 .hint { flex: 1 1 0; min-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); }
 .resultActive .label { color: var(--accent-text); }
 .result > :last-child { margin-left: auto; }

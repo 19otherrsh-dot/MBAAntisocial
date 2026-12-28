@@ -6,7 +6,7 @@
  * Every sound follows something the user just did (a tap, a claim), so the
  * browser's autoplay rules never block it. Off by a toggle stored per device.
  */
-export type SoundName = 'xp' | 'claim' | 'success' | 'level' | 'tap';
+export type SoundName = 'xp' | 'claim' | 'success' | 'level' | 'tap' | 'right' | 'wrong';
 
 const STORAGE_KEY = 'sound-on';
 let context: AudioContext | null = null;
@@ -54,6 +54,15 @@ const PATTERNS: Record<SoundName, Array<[number, number, number, OscillatorType,
     [988, 0, 0.08, 'triangle', 0.08],
     [1319, 0.08, 0.22, 'triangle', 0.08],
   ],
+  right: [
+    [784, 0, 0.09, 'triangle', 0.08],
+    [1175, 0.08, 0.2, 'triangle', 0.08],
+  ],
+  // Low and short: it says no, and does not scold.
+  wrong: [
+    [262, 0, 0.12, 'sine', 0.08],
+    [220, 0.1, 0.2, 'sine', 0.08],
+  ],
   success: [
     [523, 0, 0.12, 'triangle', 0.07],
     [659, 0.1, 0.12, 'triangle', 0.07],
@@ -77,6 +86,11 @@ export function playSound(name: SoundName): void {
   for (const [frequency, start, duration, type, volume] of PATTERNS[name]) {
     note(ctx, frequency, start, duration, type, volume);
   }
+}
+
+/** A small tap back from the phone, for those that can. Goes quiet with the sounds. */
+export function buzz(right: boolean): void {
+  if (soundEnabled()) navigator.vibrate?.(right ? 12 : [18, 50, 18]);
 }
 
 export function setSoundEnabled(on: boolean): void {

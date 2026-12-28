@@ -22,7 +22,7 @@ const tabs = (base: string, names: readonly string[]) => async () => names.map((
 const VISITS: Record<string, Visit> = {
   '/admin': { who: 'admin', at: tabs('/admin', ['people', 'engagement', 'ai', 'comps', 'college', 'plan', 'audit']) },
   '/moderation': { who: 'admin', at: tabs('/moderation', ['queue', 'decided', 'figures']) },
-  '/platform': { who: 'devansh', at: async () => ['/platform', '/platform?tab=billing'] },
+  '/platform': { who: 'devansh', at: async () => ['/platform', '/platform?tab=billing', '/platform?tab=enquiries'] },
   // With the pages that staff have a version of their own of.
   '/campus': { who: 'placements', at: async () => ['/campus', '/home', '/season', '/profile'] },
   '/cards/[id]': { at: async (page) => [`/cards/${(await read(page, '/api/cards')).decks[0]._id}`] },
@@ -32,6 +32,8 @@ const VISITS: Record<string, Visit> = {
   '/mentors/programmes/[id]': { who: 'devansh', at: async (page) => [`/mentors/programmes/${(await read(page, '/api/programmes')).programmes[0]._id}`] },
   '/practice/[id]': { at: async (page) => { const { open, mine } = await read(page, '/api/practice'); return [...open, ...mine].slice(0, 4).map(({ _id }: { _id: string }) => `/practice/${_id}`); } },
   '/rooms/[id]': { at: async (page) => [`/rooms/${(await read(page, '/api/rooms'))[0]._id}`] },
+  '/learn/[id]': { at: async (page) => [`/learn/${(await read(page, '/api/lessons')).next.id}`, '/learn/mistakes'] },
+  '/try/[portal]': { at: async () => ['/try/law', '/try/general'] },
   '/for/[portal]': { at: async () => PORTAL_IDS.map((id) => `/for/${id}`) },
   '/ai-interview': { quiet: 'It only suggests companies, and any can be typed.' },
   '/hidden/[id]': { elsewhere: 'staff.spec.ts' },
@@ -40,10 +42,10 @@ const VISITS: Record<string, Visit> = {
   '/invoices/[id]': { elsewhere: 'billing.spec.ts' },
 };
 /** For someone who has not signed in. */
-const OUTSIDE = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/invite', '/offline'];
+const OUTSIDE = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/invite', '/offline', '/colleges'];
 
 const PAGES = appPages(path.join(__dirname, '..')).filter((route) => !VISITS[route]?.elsewhere);
-const isOutside = (route: string) => OUTSIDE.includes(route) || route.startsWith('/legal/') || route.startsWith('/for/');
+const isOutside = (route: string) => OUTSIDE.includes(route) || route.startsWith('/legal/') || route.startsWith('/for/') || route.startsWith('/try/');
 const visitorOf = (route: string): AccountName | undefined => (isOutside(route) ? undefined : (VISITS[route]?.who ?? 'sneha'));
 
 for (const { who, routes, label } of rounds(PAGES, visitorOf)) {

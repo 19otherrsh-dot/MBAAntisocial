@@ -1,7 +1,7 @@
 /* Money, in whichever app shows it. */
 .section { font-size: var(--t-lg); letter-spacing: -0.015em; }
 .narrow { display: flex; flex-direction: column; gap: var(--s-4); max-width: 680px; }
-.card { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); min-width: 0; }
+.card { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); min-width: 0; }
 .cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
 .hint { font-size: var(--t-sm); line-height: 1.55; color: var(--text-secondary); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--s-4); align-items: start; }
@@ -15,22 +15,22 @@
 .plain { margin: 0; padding-left: var(--s-4); list-style: disc; }
 
 .table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
-.table th { padding: var(--s-2) var(--s-3); text-align: left; font-weight: 560; color: var(--text-secondary); border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.table th { padding: var(--s-2) var(--s-3); text-align: left; font-weight: calc(560 + var(--heavier)); color: var(--text-secondary); border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
 .table td { padding: var(--s-3); border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
 .table tr:last-child td { border-bottom: 0; }
-.tableWrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.tableWrap { overflow-x: auto; background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); }
 .rowActions { display: flex; gap: var(--s-1); justify-content: flex-end; flex-wrap: wrap; }
 
 /* Plans to choose from */
 .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--s-4); }
-.price { font-size: var(--t-2xl); font-weight: 660; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.price { font-size: var(--t-2xl); font-weight: calc(660 + var(--heavier)); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 
 /* The payment page */
 .pay { display: flex; flex-direction: column; justify-content: center; gap: var(--s-4); max-width: 460px; min-height: 100dvh; margin: 0 auto; padding: var(--s-6) var(--s-4); }
 .lines { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
 .line { display: flex; justify-content: space-between; gap: var(--s-4); }
 .line > :last-child { font-variant-numeric: tabular-nums; }
-.total { padding-top: var(--s-3); border-top: 1px solid var(--line); font-weight: 620; }
+.total { padding-top: var(--s-3); border-top: 1px solid var(--line); font-weight: calc(620 + var(--heavier)); }
 
 @media (max-width: 860px) {
   .filters { grid-template-columns: 1fr 1fr; }

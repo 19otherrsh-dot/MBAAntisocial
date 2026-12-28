@@ -19,6 +19,7 @@ import styles from '../app.module.css';
 import BackgroundWork, { type Jobs } from './BackgroundWork';
 import Billing from './Billing';
 import CollegeDialog from './CollegeDialog';
+import Enquiries from './Enquiries';
 import CollegeLine, { type CollegeAction } from './CollegeLine';
 import PauseDialog from './PauseDialog';
 import PilotDialog from './PilotDialog';
@@ -45,11 +46,12 @@ export default function PlatformPage() {
   );
 }
 
-/** The colleges, and what they pay. */
+/** The colleges, what they pay, and those that would like to join. */
 function Sections() {
   const router = useRouter();
-  const section = useSearchParams().get('tab') === 'billing' ? 'billing' : 'colleges';
-  if (section === 'colleges') return <Colleges onBilling={() => router.push('/platform?tab=billing')} />;
+  const tab = useSearchParams().get('tab');
+  if (tab === 'enquiries') return <Asking />;
+  if (tab !== 'billing') return <Colleges onOpenTab={(name) => router.push(`/platform?tab=${name}`)} />;
   return (
     <>
       <div className={styles.pageHead}>
@@ -64,7 +66,26 @@ function Sections() {
   );
 }
 
-function Colleges({ onBilling }: { onBilling: () => void }) {
+/** Colleges that would like to join. Setting one up starts from the name they gave. */
+function Asking() {
+  const router = useRouter();
+  const [name, setName] = useState<string | null>(null);
+  return (
+    <>
+      <div className={styles.pageHead}>
+        <div>
+          <h2 className={styles.pageTitle}>Enquiries</h2>
+          <p className={styles.pageSubtitle}>Colleges that asked for a demo, and how far each talk has got.</p>
+        </div>
+        <Button variant="secondary" onClick={() => router.push('/platform')}>Back to colleges</Button>
+      </div>
+      <Enquiries onCreate={setName} />
+      {name !== null && <CollegeDialog college={null} name={name} onClose={() => setName(null)} onDone={() => router.push('/platform')} />}
+    </>
+  );
+}
+
+function Colleges({ onOpenTab }: { onOpenTab: (tab: 'billing' | 'enquiries') => void }) {
   const { data, error, refetch } = useApiQuery<PlatformData>('/api/platform');
   const [open, setOpen] = useState<Open>(null);
   const [search, setSearch] = useState('');
@@ -95,7 +116,8 @@ function Colleges({ onBilling }: { onBilling: () => void }) {
           <p className={styles.pageSubtitle}>Every college on the service, and what runs behind the scenes.</p>
         </div>
         <div className="row gap-2 wrap">
-          <Button variant="secondary" onClick={onBilling}>Billing</Button>
+          <Button variant="secondary" onClick={() => onOpenTab('enquiries')}>Enquiries</Button>
+          <Button variant="secondary" onClick={() => onOpenTab('billing')}>Billing</Button>
           <Button icon={<Plus size={16} />} onClick={() => setOpen({ kind: 'create' })}>
             Add a college
           </Button>

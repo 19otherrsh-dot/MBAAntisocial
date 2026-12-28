@@ -163,7 +163,7 @@ export default function AddQuestionDialog({
           <span
             style={{
               fontSize: 'var(--t-sm)',
-              fontWeight: 560,
+              fontWeight: 'calc(560 + var(--heavier))',
               display: 'block',
               marginBottom: 'var(--s-2)',
             }}

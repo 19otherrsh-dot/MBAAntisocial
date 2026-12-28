@@ -10,7 +10,7 @@ export interface AchievementDefinition {
   describe: string;
   tiers: readonly number[];
   metric: keyof AchievementCounts;
-  icon: 'flame' | 'book' | 'mic' | 'target' | 'check' | 'library' | 'bot' | 'heart';
+  icon: 'flame' | 'book' | 'mic' | 'target' | 'check' | 'library' | 'bot' | 'heart' | 'star';
 }
 
 export interface AchievementCounts {
@@ -23,6 +23,7 @@ export interface AchievementCounts {
   aiDebriefs: number;
   practices: number;
   cardDays: number;
+  lessons: number;
   answersUseful: number;
 }
 
@@ -35,6 +36,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   { key: 'archivist', name: 'Archivist', describe: 'Share {n} resource{s}', tiers: [1, 5, 10, 25], metric: 'resourcesShared', icon: 'library' },
   { key: 'sparring', name: 'Sparring Partner', describe: 'Finish {n} AI mock{s} with a scorecard', tiers: [1, 5, 15, 30], metric: 'aiDebriefs', icon: 'bot' },
   { key: 'round_table', name: 'Round Table', describe: 'Practise with classmates {n} time{s}', tiers: [1, 3, 8, 15, 30], metric: 'practices', icon: 'mic' },
+  { key: 'quick_study', name: 'Quick Study', describe: 'Finish {n} lesson{s}', tiers: [1, 10, 30, 75, 150], metric: 'lessons', icon: 'star' },
   { key: 'steel_trap', name: 'Steel Trap', describe: 'Clear your flashcards on {n} day{s}', tiers: [3, 10, 25, 60], metric: 'cardDays', icon: 'book' },
   { key: 'good_samaritan', name: 'Good Samaritan', describe: 'Have {n} feed answer{s} marked useful', tiers: [1, 5, 15, 40], metric: 'answersUseful', icon: 'heart' },
 ];

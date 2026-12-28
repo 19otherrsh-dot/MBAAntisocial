@@ -3,3 +3,9 @@
 .usage summary { width: fit-content; min-height: 24px; color: var(--text-secondary); cursor: pointer; }
 .usage summary:hover { color: var(--text); }
 .usage[open] summary { margin-bottom: var(--s-3); }
+
+/* How to answer someone who asked. */
+.reach { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-1); font-size: var(--t-sm); color: var(--accent-text); }
+.reach a { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; overflow-wrap: anywhere; }
+.reach a:hover { text-decoration: underline; }
+.ownNote { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--bg-sunken); font-size: var(--t-sm); color: var(--text-secondary); white-space: pre-line; }

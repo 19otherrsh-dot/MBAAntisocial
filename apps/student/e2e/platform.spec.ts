@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { barriersEverywhere } from '@campus/core/testing/access';
 import { authFile } from './global-setup';
 import { as, fromMenu, open, setUpTwoStep, waitForApp } from './helpers';
 
@@ -153,4 +154,35 @@ test('a college is added from the screen, and people join it with new and existi
   await expect(pilot.getByRole('button', { name: 'Start the pilot' })).toBeVisible();
 
   await Promise.all([dean, meera, stranger].map((visit) => visit.context().close()));
+});
+
+test('a college asks for a demo, and the platform team takes it from there', async ({ page, browser }) => {
+  const [asker, college] = [await visitor(browser), `Riverside ${run}`];
+  await asker.goto('/colleges');
+  await asker.getByRole('link', { name: 'Ask for a demo' }).click();
+  await asker.getByRole('button', { name: 'Ask for a demo' }).click();
+  await expect(asker.getByText('Tell us your name.')).toBeVisible();
+  expect(await barriersEverywhere(asker)).toEqual([]);
+  await asker.getByLabel('Your name').fill('Asha Rao');
+  await asker.getByLabel('College', { exact: true }).fill(college);
+  await asker.getByLabel('Work email').fill(` asha@riverside-${run}.example`);
+  await asker.getByLabel('Where you work').selectOption('placement');
+  await asker.getByLabel('Students', { exact: true }).selectOption('medium');
+  await asker.getByLabel(/^Anything we should know/).fill('Two campuses.');
+  await asker.getByRole('button', { name: 'Ask for a demo' }).click();
+  await expect(asker.getByRole('heading', { name: 'Thank you, Asha' })).toBeVisible();
+  await asker.context().close();
+
+  await open(page, '/platform');
+  await setUpTwoStep(page, '/platform');
+  await page.getByRole('button', { name: 'Enquiries' }).click();
+  const line = page.getByRole('listitem', { name: college });
+  await expect(line).toContainText('Two campuses.');
+  await line.getByRole('button', { name: `Follow up with ${college}` }).click();
+  await page.getByRole('dialog').getByLabel(/^Notes/).fill('Call on Monday.');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(line).toContainText('Call on Monday.');
+  await expect(line).toContainText('Talking');
+  await fromMenu(page, `More for ${college}`, 'Set up their college');
+  await expect(page.getByRole('dialog', { name: 'Add a college' }).getByLabel('Name', { exact: true })).toHaveValue(college);
 });

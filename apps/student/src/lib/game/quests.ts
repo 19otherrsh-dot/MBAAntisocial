@@ -24,6 +24,13 @@ export interface QuestDefinition {
 /** Posts to answer, notes and questions to upvote, contests to save, groups to join, a session to talk about. */
 export type QuestNeed = 'posts' | 'library' | 'contests' | 'groups' | 'sessions';
 
+/** One of the three is always one of these: something anyone can do, at any college, in a few minutes. */
+export const LESSON_QUESTS: readonly QuestDefinition[] = [
+  { key: 'lesson', title: 'Finish a lesson', actions: ['lesson_done'], target: 1, xp: 10, href: '/home', audience: 'everyone' },
+  { key: 'lessons', title: 'Finish 3 lessons', actions: ['lesson_done'], target: 3, xp: 20, href: '/home', audience: 'everyone' },
+  { key: 'perfect', title: 'Finish a lesson without a mistake', actions: ['lesson_perfect'], target: 1, xp: 15, href: '/home', audience: 'everyone' },
+];
+
 export const QUEST_POOL: readonly QuestDefinition[] = [
   { key: 'tasks', title: 'Tick off 2 tasks', actions: ['task_completed'], target: 2, xp: 15, href: '/tasks', audience: 'everyone' },
   { key: 'on_time', title: 'Beat a deadline', actions: ['task_completed_on_time'], target: 1, xp: 10, href: '/tasks', audience: 'everyone' },
@@ -64,7 +71,7 @@ export function questsFor(userId: string, day: string, isMentor: boolean, lackin
     (quest) =>
       (quest.audience === 'everyone' || (quest.audience === 'mentors') === isMentor) && !(quest.needs && lacking.has(quest.needs))
   );
-  return [...eligible]
-    .sort((a, b) => hash(`${userId}:${day}:${a.key}`) - hash(`${userId}:${day}:${b.key}`))
-    .slice(0, QUESTS_PER_DAY);
+  const draw = (from: readonly QuestDefinition[], count: number) =>
+    [...from].sort((a, b) => hash(`${userId}:${day}:${a.key}`) - hash(`${userId}:${day}:${b.key}`)).slice(0, count);
+  return [...draw(LESSON_QUESTS, 1), ...draw(eligible, QUESTS_PER_DAY - 1)];
 }

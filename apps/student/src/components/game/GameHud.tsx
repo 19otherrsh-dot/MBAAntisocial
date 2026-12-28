@@ -69,7 +69,7 @@ export default function GameHud() {
         title={`${state.level.title} · ${state.level.toNext} XP to level ${state.level.level + 1}`}
       >
         <span style={{ color: 'var(--accent-text)' }}>Lv {state.level.level}</span>
-        <span className={styles.hudOptional} style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+        <span className={styles.hudOptional} style={{ color: 'var(--text-secondary)', fontWeight: 'calc(600 + var(--heavier))' }}>
           · {xp} XP
         </span>
       </Link>

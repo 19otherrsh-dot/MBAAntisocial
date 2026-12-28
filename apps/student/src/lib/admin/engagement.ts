@@ -20,6 +20,7 @@ export const FEATURES: Array<{ key: string; label: string; actions: string[] }> 
   { key: 'tasks', label: 'Tasks', actions: ['task_completed', 'task_completed_on_time'] },
   { key: 'mocks', label: 'Mock interviews', actions: ['mock_hosted', 'mock_attended', 'feedback_given'] },
   { key: 'intel', label: 'Interview intel', actions: ['question_contributed', 'question_upvoted', 'round_logged'] },
+  { key: 'lessons', label: 'Lessons', actions: ['lesson_done'] },
   { key: 'ai', label: 'AI practice', actions: ['ai_answer', 'ai_debrief'] },
   { key: 'resources', label: 'Resources', actions: ['resource_shared', 'resource_upvoted'] },
   {

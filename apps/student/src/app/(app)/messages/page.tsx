@@ -295,7 +295,7 @@ function Messages() {
               )}
             </header>
 
-            <div className={chat.stream} aria-live="polite" ref={streamRef}>
+            <div className={chat.stream} role="log" aria-label="Messages" tabIndex={0} ref={streamRef}>
               {thread.loading ? (
                 <div className="skeleton" style={{ height: 96 }} />
               ) : messages.length === 0 ? (

@@ -8,7 +8,7 @@ export const metadata = { title: 'Not found' };
 export default function NotFound() {
   return (
     <Notice logo={<LogoMark size={40} />} title="Nothing here" body="This page does not exist, or it was scoped to a campus that is not yours.">
-      <ButtonLink href="/home" icon={<Home size={16} />}>Back to Today</ButtonLink>
+      <ButtonLink href="/home" icon={<Home size={16} />}>Back home</ButtonLink>
     </Notice>
   );
 }

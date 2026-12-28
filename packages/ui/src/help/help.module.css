@@ -1,16 +1,16 @@
 /* Mentoring, referrals and calendars, for both apps. */
 .stack { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-.card { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); min-width: 0; }
-.section { font-size: var(--t-md); font-weight: 620; letter-spacing: -0.01em; }
+.card { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); min-width: 0; }
+.section { font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); letter-spacing: -0.01em; }
 .hint { font-size: var(--t-sm); line-height: 1.55; color: var(--text-secondary); }
 .back { display: flex; align-items: center; gap: var(--s-2); width: fit-content; font-size: var(--t-sm); color: var(--text-secondary); }
 .words { line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .byline { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
 .bylineText { flex: 1; min-width: 0; font-size: var(--t-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
-.name { font-size: var(--t-base); font-weight: 620; color: var(--text); }
+.name { font-size: var(--t-base); font-weight: calc(620 + var(--heavier)); color: var(--text); }
 
 /* Rows that open something */
-.row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); transition: border-color var(--dur-fast) var(--ease); }
+.row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4); background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); transition: border-color var(--dur-fast) var(--ease); }
 .row:hover { border-color: var(--line-strong); }
 
 /* Goals */
@@ -27,7 +27,7 @@
 
 /* Picking a time */
 .days { display: flex; gap: var(--s-2); padding-bottom: var(--s-1); overflow-x: auto; }
-.day, .time { border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); font-size: var(--t-sm); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.day, .time { border: var(--stroke) solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); font-size: var(--t-sm); font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
 .day { display: flex; flex-direction: column; flex-shrink: 0; align-items: center; min-width: 62px; padding: var(--s-2) var(--s-3); }
 .day span { font-size: var(--t-xs); color: var(--text-secondary); }
 .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s-2); }

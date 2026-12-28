@@ -15,7 +15,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
 }
@@ -23,7 +23,7 @@
 .listHead {
   padding: var(--s-4);
   border-bottom: 1px solid var(--line);
-  font-weight: 620;
+  font-weight: calc(620 + var(--heavier));
   font-size: var(--t-md);
 }
 
@@ -66,7 +66,7 @@
 .peerText { flex: 1; min-width: 0; }
 .peerTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
 .peerWhen { flex: none; font-size: var(--t-xs); color: var(--text-muted); }
-.peerName { font-weight: 560; font-size: var(--t-base); }
+.peerName { font-weight: calc(560 + var(--heavier)); font-size: var(--t-base); }
 .peerLast {
   font-size: var(--t-sm);
   color: var(--text-secondary);
@@ -74,7 +74,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.peerUnread .peerName { font-weight: 680; }
+.peerUnread .peerName { font-weight: calc(680 + var(--heavier)); }
 .peerUnread .peerLast { color: var(--accent-text); }
 
 .unreadDot {
@@ -91,7 +91,7 @@
   min-height: 0;
   min-width: 0;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
 }
@@ -105,7 +105,7 @@
   min-height: 56px;
 }
 
-.threadTitle { font-weight: 620; }
+.threadTitle { font-weight: calc(620 + var(--heavier)); }
 .threadSub { font-size: var(--t-xs); color: var(--text-secondary); }
 .threadHeadPush { margin-left: auto; display: flex; gap: var(--s-2); align-items: center; }
 
@@ -146,7 +146,7 @@
   font-size: var(--t-sm);
   line-height: 1.55;
 }
-.placeholder strong { color: var(--text); font-size: var(--t-md); font-weight: 620; }
+.placeholder strong { color: var(--text); font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); }
 .placeholder p { max-width: 44ch; }
 
 .msg { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: min(78%, 62ch); }
@@ -174,7 +174,7 @@
 }
 
 .msgTime { font-size: var(--t-xs); color: var(--text-muted); padding: 0 var(--s-1) var(--s-1); }
-.dayMark { align-self: center; padding: 3px 10px; border-radius: var(--r-full); background: var(--bg-sunken); color: var(--text-secondary); font-size: var(--t-xs); font-weight: 550; }
+.dayMark { align-self: center; padding: 3px 10px; border-radius: var(--r-full); background: var(--bg-sunken); color: var(--text-secondary); font-size: var(--t-xs); font-weight: calc(550 + var(--heavier)); }
 
 .bubbleFailed { opacity: 0.6; }
 .msgNote { font-size: var(--t-xs); color: var(--danger); padding: 0 var(--s-1); }
@@ -213,7 +213,7 @@
   max-height: 160px;
   resize: none;
   padding: 10px 12px;
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--bg);
   color: var(--text);
@@ -246,14 +246,14 @@
   margin: var(--s-6) auto 0;
   padding: var(--s-6);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
 }
 
-.setupTitle { font-size: var(--t-lg); font-weight: 650; }
+.setupTitle { font-size: var(--t-lg); font-weight: calc(650 + var(--heavier)); }
 .setupBody { color: var(--text-secondary); line-height: 1.55; font-size: var(--t-base); }
 
 .quickPicks { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -263,7 +263,7 @@
   align-items: center;
   gap: var(--s-2);
   padding: 6px 12px;
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   border-radius: var(--r-full);
   background: var(--bg);
   color: var(--text);
@@ -279,8 +279,8 @@
 
 .prose { font-size: var(--t-base); line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
 .prose > * + * { margin-top: var(--s-3); }
-.prose h4 { font-size: var(--t-md); font-weight: 650; margin-top: var(--s-5); }
-.prose h5 { font-size: var(--t-base); font-weight: 650; margin-top: var(--s-4); }
+.prose h4 { font-size: var(--t-md); font-weight: calc(650 + var(--heavier)); margin-top: var(--s-5); }
+.prose h5 { font-size: var(--t-base); font-weight: calc(650 + var(--heavier)); margin-top: var(--s-4); }
 .prose ul, .prose ol { padding-left: 1.3em; display: flex; flex-direction: column; gap: var(--s-1); }
 .prose ul { list-style: disc; }
 .prose ol { list-style: decimal; }
@@ -315,20 +315,20 @@
   gap: var(--s-4);
 }
 
-.scoreTitle { font-weight: 650; font-size: var(--t-md); }
+.scoreTitle { font-weight: calc(650 + var(--heavier)); font-size: var(--t-md); }
 .scoreVerdict { line-height: 1.55; }
 
 .scoreGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); }
-.scoreCell { padding: var(--s-3); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+.scoreCell { padding: var(--s-3); border-radius: var(--r-md); background: var(--surface); border: var(--stroke) solid var(--line); }
 .scoreLabel { font-size: var(--t-xs); color: var(--text-secondary); }
-.scoreValue { font-size: var(--t-xl); font-weight: 680; font-variant-numeric: tabular-nums; }
-.scoreValue small { font-size: var(--t-sm); font-weight: 500; color: var(--text-muted); }
+.scoreValue { font-size: var(--t-xl); font-weight: calc(680 + var(--heavier)); font-variant-numeric: tabular-nums; }
+.scoreValue small { font-size: var(--t-sm); font-weight: calc(500 + var(--heavier)); color: var(--text-muted); }
 
 .scoreBar { height: 4px; border-radius: var(--r-full); background: var(--bg-sunken); margin-top: var(--s-2); overflow: hidden; }
 .scoreBarFill { height: 100%; border-radius: var(--r-full); background: var(--accent); }
 
 .scoreLists { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-4); }
-.scoreListHead { font-size: var(--t-sm); font-weight: 620; margin-bottom: var(--s-2); }
+.scoreListHead { font-size: var(--t-sm); font-weight: calc(620 + var(--heavier)); margin-bottom: var(--s-2); }
 .scoreList { padding-left: 1.2em; list-style: disc; display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--t-sm); line-height: 1.5; }
 
 .scoreActions { display: flex; flex-wrap: wrap; gap: var(--s-2); }

@@ -40,8 +40,9 @@ export async function fromMenu(page: Page, label: string, item: string | RegExp)
   await page.getByRole('menuitem', { name: item }).click();
 }
 
+/** Against the screen itself: on a phone, `innerWidth` grows with a page that is too wide, and hides it. */
 export async function expectNoHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
 

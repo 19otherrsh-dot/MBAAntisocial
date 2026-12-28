@@ -197,7 +197,7 @@ export default function RoundDialog({ application, round, onClose, onDone }: Rou
           <Chip tone="violet">{application.intelAvailable} logged</Chip>
           <Link
             href={`/intel?company=${encodeURIComponent(application.company)}`}
-            style={{ fontSize: 'var(--t-sm)', color: 'var(--accent-text)', fontWeight: 550 }}
+            style={{ fontSize: 'var(--t-sm)', color: 'var(--accent-text)', fontWeight: 'calc(550 + var(--heavier))' }}
           >
             See what {application.company} has asked before
           </Link>

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { levelForXp, levelProgress, xpForLevel, titleForLevel } from '@/lib/game/levels';
-import { questsFor, QUEST_POOL, QUESTS_PER_DAY } from '@/lib/game/quests';
+import { LESSON_QUESTS, questsFor, QUEST_POOL, QUESTS_PER_DAY } from '@/lib/game/quests';
 import { evaluateAchievements, type AchievementCounts } from '@/lib/game/achievements';
 import { pathFor } from '@/lib/game/path';
 import { stableId } from '@/lib/game/ids';
@@ -17,6 +17,7 @@ const ZERO: AchievementCounts = {
   aiDebriefs: 0,
   practices: 0,
   cardDays: 0,
+  lessons: 0,
   answersUseful: 0,
 };
 
@@ -46,6 +47,12 @@ test('quests: three a day, stable per person and day, different across days', ()
   assert.ok(week.size > QUESTS_PER_DAY, 'quests rotate');
 });
 
+test('quests: exactly one a day is a lesson, whoever it is', () => {
+  for (const day of ['2026-03-10', '2026-03-11', '2026-03-12', '2026-03-13']) {
+    for (const mentor of [true, false]) assert.equal(questsFor('user-a', day, mentor).filter((quest) => LESSON_QUESTS.includes(quest)).length, 1);
+  }
+});
+
 test('quests: mentors never get student-only quests and vice versa', () => {
   for (const day of ['2026-03-10', '2026-03-11', '2026-03-12']) {
     assert.ok(questsFor('m', day, true).every((quest) => quest.audience !== 'students'));
@@ -66,7 +73,7 @@ test('quests: nothing is asked for that an empty college cannot give, and there 
 });
 
 test('every quest counts actions that exist in the ledger rules', () => {
-  for (const quest of QUEST_POOL) {
+  for (const quest of [...QUEST_POOL, ...LESSON_QUESTS]) {
     for (const action of quest.actions) assert.ok(action in POINT_RULES, `${quest.key}: ${action}`);
   }
 });
@@ -87,7 +94,7 @@ test('the path is ordered and every step is reachable', () => {
     const steps = pathFor(isMentor);
     assert.ok(steps.length >= 8);
     assert.equal(new Set(steps.map((step) => step.key)).size, steps.length);
-    const everything = { ...ZERO, longestStreak: 999, questionsLogged: 999, sessionsHosted: 999, sessionsAttended: 999, tasksCompleted: 999, resourcesShared: 999, aiDebriefs: 999, practices: 999, cardDays: 999, answersUseful: 999, hasBio: true, applications: 9, level: 99, hostingOn: true };
+    const everything = { ...ZERO, longestStreak: 999, questionsLogged: 999, sessionsHosted: 999, sessionsAttended: 999, tasksCompleted: 999, resourcesShared: 999, aiDebriefs: 999, practices: 999, cardDays: 999, lessons: 999, answersUseful: 999, hasBio: true, applications: 9, level: 99, hostingOn: true };
     assert.ok(steps.every((step) => step.done(everything)));
   }
 });

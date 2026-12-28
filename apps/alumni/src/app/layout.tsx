@@ -3,6 +3,7 @@ import { APPS } from '@campus/core/apps';
 import { brandCss } from '@campus/core/branding/palette';
 import AppDocument, { appViewport } from '@campus/ui/AppDocument';
 import BrandStyle from '@campus/ui/BrandStyle';
+import { INTER } from '@campus/ui/fonts/inter';
 import { ThemeProvider } from '@campus/ui/theme';
 import { ToastProvider } from '@campus/ui/Toast';
 
@@ -22,7 +23,7 @@ const OWN_COLOUR = '#0f6b5c';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AppDocument>
+    <AppDocument typeface={INTER}>
       <BrandStyle css={brandCss(OWN_COLOUR)} />
       <ThemeProvider>
         <ToastProvider>{children}</ToastProvider>

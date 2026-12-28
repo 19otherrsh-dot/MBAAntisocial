@@ -6,7 +6,7 @@ import { dismissCelebrations, fromMenu, open, setUpTwoStep } from './helpers';
 
 test('a field’s public page leads to a sign-up that already knows the field', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('main').getByRole('link', { name: /^Law/ }).click();
+  await page.getByRole('navigation', { name: 'Fields' }).getByRole('link', { name: 'Law' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Moots');
   await page.getByRole('link', { name: 'Join your campus' }).click();
   await expect(page.getByLabel('What do you study?')).toHaveValue('law');

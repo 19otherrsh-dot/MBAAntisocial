@@ -119,7 +119,7 @@ export default function ResumeRoastPage() {
           />
 
           <div className="stack gap-2">
-            <span style={{ fontSize: 'var(--t-sm)', fontWeight: 560 }}>How hard?</span>
+            <span style={{ fontSize: 'var(--t-sm)', fontWeight: 'calc(560 + var(--heavier))' }}>How hard?</span>
             <Segmented
               ariaLabel="Roast intensity"
               value={intensity}

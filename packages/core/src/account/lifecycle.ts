@@ -22,6 +22,7 @@ import { ALUMNI_DATA } from '../alumni/personal-data';
 import { CV_DATA } from '../cv/personal-data';
 import { PRACTICE_DATA } from '../practice/personal-data';
 import { CARD_DATA } from '../cards/personal-data';
+import { LESSON_DATA } from '../lessons/personal-data';
 import { CALENDAR_DATA } from '../calendars/personal-data';
 import { MENTORING_DATA } from '../mentoring/personal-data';
 import { REFERRAL_DATA } from '../referrals/personal-data';
@@ -43,7 +44,7 @@ import WeekScore from '../models/WeekScore';
  */
 
 /** Areas that look after their own part. Add a new one here. Giving goes first: if someone's bank cannot be told to stop, nothing is deleted. Bookings go before payments, which their refunds come from, and files last. */
-const AREAS: readonly PersonalData[] = [GIVING_DATA, FEED_DATA, ALUMNI_DATA, CV_DATA, PRACTICE_DATA, CARD_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, BLOCK_DATA, HIDING_DATA, UPLOAD_DATA];
+const AREAS: readonly PersonalData[] = [GIVING_DATA, FEED_DATA, ALUMNI_DATA, CV_DATA, PRACTICE_DATA, CARD_DATA, LESSON_DATA, MENTORING_DATA, REFERRAL_DATA, CALENDAR_DATA, EVENT_DATA, DUES_DATA, PAYMENT_DATA, BLOCK_DATA, HIDING_DATA, UPLOAD_DATA];
 
 /** Everything stored about one person, as plain JSON. Secrets are excluded. */
 export async function exportAccount(userId: string) {

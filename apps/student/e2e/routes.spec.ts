@@ -20,6 +20,7 @@ const OPEN: Record<string, readonly number[]> = {
   'POST /api/auth/register': MISSING,
   'POST /api/auth/verify': MISSING,
   'POST /api/auth/verify/resend': MISSING,
+  'POST /api/enquiries': MISSING,
   'POST /api/invitations/open': MISSING,
   'POST /api/invitations/register': MISSING,
 };
@@ -36,6 +37,8 @@ const FILLED: Record<string, { query?: string; data?: object }> = {
       name: 'Nobody’s College', emailDomains: [], openSignup: false, hosts: [], apps: { student: true, alumni: false }, programmes: [], departments: [], plan: 'pilot', limits: {}, branding: LOOKS,
     },
   },
+  'PATCH /api/platform/enquiries': { data: { id: ID, state: 'new' } },
+  'DELETE /api/platform/enquiries': { query: `?id=${ID}` },
   'PATCH /api/platform': { data: { id: ID, action: 'retry_job' } },
 };
 const contexts: APIRequestContext[] = [];

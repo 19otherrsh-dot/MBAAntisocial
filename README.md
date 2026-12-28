@@ -251,7 +251,7 @@ greeted by fireworks for last month.
 What stays from the original design: ranking is opt-in (the weekly league
 included), streaks forgive a missed day, and streak shields are earned by
 showing up — never bought. All motion respects `prefers-reduced-motion`, and
-sound effects are synthesised (no files) and switchable from the Path page.
+sound effects are synthesised (no files) and switchable from the Quests page.
 
 
 `apps/student/tests/unit` covers the rules that are easy to get subtly wrong — time zones,

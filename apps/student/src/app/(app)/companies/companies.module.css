@@ -4,20 +4,20 @@
   gap: var(--s-2);
   padding: var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
 
-.cardName { font-size: var(--t-md); font-weight: 620; overflow-wrap: anywhere; }
+.cardName { font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); overflow-wrap: anywhere; }
 .cardFacts { font-size: var(--t-sm); color: var(--text-secondary); }
 .cardVisit {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: var(--t-sm);
-  font-weight: 560;
+  font-weight: calc(560 + var(--heavier));
   color: var(--amber-text);
 }
 
@@ -34,4 +34,4 @@
   font-size: var(--t-xs);
   color: var(--text-muted);
 }
-.money { font-weight: 620; font-variant-numeric: tabular-nums; }
+.money { font-weight: calc(620 + var(--heavier)); font-variant-numeric: tabular-nums; }

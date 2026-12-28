@@ -667,6 +667,9 @@ export const POINT_RULES = {
   practice_done: { points: 20, track: 'points', label: 'Practised with classmates', dailyCap: 3 },
   peer_feedback: { points: 12, track: 'karma', label: 'Gave classmates feedback', dailyCap: 3 },
   cards_reviewed: { points: 10, track: 'points', label: 'Finished today’s cards', dailyCap: 1 },
+  /* A lesson pays once a day, so going over an old one is worth something too. */
+  lesson_done: { points: 10, track: 'points', label: 'Finished a lesson', dailyCap: 12 },
+  lesson_perfect: { points: 5, track: 'points', label: 'A lesson without a mistake', dailyCap: 12 },
   ai_debrief: { points: 15, track: 'points', label: 'Finished an AI mock', dailyCap: 2 },
   reaction_given: { points: 1, track: 'points', label: 'Reacted to a post', dailyCap: 5 },
   comment_posted: { points: 2, track: 'karma', label: 'Replied on the feed', dailyCap: 5 },
@@ -746,6 +749,7 @@ export const NOTIFICATION_KINDS = [
   'practice',
   'giving',
   'college_plan',
+  'enquiry',
   'split',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

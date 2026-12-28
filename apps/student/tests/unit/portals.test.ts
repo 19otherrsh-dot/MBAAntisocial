@@ -106,7 +106,7 @@ test('staff get a menu for running the place, and students one for studying ther
   const [student, office, admin, moderator] = [
     { canModerate: false, isStaff: false, canAsk: true }, { canModerate: false, isStaff: true }, { canModerate: true, isStaff: true, isAdmin: true }, { canModerate: true, isStaff: false },
   ];
-  for (const href of ['/path', '/pipeline', '/cards', '/tasks', '/leaderboard']) {
+  for (const href of ['/today', '/path', '/pipeline', '/cards', '/tasks', '/leaderboard']) {
     assert.ok(pagesOf(student).includes(href) && pagesOf(moderator).includes(href), href);
     assert.ok(!pagesOf(office).includes(href) && !pagesOf(admin).includes(href), href);
   }
@@ -122,5 +122,5 @@ test('staff get a menu for running the place, and students one for studying ther
   }
   const lit = (viewer: Looker, path: string) => tabAt(tabsFor(viewer), path)?.label;
   assert.deepEqual([lit(admin, '/moderation'), lit(admin, '/admin'), lit(admin, '/season'), lit(admin, '/profile')], ['Admin', 'Admin', 'Season', undefined]);
-  assert.deepEqual([lit(office, '/campus'), lit(student, '/cards'), lit(student, '/season'), lit(student, '/rooms')], ['Report', 'Prep', 'Pipeline', undefined]);
+  assert.deepEqual([lit(office, '/campus'), lit(student, '/cards'), lit(student, '/season'), lit(student, '/tasks'), lit(student, '/path'), lit(student, '/rooms')], ['Report', 'Home', 'Pipeline', 'Today', 'Home', undefined]);
 });

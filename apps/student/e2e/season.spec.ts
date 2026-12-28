@@ -4,8 +4,10 @@ import { as, open } from './helpers';
 test.describe('as a student', () => {
   test.use(as('sneha'));
 
-  test('the home page counts down and says what to do today', async ({ page }) => {
+  test('the home page counts down, and Today says what to do', async ({ page }) => {
     await open(page);
+    await page.getByRole('link', { name: '12 days to Summer placements' }).click();
+    await page.waitForURL('**/today#season');
     const panel = page.getByRole('region', { name: 'Season', exact: true });
     await expect(panel.getByText('12 days to Summer placements')).toBeVisible();
     await expect(panel.getByRole('listitem').first()).toBeVisible();

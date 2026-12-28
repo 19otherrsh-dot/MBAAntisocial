@@ -5,6 +5,8 @@ test.use(as('meera'));
 
 test('every section is reachable on a phone, and nothing scrolls sideways', async ({ page }) => {
   await open(page);
+  // The path, once it is here: it is the widest thing in the app.
+  await expect(page.getByRole('link', { name: /, next$/ })).toBeVisible();
   await expectNoHorizontalScroll(page);
 
   await page.getByRole('button', { name: 'More' }).click();
@@ -18,8 +20,18 @@ test('every section is reachable on a phone, and nothing scrolls sideways', asyn
   await page.waitForURL('**/messages');
   await expectNoHorizontalScroll(page);
 
-  for (const path of ['/path', '/pipeline', '/sessions', '/feed', '/season', '/companies', '/companies/bain', '/cv', '/cv?view=versions', '/practice', '/cards', '/cards/study']) {
+  for (const path of ['/today', '/path', '/pipeline', '/sessions', '/feed', '/season', '/companies', '/companies/bain', '/cv', '/cv?view=versions', '/practice', '/cards', '/cards/study']) {
     await page.goto(path);
     await expectNoHorizontalScroll(page);
   }
+});
+
+test('the pages for people who have not joined fit a phone', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  for (const path of ['/', '/colleges', '/for/law', '/try/law']) {
+    await page.goto(path);
+    await expectNoHorizontalScroll(page);
+  }
+  await context.close();
 });

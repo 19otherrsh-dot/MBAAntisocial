@@ -33,7 +33,7 @@
 
 .title {
   font-size: var(--t-2xl);
-  font-weight: 680;
+  font-weight: calc(680 + var(--heavier));
   letter-spacing: -0.03em;
 }
 
@@ -66,7 +66,7 @@
 /* Underlined, so that a link within a sentence is not told apart by colour alone. */
 .footerNote a, .subtitle a {
   color: var(--accent-text);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -89,7 +89,7 @@
 
 .asideTitle {
   font-size: var(--t-xl);
-  font-weight: 660;
+  font-weight: calc(660 + var(--heavier));
   letter-spacing: -0.03em;
   max-width: 22ch;
 }
@@ -107,11 +107,11 @@
   justify-content: center;
   flex-shrink: 0;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   color: var(--accent);
 }
 
-.proofTitle { font-weight: 580; font-size: var(--t-base); }
+.proofTitle { font-weight: calc(580 + var(--heavier)); font-size: var(--t-base); }
 .proofBody { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.55; margin-top: 2px; }
 
 /* ───────────────────────── Misc ───────────────────────── */
@@ -153,5 +153,5 @@
   padding-left: var(--s-4);
   border-left: 1px solid var(--line-strong);
   color: var(--text-secondary);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
 }

@@ -18,12 +18,14 @@ import { errorFor, toForm, toRequest, type CollegeForm, type CollegeRow } from '
 
 interface CollegeDialogProps {
   college: CollegeRow | null;
+  /** What to call a new one, when that is known already. */
+  name?: string;
   onClose: () => void;
   onDone: () => void;
 }
 
-export default function CollegeDialog({ college, onClose, onDone }: CollegeDialogProps) {
-  const [form, setForm] = useState<CollegeForm>(() => toForm(college));
+export default function CollegeDialog({ college, name = '', onClose, onDone }: CollegeDialogProps) {
+  const [form, setForm] = useState<CollegeForm>(() => ({ ...toForm(college), ...(college ? {} : { name }) }));
   const toast = useToast();
   const set = <K extends keyof CollegeForm>(key: K, value: CollegeForm[K]) => setForm((current) => ({ ...current, [key]: value }));
 

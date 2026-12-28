@@ -29,7 +29,8 @@ import {
   Globe,
   HeartHandshake,
   UsersRound,
-  Map as MapIcon,
+  Gift,
+  Sun,
   type LucideIcon,
 } from 'lucide-react';
 import { APPS } from '@campus/core/apps';
@@ -85,10 +86,11 @@ export const NAV_GROUPS: NavGroup[] = [
     key: 'today',
     label: '',
     items: [
-      { href: '/home', label: 'Today', icon: Home, hint: 'What needs you, in order', also: 'home dashboard' },
+      { href: '/home', label: 'Home', icon: Home, hint: 'Your path, or what needs you', also: 'learn lessons path dashboard' },
+      { href: '/today', studentOnly: true, label: 'Today', icon: Sun, hint: 'What is due, and what is booked', also: 'plan deadlines dashboard' },
       { href: '/feed', label: 'Feed', icon: MessagesSquare, hint: 'Every field, newest first', also: 'posts ask discussion' },
       { href: '/messages', label: 'Messages', icon: MessageCircle, hint: 'Threads after a session', also: 'chat inbox', showsUnreadMessages: true },
-      { href: '/path', studentOnly: true, label: 'Path', icon: MapIcon, hint: 'Quests, streak, level, achievements', also: 'xp goal badges chest' },
+      { href: '/path', studentOnly: true, label: 'Quests', icon: Gift, hint: 'Quests, streak, level, achievements', also: 'xp goal badges chest path milestones' },
     ],
   },
   {
@@ -150,33 +152,37 @@ export interface Tab {
   href: string | null;
   /** The tab lights up for any page in these sections. "More" does for whatever is left. */
   sections: SectionKey[];
+  /** Single pages it lights up for as well, wherever the menu keeps them. */
+  pages?: string[];
 }
 
 /**
- * The mobile tab bar: five targets, the most a thumb can reliably hit. The
- * Path is not one of them because the scoreboard above every page opens it.
+ * The mobile tab bar: five targets, the most a thumb can reliably hit. Quests
+ * are not one of them because the scoreboard above every page opens them.
  */
-const TODAY: Tab = { label: 'Today', icon: Home, href: '/home', sections: [] };
+const HOME: Tab = { label: 'Home', icon: Home, href: '/home', sections: [] };
 const FEED: Tab = { label: 'Feed', icon: MessagesSquare, href: '/feed', sections: [] };
 const SEASON: Tab = { label: 'Season', icon: CalendarRange, href: '/season', sections: [] };
 const REPORT: Tab = { label: 'Report', icon: Building2, href: '/campus', sections: ['institute'] };
 const MORE: Tab = { label: 'More', icon: LayoutGrid, href: null, sections: [] };
 
 const STUDENT_TABS: Tab[] = [
-  TODAY, FEED,
+  // Home is where lessons are, and leads to every other way to practise.
+  { ...HOME, sections: ['prep'], pages: ['/path'] },
+  { label: 'Today', icon: Sun, href: '/today', sections: [], pages: ['/tasks'] },
+  FEED,
   { label: 'Pipeline', icon: Target, href: '/pipeline', sections: ['placements'] },
-  { label: 'Prep', icon: CalendarClock, href: '/sessions', sections: ['prep'] },
   MORE,
 ];
-const OFFICE_TABS: Tab[] = [TODAY, FEED, SEASON, REPORT, MORE];
-const ADMIN_TABS: Tab[] = [TODAY, FEED, SEASON, { label: 'Admin', icon: Settings, href: '/admin', sections: ['institute'] }, MORE];
+const OFFICE_TABS: Tab[] = [HOME, FEED, SEASON, REPORT, MORE];
+const ADMIN_TABS: Tab[] = [HOME, FEED, SEASON, { label: 'Admin', icon: Settings, href: '/admin', sections: ['institute'] }, MORE];
 
 export const tabsFor = ({ isStaff, isAdmin }: Looker): Tab[] => (isAdmin ? ADMIN_TABS : isStaff ? OFFICE_TABS : STUDENT_TABS);
 
 /** The tab to light up: the page's own, else the one its section is under. Whatever has neither was reached through "More". */
 export function tabAt(tabs: readonly Tab[], pathname: string): Tab | undefined {
   const section = sectionForPath(pathname);
-  return tabs.find(({ href }) => href !== null && isActive(pathname, href)) ?? tabs.find(({ sections }) => section !== null && sections.includes(section));
+  return tabs.find(({ href, pages = [] }) => [href, ...pages].some((page) => page && isActive(pathname, page))) ?? tabs.find(({ sections }) => section !== null && sections.includes(section));
 }
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items.map((item) => ({ item, group })));

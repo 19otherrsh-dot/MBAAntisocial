@@ -13,7 +13,7 @@
 
 .pageTitle {
   font-size: var(--t-xl);
-  font-weight: 660;
+  font-weight: calc(660 + var(--heavier));
   letter-spacing: -0.03em;
 }
 
@@ -48,7 +48,7 @@
   align-items: center;
   gap: var(--s-2);
   font-size: var(--t-sm);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
   color: var(--text-secondary);
 }
 
@@ -74,7 +74,7 @@
 
 .greeting {
   font-size: var(--t-2xl);
-  font-weight: 680;
+  font-weight: calc(680 + var(--heavier));
   letter-spacing: -0.035em;
 }
 
@@ -84,7 +84,7 @@
   gap: var(--s-3) var(--s-4);
   padding: var(--s-4) var(--s-5);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
 }
 
@@ -101,7 +101,7 @@
 
 .panel {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
 }
@@ -118,7 +118,7 @@
 
 .panelTitle {
   font-size: var(--t-base);
-  font-weight: 620;
+  font-weight: calc(620 + var(--heavier));
   display: flex;
   align-items: center;
   gap: var(--s-2);
@@ -127,7 +127,7 @@
 .panelLink {
   font-size: var(--t-xs);
   color: var(--accent-text);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -146,7 +146,7 @@
 }
 .miniRow:hover { background: var(--surface-hover); }
 
-.miniTitle { font-size: var(--t-sm); font-weight: 540; }
+.miniTitle { font-size: var(--t-sm); font-weight: calc(540 + var(--heavier)); }
 .miniMeta { font-size: var(--t-xs); color: var(--text-muted); margin-top: 1px; }
 
 .miniEmpty {
@@ -160,10 +160,10 @@
 /* A way to one of someone's tools, with what it is for. */
 /* Wide enough for the longest of them, so that an admin's four fit in one row on a computer. */
 .toolGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s-4); }
-.toolCard { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur) var(--ease); }
+.toolCard { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur) var(--ease); }
 .toolCard:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
 .toolCard > svg { flex: none; margin-top: 2px; color: var(--accent-text); }
-.toolCard strong { display: block; font-weight: 600; }
+.toolCard strong { display: block; font-weight: calc(600 + var(--heavier)); }
 .toolCard span span { display: block; margin-top: 2px; font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.5; }
 
 /* ───────────────────────── Session cards ───────────────────────── */
@@ -173,7 +173,7 @@
   gap: var(--s-4);
   padding: var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   transition: border-color var(--dur-fast) var(--ease);
 }
@@ -189,7 +189,7 @@
 .slotTop { display: flex; align-items: flex-start; gap: var(--s-2); flex-wrap: wrap; }
 
 .slotPerson { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
-.slotName { font-weight: 580; font-size: var(--t-base); }
+.slotName { font-weight: calc(580 + var(--heavier)); font-size: var(--t-base); }
 .slotRole { font-size: var(--t-xs); color: var(--text-muted); }
 
 .slotNote {
@@ -224,7 +224,7 @@
   padding: var(--s-3);
   border-radius: var(--r-md);
   background: var(--bg-sunken);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
@@ -269,14 +269,14 @@
 }
 
 .taskBody { flex: 1; min-width: 0; }
-.taskTitle { font-size: var(--t-base); font-weight: 520; line-height: 1.45; }
+.taskTitle { font-size: var(--t-base); font-weight: calc(520 + var(--heavier)); line-height: 1.45; }
 .taskMeta { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; margin-top: 5px; }
 
-.taskDue { font-size: var(--t-xs); font-weight: 560; font-variant-numeric: tabular-nums; }
+.taskDue { font-size: var(--t-xs); font-weight: calc(560 + var(--heavier)); font-variant-numeric: tabular-nums; }
 .dueSafe { color: var(--text-muted); }
 .dueSoon { color: var(--amber-text); }
 .dueUrgent { color: var(--rose-text); }
-.dueOverdue { color: var(--danger); font-weight: 620; }
+.dueOverdue { color: var(--danger); font-weight: calc(620 + var(--heavier)); }
 
 .taskDelete {
   color: var(--text-muted);
@@ -308,7 +308,7 @@
   padding: 6px 12px;
   border-radius: var(--r-full);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   font-size: var(--t-sm);
 }
 
@@ -320,7 +320,7 @@
   gap: var(--s-3);
   padding: var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
@@ -338,12 +338,12 @@
   border-radius: var(--r-sm);
   flex-shrink: 0;
   font-size: 9px;
-  font-weight: 700;
+  font-weight: calc(700 + var(--heavier));
   letter-spacing: 0.05em;
   gap: 1px;
 }
 
-.resourceTitle { font-size: var(--t-base); font-weight: 600; line-height: 1.4; }
+.resourceTitle { font-size: var(--t-base); font-weight: calc(600 + var(--heavier)); line-height: 1.4; }
 .resourceDesc { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.5; }
 
 .resourceMeta { display: flex; gap: var(--s-2); flex-wrap: wrap; }
@@ -364,9 +364,9 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: var(--r-full);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   font-size: var(--t-xs);
-  font-weight: 560;
+  font-weight: calc(560 + var(--heavier));
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   transition: all var(--dur-fast) var(--ease);
@@ -388,13 +388,13 @@
   gap: var(--s-2);
   padding: var(--s-2) var(--s-3);
   border-radius: var(--r-md);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   background: var(--bg-sunken);
   font-size: var(--t-sm);
   color: var(--accent-text);
 }
 .postLink:hover { border-color: var(--accent); }
-.commentAction { font-size: var(--t-xs); color: var(--text-muted); font-weight: 550; min-height: 24px; }
+.commentAction { font-size: var(--t-xs); color: var(--text-muted); font-weight: calc(550 + var(--heavier)); min-height: 24px; }
 .commentAction:hover { color: var(--accent-text); }
 
 /* A place in a split that nobody has taken yet. */
@@ -409,12 +409,12 @@
   gap: var(--s-3);
   padding: var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
 }
 
 .compTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
-.compTitle { font-size: var(--t-md); font-weight: 620; line-height: 1.35; }
+.compTitle { font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); line-height: 1.35; }
 .compHost { font-size: var(--t-sm); color: var(--text-secondary); margin-top: 2px; }
 .compDesc { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.55; }
 
@@ -427,8 +427,8 @@
 }
 
 .compFact { display: flex; flex-direction: column; gap: 1px; }
-.compFactLabel { color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
-.compFactValue { font-weight: 560; color: var(--text); }
+.compFactLabel { color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: calc(600 + var(--heavier)); }
+.compFactValue { font-weight: calc(560 + var(--heavier)); color: var(--text); }
 
 .compFoot {
   display: flex;
@@ -444,7 +444,7 @@
 
 .board {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
 }
@@ -470,7 +470,7 @@
 
 .boardRank {
   font-size: var(--t-md);
-  font-weight: 680;
+  font-weight: calc(680 + var(--heavier));
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   text-align: center;
@@ -480,12 +480,12 @@
 
 .boardPerson { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
 .boardFacts { display: flex; align-items: center; flex-wrap: wrap; gap: 2px var(--s-2); }
-.boardName { font-weight: 560; font-size: var(--t-base); }
+.boardName { font-weight: calc(560 + var(--heavier)); font-size: var(--t-base); }
 .boardSub { font-size: var(--t-xs); color: var(--text-muted); }
 
 .boardScore {
   font-size: var(--t-md);
-  font-weight: 660;
+  font-weight: calc(660 + var(--heavier));
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -500,12 +500,12 @@
   gap: var(--s-4);
   padding: var(--s-5);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   flex-wrap: wrap;
 }
 
-.profileName { font-size: var(--t-xl); font-weight: 660; letter-spacing: -0.03em; }
+.profileName { font-size: var(--t-xl); font-weight: calc(660 + var(--heavier)); letter-spacing: -0.03em; }
 .profileSub { color: var(--text-secondary); font-size: var(--t-sm); margin-top: 2px; }
 .profileBio { margin-top: var(--s-3); line-height: 1.6; max-width: 62ch; font-size: var(--t-base); }
 
@@ -521,13 +521,13 @@
   gap: var(--s-3);
   padding: var(--s-3);
   border-radius: var(--r-md);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   background: var(--surface);
 }
 
 /* Told apart by the padlock, the dashes and the grey. Fading it would make it unreadable. */
 .badgeCardLocked { border-style: dashed; background: transparent; }
-.badgeCardLocked .badgeName { color: var(--text-secondary); font-weight: 500; }
+.badgeCardLocked .badgeName { color: var(--text-secondary); font-weight: calc(500 + var(--heavier)); }
 
 .badgeIcon {
   width: 32px;
@@ -541,7 +541,7 @@
   color: var(--accent-text);
 }
 
-.badgeName { font-size: var(--t-sm); font-weight: 580; }
+.badgeName { font-size: var(--t-sm); font-weight: calc(580 + var(--heavier)); }
 .badgeDesc { font-size: var(--t-xs); color: var(--text-muted); line-height: 1.45; margin-top: 1px; }
 
 .settingsGroup {
@@ -550,11 +550,11 @@
   gap: var(--s-4);
   padding: var(--s-5);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
 }
 
-.settingsTitle { font-size: var(--t-md); font-weight: 620; }
+.settingsTitle { font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); }
 .settingsHint { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.55; }
 
 .checkGrid {
@@ -569,7 +569,7 @@
   align-items: center;
   gap: var(--s-2);
   padding: var(--s-3);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   border-radius: var(--r-md);
   cursor: pointer;
   font-size: var(--t-sm);
@@ -582,11 +582,11 @@
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent-text);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
 }
 
 /* Names a group of choices, as a label names a field. */
-.fieldName { margin-bottom: var(--s-2); font-size: var(--t-sm); font-weight: 560; }
+.fieldName { margin-bottom: var(--s-2); font-size: var(--t-sm); font-weight: calc(560 + var(--heavier)); }
 .checkTile:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Short things to tick, two or more to a row on any screen. */
@@ -600,7 +600,7 @@
   gap: var(--s-3);
   padding: var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   border-left: 3px solid var(--line-strong);
   transition: border-color var(--dur-fast) var(--ease);
@@ -617,7 +617,7 @@
 
 .appCompany {
   font-size: var(--t-md);
-  font-weight: 640;
+  font-weight: calc(640 + var(--heavier));
   letter-spacing: -0.015em;
   line-height: 1.3;
 }
@@ -649,7 +649,7 @@
   gap: 3px;
   padding: 6px 10px;
   border-radius: var(--r-sm);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   background: var(--bg-sunken);
   min-width: 0;
   text-align: left;
@@ -660,7 +660,7 @@
 
 .roundPipLabel {
   font-size: var(--t-xs);
-  font-weight: 560;
+  font-weight: calc(560 + var(--heavier));
   white-space: nowrap;
 }
 
@@ -690,7 +690,7 @@
   border: 1px dashed var(--line-strong);
   color: var(--text-muted);
   font-size: var(--t-xs);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   white-space: nowrap;
 }
 .addRoundPip:hover { border-color: var(--accent); color: var(--accent-text); }
@@ -715,7 +715,7 @@
   border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent);
   color: var(--violet-text);
   font-size: var(--t-xs);
-  font-weight: 570;
+  font-weight: calc(570 + var(--heavier));
   font-variant-numeric: tabular-nums;
 }
 .intelPill:hover { border-color: var(--violet); }
@@ -753,10 +753,10 @@
   gap: 6px;
   padding: 7px 13px;
   border-radius: var(--r-full);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   background: var(--surface);
   font-size: var(--t-sm);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   white-space: nowrap;
   transition: all var(--dur-fast) var(--ease);
 }
@@ -781,7 +781,7 @@
   gap: var(--s-3);
   padding: var(--s-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
 }
 
@@ -790,7 +790,7 @@
 .qText {
   font-size: var(--t-md);
   line-height: 1.55;
-  font-weight: 520;
+  font-weight: calc(520 + var(--heavier));
   overflow-wrap: anywhere;
 }
 
@@ -806,7 +806,7 @@
 
 .qGuidanceLabel {
   font-size: var(--t-xs);
-  font-weight: 620;
+  font-weight: calc(620 + var(--heavier));
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--teal-text);
@@ -835,7 +835,7 @@
 .qDated {
   font-size: var(--t-xs);
   color: var(--amber-text);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
 }
 
 /* ───────────────────────── Campus report ───────────────────────── */
@@ -849,7 +849,7 @@
 
 .reportCard {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   padding: var(--s-4) var(--s-5);
   display: flex;
@@ -866,12 +866,12 @@
 
 .reportCardTitle {
   font-size: var(--t-sm);
-  font-weight: 620;
+  font-weight: calc(620 + var(--heavier));
 }
 
 .reportHeadline {
   font-size: var(--t-3xl);
-  font-weight: 680;
+  font-weight: calc(680 + var(--heavier));
   letter-spacing: -0.035em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -900,7 +900,7 @@
 
 .funnelLabel {
   font-size: var(--t-xs);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   color: var(--text-secondary);
 }
 
@@ -920,7 +920,7 @@
 
 .funnelValue { white-space: nowrap;
   font-size: var(--t-sm);
-  font-weight: 620;
+  font-weight: calc(620 + var(--heavier));
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -933,7 +933,7 @@
   gap: var(--s-3);
   padding: var(--s-3);
   border-radius: var(--r-md);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-left: 3px solid var(--line-strong);
   background: var(--surface);
 }
@@ -941,7 +941,7 @@
 .gapHigh { border-left-color: var(--rose); }
 .gapMedium { border-left-color: var(--amber); }
 
-.gapLabel { font-size: var(--t-base); font-weight: 570; }
+.gapLabel { font-size: var(--t-base); font-weight: calc(570 + var(--heavier)); }
 .gapDetail { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.5; margin-top: 2px; }
 
 .trackTable {
@@ -953,7 +953,7 @@
 .trackTable th {
   text-align: left;
   font-size: var(--t-xs);
-  font-weight: 620;
+  font-weight: calc(620 + var(--heavier));
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -998,7 +998,7 @@
   border-radius: 50%;
   background: var(--accent);
 }
-.prose strong { font-weight: 620; }
+.prose strong { font-weight: calc(620 + var(--heavier)); }
 
 /* ───────────────────────── Celebration ───────────────────────── */
 
@@ -1009,7 +1009,7 @@
   align-items: flex-start;
   gap: var(--s-3);
   padding: var(--s-3) var(--s-4);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-md);
   background: var(--bg);
   color: var(--text);
@@ -1017,12 +1017,12 @@
 }
 .celebrateAction:hover { border-color: var(--line-accent); background: var(--accent-soft); }
 .celebrateAction > svg { flex: none; margin-top: 2px; color: var(--accent-text); }
-.celebrateAction strong { display: block; font-weight: 620; }
+.celebrateAction strong { display: block; font-weight: calc(620 + var(--heavier)); }
 .celebrateAction span span { display: block; font-size: var(--t-sm); color: var(--text-secondary); margin-top: 2px; }
 
 /* ───────────────────────── Impact & campus pulse ───────────────────────── */
 
-.impactLead { font-size: var(--t-md); font-weight: 620; line-height: 1.45; padding: var(--s-4); }
+.impactLead { font-size: var(--t-md); font-weight: calc(620 + var(--heavier)); line-height: 1.45; padding: var(--s-4); }
 .impactLead em { font-style: normal; color: var(--teal-text); }
 
 .impactGrid {
@@ -1033,12 +1033,12 @@
 }
 
 .impactCell { padding: var(--s-3); border-radius: var(--r-md); background: var(--bg-sunken); }
-.impactValue { font-size: var(--t-xl); font-weight: 680; font-variant-numeric: tabular-nums; }
+.impactValue { font-size: var(--t-xl); font-weight: calc(680 + var(--heavier)); font-variant-numeric: tabular-nums; }
 .impactLabel { font-size: var(--t-xs); color: var(--text-secondary); line-height: 1.4; }
 
 .pulseBody { padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
 .pulseGoal { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
-.pulseGoalText { font-weight: 620; }
+.pulseGoalText { font-weight: calc(620 + var(--heavier)); }
 .pulseGoalCount { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: var(--t-sm); }
 
 .pulseTrack { height: 10px; border-radius: var(--r-full); background: var(--bg-sunken); overflow: hidden; }
@@ -1061,35 +1061,8 @@
 
 /* ───────────────────────── Today's game strip ───────────────────────── */
 
-.todayGame {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: var(--s-5);
-  align-items: center;
-}
-.todayGameIntro { display: flex; gap: var(--s-4); align-items: center; }
-.todayGameIntro > div:last-child { flex: 1; min-width: 0; }
-.todayGameHeadline { font-size: var(--t-lg); font-weight: 750; letter-spacing: -0.01em; }
-.todayGameNext {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-  margin-top: var(--s-2);
-  font-size: var(--t-sm);
-  color: var(--accent-text);
-}
-.todayGameNext:hover { text-decoration: underline; }
-.todayGameQuests { display: flex; flex-direction: column; gap: var(--s-2); }
-
-.todayGameSkeleton { height: 218px; border-radius: var(--r-lg); }
 .statStripSkeleton { height: 94px; border-radius: var(--r-lg); }
-
-@media (max-width: 900px) {
-  .todayGame { grid-template-columns: minmax(0, 1fr); }
-  .todayGameSkeleton { height: 358px; }
-  .statStripSkeleton { height: 158px; }
-}
+@media (max-width: 900px) { .statStripSkeleton { height: 158px; } }
 
 /* Lists deal their cards in. */
 .cardList > *, .cardGrid > *, .board > * { animation: rise var(--dur-slow) var(--ease) both; }

@@ -8,7 +8,7 @@
 
 .composer {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   padding: var(--s-3) var(--s-4);
   display: flex;
@@ -41,15 +41,15 @@
 
 /* ───────────────────────── A post ───────────────────────── */
 
-.post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4) var(--s-4) var(--s-3); display: flex; flex-direction: column; gap: var(--s-3); }
+.post { background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); padding: var(--s-4) var(--s-4) var(--s-3); display: flex; flex-direction: column; gap: var(--s-3); }
 .head { display: flex; align-items: flex-start; gap: var(--s-3); }
 .who { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
-.name { font-weight: 620; font-size: var(--t-base); display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.name { font-weight: calc(620 + var(--heavier)); font-size: var(--t-base); display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .time { font-size: var(--t-xs); color: var(--text-muted); }
 .marks { display: flex; gap: var(--s-2); flex-wrap: wrap; justify-content: flex-end; }
 .body { font-size: var(--t-md); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .links { display: flex; flex-direction: column; gap: var(--s-2); }
-.link { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg-sunken); font-size: var(--t-sm); color: var(--accent-text); }
+.link { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: var(--stroke) solid var(--line); background: var(--bg-sunken); font-size: var(--t-sm); color: var(--accent-text); }
 .link:hover { border-color: var(--accent); }
 
 .bar { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-inline: calc(var(--s-2) * -1); }
@@ -61,7 +61,7 @@
   padding: 0 var(--s-2);
   border-radius: var(--r-full);
   font-size: var(--t-sm);
-  font-weight: 550;
+  font-weight: calc(550 + var(--heavier));
   color: var(--text-secondary);
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -76,16 +76,16 @@
 .reply { display: flex; gap: var(--s-2); align-items: flex-start; }
 .bubble { background: var(--bg-sunken); border: 1px solid transparent; border-radius: 4px var(--r-lg) var(--r-lg) var(--r-lg); padding: var(--s-2) var(--s-3); min-width: 0; flex: 1; }
 .bubbleUseful { border-color: color-mix(in srgb, var(--teal) 35%, transparent); background: var(--teal-soft); }
-.replyName { font-size: var(--t-sm); font-weight: 600; }
+.replyName { font-size: var(--t-sm); font-weight: calc(600 + var(--heavier)); }
 .replyByline { font-weight: 400; color: var(--text-muted); font-size: var(--t-xs); margin-left: 2px; }
 .bubbleUseful .replyByline, .bubbleUseful .time, .bubbleUseful .quiet { color: var(--text-secondary); }
 .replyText { font-size: var(--t-base); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 .replyFoot { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; margin-top: 2px; }
-.helped { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-xs); font-weight: 600; color: var(--teal-text); }
-.quiet { font-size: var(--t-xs); color: var(--text-muted); font-weight: 550; min-height: 24px; }
+.helped { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-xs); font-weight: calc(600 + var(--heavier)); color: var(--teal-text); }
+.quiet { font-size: var(--t-xs); color: var(--text-muted); font-weight: calc(550 + var(--heavier)); min-height: 24px; }
 .quiet:hover { color: var(--accent-text); text-decoration: underline; }
 .replyForm { display: flex; gap: var(--s-2); align-items: center; }
-.replyInput { flex: 1; min-width: 0; height: 38px; padding: 0 var(--s-4); border-radius: var(--r-full); border: 1px solid var(--line-strong); background: var(--surface); font-size: var(--t-base); outline: none; transition: border-color var(--dur-fast) var(--ease); }
+.replyInput { flex: 1; min-width: 0; height: 38px; padding: 0 var(--s-4); border-radius: var(--r-full); border: var(--stroke) solid var(--line-strong); background: var(--surface); font-size: var(--t-base); outline: none; transition: border-color var(--dur-fast) var(--ease); }
 .replyInput:focus { border-color: var(--accent); box-shadow: var(--shadow-focus); }
 
 @media (max-width: 560px) {

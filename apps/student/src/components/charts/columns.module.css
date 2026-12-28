@@ -48,7 +48,7 @@
   font-size: var(--t-xs, 0.75rem);
   color: var(--text);
   background: var(--surface-raised, var(--surface));
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-sm, 8px);
   box-shadow: var(--shadow-sm, 0 2px 8px rgb(0 0 0 / 0.12));
   pointer-events: none;

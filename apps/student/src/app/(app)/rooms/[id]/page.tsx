@@ -144,7 +144,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ id: string 
           </div>
         </header>
 
-        <div className={chat.stream} aria-live="polite">
+        <div className={chat.stream} role="log" aria-label="Messages" tabIndex={0}>
           {messages.length === 0 ? (
             <div className={chat.placeholder}>
               <strong>Quiet so far</strong>

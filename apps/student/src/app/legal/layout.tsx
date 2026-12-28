@@ -33,7 +33,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           <Link
             href="/home"
             className="row gap-2 muted"
-            style={{ fontSize: 'var(--t-sm)', fontWeight: 550 }}
+            style={{ fontSize: 'var(--t-sm)', fontWeight: 'calc(550 + var(--heavier))' }}
           >
             <ArrowLeft size={15} />
             Back to the app

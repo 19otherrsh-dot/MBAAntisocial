@@ -16,6 +16,9 @@
 .settingUp { display: flex; flex-direction: column; gap: var(--s-5); width: 100%; max-width: 760px; min-height: 100dvh; margin: 0 auto; padding: var(--s-6) var(--s-4) var(--s-7); }
 .settingUpBody { display: flex; flex-direction: column; gap: var(--s-4); }
 
+/* A lesson: nothing else on the screen. */
+.lesson { display: flex; flex-direction: column; min-height: 100dvh; outline: none; }
+
 /* ───────────────────────── Sidebar ───────────────────────── */
 
 .sidebar {
@@ -25,7 +28,7 @@
   display: flex;
   flex-direction: column;
   background: var(--bg-sunken);
-  border-right: 1px solid var(--line);
+  border-right: var(--stroke) solid var(--line);
   padding: var(--s-3);
   gap: var(--s-2);
   overflow: hidden;
@@ -88,7 +91,7 @@
   padding: 5px var(--s-3);
   border-radius: var(--r-md);
   font-size: var(--t-xs);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
   color: var(--text-muted);
   text-align: left;
 }
@@ -101,7 +104,7 @@
 .navGroupLabel {
   padding: var(--s-4) var(--s-3) var(--s-1);
   font-size: var(--t-xs);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -111,14 +114,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 30px;
+  min-height: 34px;
   padding: 4px var(--s-3);
+  border: 2px solid transparent;
   /* Clear of the shadow at either end when the menu moves to it. */
   scroll-margin-block: 40px;
   border-radius: var(--r-md);
   color: var(--text-secondary);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: calc(500 + var(--heavier));
   position: relative;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
   white-space: nowrap;
@@ -127,24 +131,12 @@
 .navItem:hover { background: var(--surface-hover); color: var(--text); }
 
 .navItemActive {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 570;
-  box-shadow: var(--shadow-xs);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--accent-soft));
+  color: var(--accent-text);
+  font-weight: calc(620 + var(--heavier));
 }
-
-/* A short accent rule on the leading edge marks the current section. */
-.navItemActive::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 18px;
-  border-radius: 0 2px 2px 0;
-  background: var(--accent);
-}
+.navItemActive:hover { background: var(--accent-soft); color: var(--accent-text); }
 
 .navIcon { display: flex; flex-shrink: 0; }
 .navItemActive .navIcon { color: var(--accent); }
@@ -171,7 +163,7 @@
 .userRow:hover { background: var(--surface-hover); }
 
 .userMeta { display: flex; flex-direction: column; min-width: 0; }
-.userName { font-size: var(--t-sm); font-weight: 560; }
+.userName { font-size: var(--t-sm); font-weight: calc(560 + var(--heavier)); }
 .userSub { font-size: var(--t-xs); color: var(--text-muted); }
 
 /* Collapsed rail: labels and secondary chrome fall away, icons centre. */
@@ -184,7 +176,7 @@
   background: var(--accent);
   color: var(--on-accent);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: calc(650 + var(--heavier));
   line-height: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -229,7 +221,7 @@
   padding: 0 var(--s-5);
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--stroke) solid var(--line);
 }
 
 /* Only shown once the sidebar drops out below 900px. */
@@ -283,7 +275,7 @@
   max-width: 560px;
   max-height: min(84dvh, 760px);
   padding: 0;
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-bottom: 0;
   border-radius: var(--r-xl) var(--r-xl) 0 0;
   background: var(--surface);
@@ -316,7 +308,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.sheetTitle { font-weight: 650; font-size: var(--t-md); }
+.sheetTitle { font-weight: calc(650 + var(--heavier)); font-size: var(--t-md); }
 
 .sheetBody {
   overflow-y: auto;
@@ -333,7 +325,7 @@
   align-items: flex-start;
   gap: var(--s-3);
   padding: var(--s-3);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-md);
   background: var(--bg);
   color: var(--text);
@@ -354,7 +346,7 @@
 }
 .sheetItemActive .sheetIcon { color: var(--accent-text); }
 
-.sheetLabel { display: block; font-size: var(--t-sm); font-weight: 600; }
+.sheetLabel { display: block; font-size: var(--t-sm); font-weight: calc(600 + var(--heavier)); }
 .sheetHint { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--text-secondary); line-height: 1.4; }
 
 .sheetFooter {
@@ -401,7 +393,7 @@
     z-index: 30;
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     backdrop-filter: blur(12px);
-    border-top: 1px solid var(--line);
+    border-top: var(--stroke) solid var(--line);
     padding: 6px var(--s-2) calc(6px + env(safe-area-inset-bottom));
     justify-content: space-around;
   }
@@ -418,7 +410,7 @@
     color: var(--text-muted);
     font: inherit;
     font-size: 11px;
-    font-weight: 550;
+    font-weight: calc(550 + var(--heavier));
     flex: 1;
     min-width: 0;
     max-width: 88px;
@@ -427,18 +419,19 @@
     cursor: pointer;
   }
 
-  .mobileItemActive { color: var(--accent); }
+  .mobileItemActive { color: var(--accent-text); }
 
-  /* The active tab gets a soft pill, and its icon hops up to meet it. */
+  /* The active tab gets a tile to stand on, and its icon hops up to meet it. */
   .mobileItem::before {
     content: '';
     position: absolute;
     top: 3px;
     left: 50%;
     width: 48px;
-    height: 28px;
+    height: 30px;
     margin-left: -24px;
-    border-radius: var(--r-full);
+    border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--accent-soft));
+    border-radius: var(--r-md);
     background: var(--accent-soft);
     transform: scale(0.4);
     opacity: 0;

@@ -21,6 +21,7 @@ const PUBLIC_PATHS = [
   '/claim',
   '/unsubscribe',
   '/offline',
+  '/colleges',
 ];
 
 /** Auth screens a signed-in user has no reason to be on. */
@@ -28,7 +29,7 @@ const SIGNED_OUT_ONLY = ['/login', '/register', '/forgot-password'];
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.includes(pathname)) return true;
-  return pathname.startsWith('/legal/') || pathname.startsWith('/for/') || pathname.startsWith('/join/') || pathname.startsWith('/verify/');
+  return pathname.startsWith('/legal/') || pathname.startsWith('/for/') || pathname.startsWith('/try/') || pathname.startsWith('/join/') || pathname.startsWith('/verify/');
 }
 
 export const authConfig = {

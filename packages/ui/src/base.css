@@ -87,6 +87,16 @@
   --s-7: 3rem;
   --s-8: 4rem;
 
+  /*
+   * How playful it is. Plain here: thin edges, flat buttons. An app that wants
+   * more turns these up, and every button, card and heading follows.
+   */
+  --stroke: 1px;
+  /* The lip a button stands on, and goes down by when it is pressed. */
+  --lip: 0px;
+  /* Added to the weight of everything heavier than running text. */
+  --heavier: 0;
+
   /* Radii */
   --r-sm: 6px;
   --r-md: 10px;
@@ -95,7 +105,7 @@
   --r-full: 999px;
 
   /* Type */
-  --font-sans: var(--font-rupee), var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', sans-serif;
+  --font-sans: var(--font-rupee), var(--font-letters), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', sans-serif;
   --font-mono: var(--font-mono-jet), ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
 
   --t-xs: 0.75rem;
@@ -275,7 +285,7 @@ body {
 h1, h2, h3, h4 {
   line-height: 1.18;
   letter-spacing: -0.022em;
-  font-weight: 650;
+  font-weight: calc(650 + var(--heavier));
   text-wrap: balance;
 }
 
@@ -336,13 +346,13 @@ ul, ol { list-style: none; }
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
 }
 
 .card-raised {
   background: var(--surface-raised);
-  border: 1px solid var(--line);
+  border: var(--stroke) solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
 }
@@ -366,7 +376,7 @@ ul, ol { list-style: none; }
 /* Small uppercase label, used for section eyebrows and table headers. */
 .eyebrow {
   font-size: var(--t-xs);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -574,6 +584,6 @@ button:not(:disabled), a[role='button'], [role='tab'] {
   color: var(--amber-text);
   border-bottom: 1px solid var(--amber);
   font-size: var(--t-xs);
-  font-weight: 600;
+  font-weight: calc(600 + var(--heavier));
   text-align: center;
 }

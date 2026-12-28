@@ -22,7 +22,7 @@
   background: var(--danger);
   color: #fff;
   font-size: 10px;
-  font-weight: 650;
+  font-weight: calc(650 + var(--heavier));
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
@@ -37,7 +37,7 @@
   width: min(370px, calc(100vw - 2rem));
   max-height: 460px;
   background: var(--surface-raised);
-  border: 1px solid var(--line-strong);
+  border: var(--stroke) solid var(--line-strong);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
   z-index: 40;
@@ -56,7 +56,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.heading { font-size: var(--t-sm); font-weight: 620; }
+.heading { font-size: var(--t-sm); font-weight: calc(620 + var(--heavier)); }
 
 .list { overflow-y: auto; flex: 1; }
 
@@ -76,7 +76,7 @@
 .unread:hover { background: color-mix(in srgb, var(--accent-soft) 80%, var(--accent) 8%); }
 
 .text { min-width: 0; flex: 1; }
-.title { font-size: var(--t-sm); font-weight: 550; line-height: 1.4; }
+.title { font-size: var(--t-sm); font-weight: calc(550 + var(--heavier)); line-height: 1.4; }
 .body { font-size: var(--t-xs); color: var(--text-secondary); line-height: 1.45; margin-top: 1px; }
 .time { font-size: var(--t-xs); color: var(--text-muted); margin-top: 3px; }
 
@@ -88,7 +88,7 @@
 }
 
 .wrap { position: relative; }
-.all { display: flex; align-items: center; gap: var(--s-1); font-size: var(--t-xs); font-weight: 550; color: var(--accent-text); }
+.all { display: flex; align-items: center; gap: var(--s-1); font-size: var(--t-xs); font-weight: calc(550 + var(--heavier)); color: var(--accent-text); }
 /* On a phone the button is not at the edge, so the panel lines up with the screen instead. */
 @media (max-width: 860px) {
   .panel { position: fixed; top: 60px; right: var(--s-3); left: var(--s-3); width: auto; max-height: 70dvh; }
