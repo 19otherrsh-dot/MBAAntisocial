@@ -42,6 +42,8 @@ test('a half-written post, reply or message is still there on coming back, and g
   await expect(page.getByLabel('Write a post')).toHaveValue('Has anyone kept last year’s');
   await expect(page.getByLabel('Who can read it')).toBeVisible();
   await page.getByLabel('Write a post').fill('Has anyone kept last year’s pricing notes?');
+  // Only for this college, since another test looks for what other colleges can see.
+  await page.getByLabel('Who can read it').selectOption('campus');
   await page.getByRole('button', { name: 'Post', exact: true }).click();
   await expect(page.getByRole('article').filter({ hasText: 'last year’s pricing notes?' })).toBeVisible();
   await page.reload();
