@@ -60,6 +60,8 @@ export interface IInstitute {
   cvFormat?: CvFormat;
   /** Its plan has run out: it keeps what it has and cannot add to it. Worked out by `billing/state.ts`. */
   limited: boolean;
+  /** There to be shown to colleges that are thinking about joining. Everything in it is made up: see `institutes/demo.ts`. */
+  demo: boolean;
   status: 'active' | 'paused';
   createdBy?: Types.ObjectId;
   createdAt: Date;
@@ -112,6 +114,7 @@ const InstituteSchema = new Schema<IInstitute>(
       ),
     },
     limited: { type: Boolean, default: false },
+    demo: { type: Boolean, default: false },
     status: { type: String, enum: ['active', 'paused'], default: 'active' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },

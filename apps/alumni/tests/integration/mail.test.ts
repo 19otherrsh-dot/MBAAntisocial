@@ -177,3 +177,36 @@ it('stopping a campaign stops it, and without email set up it waits', async () =
   await run(mailer);
   assert.equal(mailer.sent.length, 0);
 });
+
+it('a demo college seems to send, and nothing leaves', async () => {
+  const campus = 'Mail Demo';
+  await college(campus);
+  await lib.Institute.updateOne({ key: campus }, { $set: { demo: true } });
+  lib.institutes.forget();
+  await people(campus, ['a@demo.example', 'b@demo.example', 'someone@real.edu']);
+  const by = await office(campus);
+  const mailer = new FakeMailer();
+  const id = await campaign(by);
+  await run(mailer);
+  const { status, counts, statusNote } = await state(id);
+  assert.deepEqual([status, counts.sent, counts.skipped], ['sent', 3, 0]);
+  assert.match(statusNote, /nothing was really sent/);
+  assert.deepEqual(mailer.sent, []);
+  // Not even set up, it still shows how it would go.
+  const other = await campaign(by);
+  await run(null);
+  assert.equal((await state(other)).status, 'sent');
+  // The presenter's own address is made up too, and trying it out is no error.
+  await lib.campaigns.sendTest(by as never, { kind: 'invite', subject: 'Hello there', body: 'Come and join us.', criteria: {} });
+});
+
+it('a real college never writes to an address nobody can have', async () => {
+  const campus = 'Mail Made Up';
+  await college(campus);
+  await people(campus, ['a@demo.example', 'b@real.edu']);
+  const mailer = new FakeMailer();
+  const id = await campaign(await office(campus));
+  await run(mailer);
+  assert.deepEqual(mailer.to, ['b@real.edu']);
+  assert.equal((await state(id)).counts.skipped, 1);
+});

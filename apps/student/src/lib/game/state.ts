@@ -183,6 +183,7 @@ export async function loadGameState(userId: string, campus: string): Promise<Gam
       level: level.level,
       achievements: new Map(achievements.map((entry) => [entry.key, entry.tier])),
       since: new Date(),
+      leagueWeek: user.celebrated?.leagueWeek,
     };
   }
 

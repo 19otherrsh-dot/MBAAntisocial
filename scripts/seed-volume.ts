@@ -31,6 +31,7 @@ import Notification from '@campus/core/models/Notification';
 import Post from '@campus/core/models/Post';
 import User from '@campus/core/models/User';
 import { seal } from '@campus/core/security/secret-box';
+import { insert as bulk } from './bulk';
 import { demoPassword } from './demo-password';
 import { LOAD_AUTHENTICATOR, LOAD_CAMPUS as campus, LOAD_DOMAIN, LOAD_PASSWORD } from './load-accounts';
 
@@ -46,11 +47,9 @@ const random = () => ((state = (state * 48271) % 2147483647) / 2147483647);
 const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
 const ago = (days: number) => new Date(Date.now() - random() * days * DAY);
 
-/** Straight into the collection, with the model filling in what it always would. */
-async function insert<T>(model: Model<T>, documents: object[], size = 2_000) {
-  for (let i = 0; i < documents.length; i += size) {
-    await model.collection.insertMany(documents.slice(i, i + size).map((document) => new model(document).toObject({ depopulate: true })) as never, { ordered: false });
-  }
+/** Puts them in, and says how many. */
+async function insert<T>(model: Model<T>, documents: object[]) {
+  await bulk(model, documents);
   console.log(`  ${documents.length.toLocaleString('en-IN').padStart(8)} ${model.collection.name}`);
 }
 

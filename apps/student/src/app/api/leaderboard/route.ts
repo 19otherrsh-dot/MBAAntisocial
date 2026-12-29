@@ -1,7 +1,6 @@
-import { activeAnywhere, membersOf } from '@campus/core/membership/access';
 import { z } from 'zod';
 import { route, ok } from '@campus/core/api/handler';
-import { getLeaderboard } from '@/lib/gamification';
+import { getLeaderboard, onTheBoard } from '@/lib/gamification';
 import User, { type IUser } from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
 
@@ -24,11 +23,10 @@ const querySchema = z.object({
  * if they opted in, and never exposes non-participants.
  */
 export const GET = route({ query: querySchema }, async ({ actor, query }) => {
-  const isGlobal = query.scope === 'global';
-  const campusFilter = isGlobal ? null : actor.campus;
+  const where = { campus: actor.campus, everywhere: query.scope === 'global' };
 
   const [rows, me] = await Promise.all([
-    getLeaderboard(campusFilter, query.track, 25),
+    getLeaderboard(where, query.track, 25),
     User.findById(actor.id).select('leaderboardOptIn points karma streak campus').lean(),
   ]);
 
@@ -39,7 +37,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
     // Rank as "how many opted-in peers are ahead of me", plus one.
     const aheadFilter: QueryFilter<IUser> = {
       leaderboardOptIn: true,
-      ...(isGlobal ? activeAnywhere() : membersOf(actor.campus, { active: true })),
+      ...(await onTheBoard(where)),
       [query.track]: { $gt: me[query.track] },
     };
 

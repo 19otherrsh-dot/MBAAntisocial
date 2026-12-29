@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 29 December 2026 · **Version:** 0.23.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 29 December 2026 · **Version:** 0.24.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -71,7 +71,7 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 250 student, 138 alumni, passing |
+| Unit and integration tests | 259 student, 140 alumni, passing |
 | End-to-end tests (Playwright, desktop + Pixel 7) | 85 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
@@ -652,6 +652,15 @@ Signed up, keeps notes, and starts the college from it; every operator gets a no
 year after the last word, or six months once it is settled. The figures on that page are counted from the lessons, so they stay true.
 Nothing on it is a customer's name or a quote, because there are none yet. Add them when there are, with their permission.
 
+**Showing it.** `npm run demo` builds Demo University, a whole made-up college, or puts it back as it was; [`DEMO.md`](DEMO.md) says who
+to sign in as and what to show. It is meant to live beside real colleges. `demo` on its record is what keeps it apart, and
+`packages/core/src/institutes/demo.ts` says who may meet whom: anything new that crosses colleges has to ask it, with `openTo` in a
+query or `mayMeet` for one thing. Its own feed, no bill, and bulk email that never leaves follow from the same flag. No screen can set
+it. What it is made of is in `scripts/demo`, one file to a subject. Chance there comes out the same every time, dates are counted from
+today, and accounts keep their ids, so whoever is signed in stays signed in. A new kind of record that names a person has to go into
+`BY_PERSON` in `scripts/demo/clear.ts`, or a test fails. Every address in it ends in `.example`, which nobody can own, and neither app
+sends email to those.
+
 ### Reports and what is decided about them
 
 `lib/moderation` in the student app has all of it: `file.ts` takes a report, `queue.ts` lists what waits and what was decided, and `decide.ts` settles it. Something
@@ -806,6 +815,7 @@ connection shows an offline page at its own address, which opens the real one by
 
 | When | Do |
 | --- | --- |
+| Before showing the app to a college | `npm run demo` ([`DEMO.md`](DEMO.md)) |
 | Every deploy with schema changes | `npm run db:migrate && npm run db:indexes` |
 | Weekly | Merge Dependabot updates after CI passes, and never one that fails. New major versions of TypeScript and ESLint are not offered until Next.js accepts them (`.github/dependabot.yml`); glance at Sentry and Engagement |
 | Each new college | `/platform` → **Add a college**, then **Invite** its first admin. If `ALLOWED_EMAIL_DOMAINS` is set, add its domain there too |

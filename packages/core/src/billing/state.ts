@@ -23,7 +23,8 @@ async function work(all: readonly Institute[], rules: BillingRules, now: Date): 
     const plan = planOf.get(institute.key) ?? null;
     const asked = askedAt.get(institute.key);
     const standing = standingOf({
-      openedAt: rules.openedAt ?? null, graceDays: rules.graceDays, pilot: institute.pilot, paidUntil: plan?.endsAt ?? null,
+      // Nobody is there to send a bill to.
+      openedAt: institute.demo ? null : (rules.openedAt ?? null), graceDays: rules.graceDays, pilot: institute.pilot, paidUntil: plan?.endsAt ?? null,
       transferBy: asked ? new Date(asked.getTime() + rules.payWithinDays * DAY_MS) : null,
     }, now);
     return { institute, plan, standing };

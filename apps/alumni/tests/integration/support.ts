@@ -38,6 +38,7 @@ export const load = async () => ({
   hidings: await import('@campus/core/moderation/hidings'),
   records: await import('@/lib/records/service'),
   mailJob: await import('@/lib/mail/job'),
+  campaigns: await import('@/lib/mail/campaigns'),
   preferences: await import('@/lib/mail/preferences'),
   events: await import('@/lib/mail/events'),
   Chapter: (await import('@campus/core/models/Chapter')).default,

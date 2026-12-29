@@ -1,6 +1,5 @@
-import { membersOf } from '@campus/core/membership/access';
+import { batchAt, share } from './batch';
 import { unlessFew } from './readiness/protect';
-import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Resource from '@campus/core/models/Resource';
 import Application from '@campus/core/models/Application';
@@ -82,37 +81,23 @@ function suppress<T extends { students: number }>(rows: T[]): { rows: T[]; suppr
   return { rows: kept, suppressed: kept.length !== rows.length };
 }
 
-function share(part: number, whole: number): number {
-  return whole === 0 ? 0 : Math.round((part / whole) * 100);
-}
-
 export async function buildCampusReport(campus: string): Promise<CampusReport> {
   const now = new Date();
-  const activeSince = new Date(now.getTime() - 30 * DAY_MS);
   const fortnight = new Date(now.getTime() + 14 * DAY_MS);
   const twelveWeeksAgo = new Date(now.getTime() - 84 * DAY_MS);
 
   const [
-    juniors,
-    seniors,
-    total,
-    active30d,
+    { juniors, seniors, hosting: hostingMentors, active30d, practised },
     completedSessions,
     noShows,
     openSlots,
     slotsNextFortnight,
-    hostingMentors,
-    eligibleMentors,
     resources,
     coursesCovered,
     questions,
     companiesCovered,
-    studentsWithSessionIds,
   ] = await Promise.all([
-    User.countDocuments(membersOf(campus, { senior: false })),
-    User.countDocuments(membersOf(campus, { senior: true })),
-    User.countDocuments(membersOf(campus)),
-    User.countDocuments({ ...membersOf(campus, { active: true }), lastCheckInAt: { $gte: activeSince } }),
+    batchAt(campus, now),
     InterviewSlot.countDocuments({ campus, status: 'completed' }),
     InterviewSlot.countDocuments({ campus, status: 'no_show' }),
     InterviewSlot.countDocuments({ campus, status: 'available', startAt: { $gte: now } }),
@@ -121,18 +106,15 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
       status: 'available',
       startAt: { $gte: now, $lte: fortnight },
     }),
-    User.countDocuments({ ...membersOf(campus), 'mentorProfile.acceptingBookings': true }),
-    User.countDocuments(membersOf(campus, { senior: true })),
     Resource.countDocuments({ campus, hiddenAt: { $exists: false } }),
     Resource.distinct('course', { campus, hiddenAt: { $exists: false } }).then((v) => v.length),
     InterviewQuestion.countDocuments({ campus, hiddenAt: { $exists: false } }),
     InterviewQuestion.distinct('companyKey', { campus, hiddenAt: { $exists: false } }).then(
       (v) => v.length
     ),
-    InterviewSlot.distinct('bookedBy', { campus, status: 'completed' }),
   ]);
 
-  const studentsWithSession = unlessFew(studentsWithSessionIds.length);
+  const studentsWithSession = unlessFew(practised);
 
   // ── Funnel ───────────────────────────────────────────────────────────────
   const stageCounts = await Application.aggregate<{ _id: ApplicationStage; count: number }>([
@@ -189,7 +171,8 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
 
   // ── Median sessions per host ─────────────────────────────────────────────
   const perHost = await InterviewSlot.aggregate<{ _id: unknown; count: number }>([
-    { $match: { campus, status: 'completed' } },
+    // Alumni have hours of their own, and are not seniors who host.
+    { $match: { campus, status: 'completed', origin: { $ne: 'office_hours' } } },
     { $group: { _id: '$mentor', count: { $sum: 1 } } },
     { $sort: { count: 1 } },
   ]);
@@ -217,10 +200,10 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
       severity: 'high',
     });
   }
-  if (share(hostingMentors, eligibleMentors) < 25 && eligibleMentors >= MIN_REPORTABLE_COHORT) {
+  if (share(hostingMentors, seniors) < 25 && seniors >= MIN_REPORTABLE_COHORT) {
     gaps.push({
       label: 'Senior participation is thin',
-      detail: `${hostingMentors} of ${eligibleMentors} seniors are accepting bookings.`,
+      detail: `${hostingMentors} of ${seniors} seniors are accepting bookings.`,
       severity: 'high',
     });
   }
@@ -242,7 +225,7 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
   return {
     campus,
     generatedAt: now.toISOString(),
-    cohort: { juniors, seniors, total, active30d },
+    cohort: { juniors, seniors, total: juniors + seniors, active30d },
     readiness: {
       studentsWithSession,
       readinessShare,
@@ -253,8 +236,8 @@ export async function buildCampusReport(campus: string): Promise<CampusReport> {
     },
     supply: {
       hostingMentors,
-      eligibleMentors,
-      mentorShare: share(hostingMentors, eligibleMentors),
+      eligibleMentors: seniors,
+      mentorShare: share(hostingMentors, seniors),
       medianSessionsPerHost,
     },
     library: { resources, coursesCovered, questions, companiesCovered },

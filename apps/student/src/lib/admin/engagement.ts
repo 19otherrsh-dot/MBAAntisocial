@@ -1,5 +1,6 @@
 import { membersOf, membershipAt } from '@campus/core/membership/access';
 import { Types } from 'mongoose';
+import { instituteFor } from '@campus/core/institutes/directory';
 import User from '@campus/core/models/User';
 import LedgerEntry from '@campus/core/models/LedgerEntry';
 import { OFFICE_ROLES, STAFF_ROLES } from '@campus/core/constants';
@@ -34,6 +35,8 @@ export const FEATURES: Array<{ key: string; label: string; actions: string[] }> 
 
 export interface Engagement {
   members: number;
+  /** Whether alumni are among them. */
+  withAlumni: boolean;
   activeThisWeek: number;
   activeLast30Days: number;
   /** Share of last week's active people who came back this week; null with none. */
@@ -44,8 +47,9 @@ export interface Engagement {
 }
 
 export async function campusEngagement(campus: string, now = new Date()): Promise<Engagement> {
-  // Students, seniors, alumni and moderators — not the staff who run it.
-  const members = await User.find(membersOf(campus, { role: { $nin: [...STAFF_ROLES, ...OFFICE_ROLES] } }))
+  // Not the staff who run it. Where alumni have an app of their own, how they use it is in the alumni office's report.
+  const { apps } = await instituteFor(campus);
+  const members = await User.find(membersOf(campus, { role: { $nin: [...STAFF_ROLES, ...OFFICE_ROLES, ...(apps.alumni ? (['alumni'] as const) : [])] } }))
     .select('_id campus batch portal course department years year senior role createdAt memberships')
     .lean()
     // Joined this college, which for a second one is later than the account.
@@ -101,6 +105,7 @@ export async function campusEngagement(campus: string, now = new Date()): Promis
 
   return {
     members: members.length,
+    withAlumni: !apps.alumni,
     activeThisWeek: thisWeek.size,
     activeLast30Days: active30.length,
     returningRate: lastWeekUsers.length === 0 ? null : returning / lastWeekUsers.length,

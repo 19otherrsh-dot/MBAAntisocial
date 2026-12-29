@@ -1,6 +1,6 @@
 {
   "name": "mba-antisocial",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "engines": {
     "node": ">=20.9.0"
@@ -22,6 +22,7 @@
     "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run build:alumni",
     "seed": "tsx scripts/seed.ts",
     "seed:volume": "tsx scripts/seed-volume.ts",
+    "demo": "tsx scripts/demo-college.ts",
     "platform:grant": "tsx scripts/platform-operator.ts grant",
     "platform:revoke": "tsx scripts/platform-operator.ts revoke",
     "worker": "npm run worker -w @campus/student",

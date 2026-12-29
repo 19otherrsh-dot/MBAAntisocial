@@ -1,10 +1,11 @@
 import { route, ok, created } from '@campus/core/api/handler';
+import { openTo } from '@campus/core/institutes/demo';
 import StudyRoom from '@campus/core/models/StudyRoom';
 import { createRoomSchema } from '@/lib/validation';
 
 export const GET = route({}, async ({ actor }) => {
   const rooms = await StudyRoom.find({
-    $or: [{ campus: actor.campus }, { isGlobal: true }],
+    $or: [{ campus: actor.campus }, { isGlobal: true, ...(await openTo(actor.campus)) }],
     expiresAt: { $gt: new Date() },
   })
     .sort({ createdAt: -1 })

@@ -199,6 +199,9 @@
   animation: celebrate-in 560ms var(--ease-spring) both;
 }
 
+/* In front of the rays, and not under them. */
+.celebrateCard > svg { position: relative; }
+
 .celebrateRays {
   position: absolute;
   top: -40px;

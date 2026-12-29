@@ -41,7 +41,7 @@ export default function CollegeLine({ college, onOpen, onResume }: CollegeLinePr
       name={name}
       title={
         <>
-          {name} {paused && <Chip tone="amber">Paused</Chip>} {usage.some(isNearlyFull) && <Chip tone="rose">Near a limit</Chip>}
+          {name} {college.demo && <Chip tone="violet">Demo</Chip>} {paused && <Chip tone="amber">Paused</Chip>} {usage.some(isNearlyFull) && <Chip tone="rose">Near a limit</Chip>}
         </>
       }
       meta={[PLANS[college.plan as PlanId]?.label ?? college.plan, appsOf(college.apps), whoMayJoin(college), ...college.hosts, !used && 'nobody there yet'].filter(Boolean).join(' · ')}

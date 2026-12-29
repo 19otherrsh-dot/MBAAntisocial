@@ -5,7 +5,7 @@ import type { Actor } from '@campus/core/api/handler';
 import { recordAudit } from '@campus/core/audit';
 import { sendEmail } from '@campus/core/email';
 import { env } from '@campus/core/env';
-import { instituteFor } from '@campus/core/institutes/directory';
+import { instituteFor, type Institute } from '@campus/core/institutes/directory';
 import { enqueue } from '@campus/core/jobs/queue';
 import BackgroundJob from '@campus/core/models/BackgroundJob';
 import Campaign, { type ICampaign } from '@campus/core/models/Campaign';
@@ -21,15 +21,17 @@ export const campaignSchema = z.object({
 });
 type Draft = z.infer<typeof campaignSchema>;
 
-function assertCanSend(): void {
-  if (!env.emailConfigured) throw new ApiError(503, 'email_not_configured', 'Email is not set up on this server yet. Ask the platform team to add it.');
+function assertCanSend({ demo }: Pick<Institute, 'demo'>): void {
+  if (!demo && !env.emailConfigured) throw new ApiError(503, 'email_not_configured', 'Email is not set up on this server yet. Ask the platform team to add it.');
 }
 
 export const audienceSize = (campus: string, kind: MailKindId, criteria: Draft['criteria']) => MAIL_KINDS[kind].count(campus, criteria);
 
 export async function sendTest(by: Actor, draft: Draft): Promise<void> {
-  assertCanSend();
-  const message = composeFor({ ...draft, campus: by.campus }, await instituteFor(by.campus), { email: by.email, name: by.name, action: { label: draft.kind === 'invite' ? 'Join now' : 'Open', url: env.APP_URL } });
+  const institute = await instituteFor(by.campus);
+  assertCanSend(institute);
+  if (institute.demo) return;
+  const message = composeFor({ ...draft, campus: by.campus }, institute, { email: by.email, name: by.name, action: { label: draft.kind === 'invite' ? 'Join now' : 'Open', url: env.APP_URL } });
   // The unsubscribe link would work, and stop the sender's own email.
   if (!(await sendEmail({ ...message, subject: `[Test] ${message.subject}`, footerLink: undefined, headers: undefined }))) {
     throw ApiError.conflict('The test could not be sent. Try again in a minute.');
@@ -37,7 +39,7 @@ export async function sendTest(by: Actor, draft: Draft): Promise<void> {
 }
 
 export async function startCampaign(by: Actor, draft: Draft): Promise<{ id: string }> {
-  assertCanSend();
+  assertCanSend(await instituteFor(by.campus));
   if ((await audienceSize(by.campus, draft.kind, draft.criteria)) === 0) throw ApiError.conflict('Nobody matches that, so there is no one to send it to.');
   const campaign = await Campaign.create({ ...draft, campus: by.campus, audienceLabel: describe(draft.criteria), createdBy: by.id, createdByName: by.name });
   const id = String(campaign._id);

@@ -1,14 +1,11 @@
-import { membersOf } from '@campus/core/membership/access';
+import { batchAt, share } from '@/lib/batch';
 import { unlessFew } from '@/lib/readiness/protect';
 import { FIVE_MINUTES, remember } from '@campus/core/cache';
 import { route, ok } from '@campus/core/api/handler';
-import User from '@campus/core/models/User';
 import InterviewSlot from '@campus/core/models/InterviewSlot';
 import Resource from '@campus/core/models/Resource';
 import Application from '@campus/core/models/Application';
 import InterviewQuestion from '@campus/core/models/InterviewQuestion';
-
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * Campus health, for moderators and placement staff.
@@ -22,59 +19,42 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
  * ERPs cannot report, because they only ever see outcomes.
  */
 async function healthOf(campus: string) {
-  const activeSince = new Date(Date.now() - THIRTY_DAYS_MS);
-
   const [
-    totalUsers,
-    activeUsers,
+    { juniors, seniors, hosting, active30d, practised },
     completedSessions,
     noShowSessions,
     openSlots,
-    hostingMentors,
-    totalMentors,
-    studentsWithSession,
     totalResources,
     trackedApplications,
     offers,
     questionsLogged,
   ] = await Promise.all([
-    User.countDocuments(membersOf(campus)),
-    User.countDocuments({ ...membersOf(campus, { active: true }), lastCheckInAt: { $gte: activeSince } }),
+    batchAt(campus),
     InterviewSlot.countDocuments({ campus, status: 'completed' }),
     InterviewSlot.countDocuments({ campus, status: 'no_show' }),
     InterviewSlot.countDocuments({ campus, status: 'available', startAt: { $gte: new Date() } }),
-    User.countDocuments({ ...membersOf(campus), 'mentorProfile.acceptingBookings': true }),
-    User.countDocuments(membersOf(campus, { senior: true })),
-    // Batch readiness: how many people have actually sat one, not how many
-    // could have. This is the headline number for a placement cell.
-    InterviewSlot.distinct('bookedBy', { campus, status: 'completed' }).then((ids) => ids.length),
     Resource.countDocuments({ campus, hiddenAt: { $exists: false } }),
     Application.countDocuments({ campus }),
     Application.countDocuments({ campus, stage: 'offer' }),
     InterviewQuestion.countDocuments({ campus, hiddenAt: { $exists: false } }),
   ]);
 
-  const juniors = await User.countDocuments(membersOf(campus, { senior: false }));
-
+  const studentsWithSession = unlessFew(practised);
   return {
-    engagement: {
-      totalUsers,
-      activeUsers,
-      activeShare: totalUsers === 0 ? 0 : Math.round((activeUsers / totalUsers) * 100),
-    },
+    engagement: { totalUsers: juniors + seniors, activeUsers: active30d, activeShare: share(active30d, juniors + seniors) },
     preparation: {
       completedSessions,
       // A handful of people is not a statistic, and moderators are their classmates.
       noShowSessions: unlessFew(noShowSessions),
       openSlots,
-      studentsWithSession: unlessFew(studentsWithSession),
-      /** The share of juniors who have completed at least one mock. */
-      readinessShare: unlessFew(studentsWithSession) === null ? null : juniors === 0 ? 0 : Math.round((studentsWithSession / juniors) * 100),
+      /** Juniors who have sat at least one, and their share: the headline number for a placement cell. */
+      studentsWithSession,
+      readinessShare: studentsWithSession === null ? null : share(studentsWithSession, juniors),
     },
     contribution: {
-      hostingMentors,
-      totalMentors,
-      mentorShare: totalMentors === 0 ? 0 : Math.round((hostingMentors / totalMentors) * 100),
+      hostingMentors: hosting,
+      totalMentors: seniors,
+      mentorShare: share(hosting, seniors),
       totalResources,
       questionsLogged,
     },

@@ -9,7 +9,7 @@ export function isLocalDatabase(uri: string): boolean {
  * The password for invented accounts. The usual one is in the code, where anyone
  * can read it, so it is only good enough for a database nobody else can reach.
  */
-export function demoPassword(variable: 'SEED_PASSWORD' | 'LOAD_PASSWORD', usual: string, uri = process.env.MONGODB_URI ?? ''): string {
+export function demoPassword(variable: 'SEED_PASSWORD' | 'LOAD_PASSWORD' | 'DEMO_PASSWORD', usual: string, uri = process.env.MONGODB_URI ?? ''): string {
   const own = process.env[variable];
   if (own) {
     if (own.length < 12) throw new Error(`${variable} needs at least 12 characters.`);

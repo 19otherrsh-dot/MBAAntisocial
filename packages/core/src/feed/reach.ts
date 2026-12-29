@@ -17,7 +17,8 @@ export const feedIsOpen = (): Promise<boolean> =>
   remember(SETTING, 15_000, async () => (await PlatformSettings.findOne({ key: 'platform' }).select('feedOpen').lean())?.feedOpen ?? true);
 const SETTING = 'platform:feed';
 
-const shares = ({ feed }: { feed: FeedReach }, open: boolean): boolean => (feed === 'platform' ? open : feed === 'open');
+/** A demo college keeps to itself, whatever its setting says. */
+const shares = ({ feed, demo }: { feed: FeedReach; demo: boolean }, open: boolean): boolean => !demo && (feed === 'platform' ? open : feed === 'open');
 
 /** The colleges a college shares a feed with, itself included, or null when it keeps to itself. */
 export async function sharedFeedOf(campus: string): Promise<string[] | null> {

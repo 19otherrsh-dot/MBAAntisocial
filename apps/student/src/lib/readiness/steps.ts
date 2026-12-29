@@ -1,4 +1,4 @@
-import { APPLICATION_STAGES, APPLICATION_STAGE_META } from '@campus/core/constants';
+import { APPLICATION_STAGES, APPLICATION_STAGE_META, MOCKS } from '@campus/core/constants';
 import Application from '@campus/core/models/Application';
 import Cv from '@campus/core/models/Cv';
 import { CardMemory } from '@campus/core/models/Flashcard';
@@ -48,7 +48,7 @@ export const READINESS_STEPS: readonly ReadinessStep[] = [
   },
   {
     id: 'mock', label: 'Do a mock with a senior', staffLabel: 'Has done a mock', href: '/sessions',
-    done: (campus, only) => InterviewSlot.distinct('bookedBy', { campus, ...mine('bookedBy', only), status: 'completed', sessionType: { $in: ['mock_interview', 'mock_gd'] } }),
+    done: (campus, only) => InterviewSlot.distinct('bookedBy', { campus, ...mine('bookedBy', only), status: 'completed', sessionType: { $in: MOCKS } }),
   },
   {
     id: 'group', label: 'Practise a group discussion or a case', staffLabel: 'Has practised in a group', href: '/practice',

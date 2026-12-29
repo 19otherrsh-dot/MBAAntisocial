@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Resend } from 'resend';
 import { toProvider, type OutgoingEmail } from '../email';
 import { env } from '../env';
@@ -26,6 +27,12 @@ export class ResendBulkMailer implements BulkMailer {
     return messages.map((_, index) => data.data[index]?.id ?? null);
   }
 }
+
+/** For a demo college. Everything goes as it would, and nothing leaves. */
+export const PRETEND_MAILER: BulkMailer = {
+  size: 100,
+  send: async (messages) => messages.map(() => `demo-${randomUUID()}`),
+};
 
 /** Null when email is not set up: say so, rather than pretend to send. */
 export const bulkMailer = (): BulkMailer | null => (env.RESEND_API_KEY ? new ResendBulkMailer(new Resend(env.RESEND_API_KEY)) : null);

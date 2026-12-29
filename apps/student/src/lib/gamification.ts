@@ -1,4 +1,5 @@
 import { activeAnywhere, membersOf, seenFrom } from '@campus/core/membership/access';
+import { openTo } from '@campus/core/institutes/demo';
 import { instituteNames } from '@campus/core/institutes/directory';
 import { Types, type QueryFilter } from 'mongoose';
 import User, { type IUser } from '@campus/core/models/User';
@@ -281,6 +282,10 @@ export interface LeaderboardRow {
   campus?: string;
 }
 
+/** Who can be on a board: one college's people, or everyone's that this college may meet. */
+export const onTheBoard = async ({ campus, everywhere = false }: { campus: string; everywhere?: boolean }) =>
+  everywhere ? activeAnywhere(await openTo(campus)) : membersOf(campus, { active: true });
+
 /**
  * Campus leaderboard, restricted to users who opted in (§6.3).
  *
@@ -288,14 +293,13 @@ export interface LeaderboardRow {
  * who never opted in is not merely hidden — they are not in the result at all.
  */
 export async function getLeaderboard(
-  campus?: string | null,
+  where: { campus: string; everywhere?: boolean },
   track: 'points' | 'karma' = 'karma',
   limit = 25
 ): Promise<LeaderboardRow[]> {
   const filter: QueryFilter<IUser> = {
     leaderboardOptIn: true,
-    // Omitting the campus widens this to the global board.
-    ...(campus ? membersOf(campus, { active: true }) : activeAnywhere()),
+    ...(await onTheBoard(where)),
   };
 
   const rows = await User.find(filter)
@@ -305,7 +309,7 @@ export async function getLeaderboard(
     .lean();
 
   const nameOf = await instituteNames();
-  return rows.map((person) => seenFrom(campus ?? null, person)).map((row) => ({
+  return rows.map((person) => seenFrom(where.everywhere ? null : where.campus, person)).map((row) => ({
     _id: row._id.toString(),
     name: row.name,
     image: row.image ?? '',

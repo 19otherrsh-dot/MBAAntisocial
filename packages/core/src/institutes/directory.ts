@@ -32,6 +32,8 @@ export interface Institute {
   cvFormat: CvFormat | null;
   /** Its plan has run out. See `billing/standing.ts`. */
   limited: boolean;
+  /** Made up, for showing to colleges. See `demo.ts`. */
+  demo: boolean;
   status: 'active' | 'paused';
 }
 
@@ -53,7 +55,7 @@ export function defaultInstitute(key: string): Institute {
   return {
     id: null, key, name: key, slug: slugify(key), emailDomains: [], openSignup: true, hosts: [],
     branding: { logoUrl: '', colour: '' }, portals: [], programmes: [], departments: [],
-    apps: { student: true, alumni: false }, feed: 'platform', alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, limited: false, status: 'active',
+    apps: { student: true, alumni: false }, feed: 'platform', alumniOffice: { replyTo: '', joinOpen: true }, plan: 'pilot', limits: {}, pilot: null, cvFormat: null, limited: false, demo: false, status: 'active',
   };
 }
 
@@ -94,7 +96,7 @@ function toInstitute(doc: IInstitute): Institute {
     apps: { student: doc.apps?.student ?? true, alumni: doc.apps?.alumni ?? false },
     feed: doc.feed ?? 'platform',
     alumniOffice: { replyTo: doc.alumniOffice?.replyTo ?? '', joinOpen: doc.alumniOffice?.joinOpen ?? true },
-    plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, pilot: doc.pilot ?? null, cvFormat: doc.cvFormat ?? null, limited: doc.limited ?? false, status: doc.status,
+    plan: doc.plan, limits: { ...(doc.limits as Record<string, number>) }, pilot: doc.pilot ?? null, cvFormat: doc.cvFormat ?? null, limited: doc.limited ?? false, demo: doc.demo ?? false, status: doc.status,
   };
 }
 

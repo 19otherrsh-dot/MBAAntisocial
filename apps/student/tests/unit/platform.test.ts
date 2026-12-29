@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { brandCss, contrast, shadesOf } from '@campus/core/branding/palette';
 import { defaultInstitute, matchDomain, withEnvDomains } from '@campus/core/institutes/directory';
 import { mayUse } from '@campus/core/apps';
-import { mayEmail } from '@campus/core/email';
+import { isMadeUp, mayEmail } from '@campus/core/email';
 import { decideSignup, joinable } from '@campus/core/institutes/signup';
 import { limitsFor, PLANS } from '@campus/core/plans/registry';
 import { collegeFields } from '@campus/core/platform/schemas';
@@ -91,6 +91,11 @@ test('an app opens for the right people at an open college', () => {
   assert.equal(mayUse('student', both, { role: 'alumni' }), true);
   assert.equal(mayUse('alumni', { ...both, apps: { student: true, alumni: false } }, { role: 'admin' }), false);
   assert.equal(mayUse('student', { ...both, status: 'paused' }, { role: 'admin' }), false);
+});
+
+test('an address nobody can have is known for one, and a real one never is', () => {
+  for (const address of ['nikhil@demo.example', 'a@example', 'B@Load.Example', 'x@y.invalid', 'me@localhost', 'a@b.test']) assert.equal(isMadeUp(address), true, address);
+  for (const address of ['a@example.com', 'a@test.edu', 'a@sample.in', 'example@college.ac.in', 'a@example.ac.in', 'test@localhost.in']) assert.equal(isMadeUp(address), false, address);
 });
 
 test('staging writes to nobody but the addresses it was given', () => {

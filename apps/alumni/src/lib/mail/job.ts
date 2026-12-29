@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { Types } from 'mongoose';
-import { mayEmail, type OutgoingEmail } from '@campus/core/email';
+import { isMadeUp, mayEmail, type OutgoingEmail } from '@campus/core/email';
 import { env } from '@campus/core/env';
 import { instituteFor, type Institute } from '@campus/core/institutes/directory';
 import type { JobHandler } from '@campus/core/jobs/queue';
-import type { BulkMailer } from '@campus/core/mail/bulk';
+import { PRETEND_MAILER, type BulkMailer } from '@campus/core/mail/bulk';
 import Campaign, { MailDelivery, MailSuppression, type ICampaign } from '@campus/core/models/Campaign';
 import { giveBackUsage, takeUsage } from '@campus/core/plans/usage';
 import { letterhead } from '../joining/letters';
@@ -16,6 +16,7 @@ export const PER_PERSON = { emails: 4, days: 30 } as const;
 const DAY = 86_400_000;
 
 export const CAMPAIGN_JOB = 'alumni-campaign';
+const NOT_REALLY = 'This is a demo college, so nothing was really sent.';
 
 export function composeFor(campaign: Pick<ICampaign, 'subject' | 'body' | 'kind' | 'campus'>, institute: Institute, to: Pick<Recipient, 'email' | 'name' | 'action'>): OutgoingEmail {
   const kind: MailKind = MAIL_KINDS[campaign.kind as MailKindId];
@@ -32,8 +33,8 @@ export function composeFor(campaign: Pick<ICampaign, 'subject' | 'body' | 'kind'
   };
 }
 
-/** Leaves out anyone who should not hear from this college, or has heard enough this month. */
-async function allowed(campus: string, recipients: Recipient[]): Promise<Recipient[]> {
+/** Leaves out anyone who should not hear from this college, or has heard enough this month. In a demo nothing leaves, so any address will do. */
+async function allowed({ key: campus, demo }: Pick<Institute, 'key' | 'demo'>, recipients: Recipient[]): Promise<Recipient[]> {
   const emails = recipients.map((recipient) => recipient.email).filter(Boolean);
   const [suppressed, recent] = await Promise.all([
     MailSuppression.find({ email: { $in: emails }, campus: { $in: [campus, '*'] } }).distinct('email'),
@@ -45,8 +46,9 @@ async function allowed(campus: string, recipients: Recipient[]): Promise<Recipie
   ]);
   const out = new Set([...suppressed, ...recent.map(({ _id }) => _id)]);
   const seen = new Set<string>();
+  const canHave = (email: string) => demo || (mayEmail(email, env) && !isMadeUp(email));
   return recipients.filter(({ email }) => {
-    if (!email || out.has(email) || seen.has(email) || !mayEmail(email, env)) return false;
+    if (!email || out.has(email) || seen.has(email) || !canHave(email)) return false;
     seen.add(email);
     return true;
   });
@@ -121,9 +123,9 @@ export const campaignHandler = (mailer: () => BulkMailer | null): JobHandler<{ c
     for (;;) {
       const campaign = await Campaign.findOne({ _id: campaignId, status: { $in: ['sending', 'paused'] } }).lean<ICampaign>();
       if (!campaign) return { done: true };
-      const sender = mailer();
-      if (!sender) return pause('Email is not set up on this server.', new Date(Date.now() + 3_600_000));
       const institute = await instituteFor(campaign.campus);
+      const sender = institute.demo ? PRETEND_MAILER : mailer();
+      if (!sender) return pause('Email is not set up on this server.', new Date(Date.now() + 3_600_000));
       if (institute.status !== 'active') return pause('Your college is paused.', new Date(Date.now() + 3_600_000));
       const room = await roomToday(campaign.campus);
       if (room <= 0) return pause('You have reached today’s sending limit. It carries on as room frees up.', new Date(Date.now() + 3_600_000));
@@ -131,10 +133,10 @@ export const campaignHandler = (mailer: () => BulkMailer | null): JobHandler<{ c
       const kind: MailKind = MAIL_KINDS[campaign.kind as MailKindId];
       const page = await kind.page(campaign.campus, campaign.criteria, after, Math.min(sender.size, room));
       if (page.length === 0) {
-        await Campaign.updateOne({ _id: campaign._id, status: { $in: ['sending', 'paused'] } }, { $set: { status: 'sent', statusNote: '', finishedAt: new Date() } });
+        await Campaign.updateOne({ _id: campaign._id, status: { $in: ['sending', 'paused'] } }, { $set: { status: 'sent', statusNote: institute.demo ? NOT_REALLY : '', finishedAt: new Date() } });
         return { done: true };
       }
-      const step = await sendTo(campaign, institute, sender, await allowed(campaign.campus, page));
+      const step = await sendTo(campaign, institute, sender, await allowed(institute, page));
       if ('wait' in step) return pause(step.wait, step.resumeAt);
 
       after = page[page.length - 1].id;

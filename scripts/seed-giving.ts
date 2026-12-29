@@ -14,9 +14,9 @@ export async function clearGiving(campus: object): Promise<void> {
 const FIRST = ['Aditi', 'Bhavesh', 'Charu', 'Dinesh', 'Esha', 'Faisal', 'Gauri', 'Harish', 'Indu', 'Jatin', 'Kavya', 'Lokesh', 'Mira', 'Naveen', 'Ojas', 'Priya'];
 const LAST = ['Joshi', 'Khanna', 'Iyer', 'Bose', 'Pillai', 'Shetty', 'Verma', 'Nair'];
 
-export async function seedGiving(campus: string, office: { _id: Types.ObjectId; name: string; email: string }, member: { _id: Types.ObjectId; name: string; email: string; gradYear: number }): Promise<void> {
+export async function seedGiving(campus: string, office: { _id: Types.ObjectId; name: string; email: string }, member: { _id: Types.ObjectId; name: string; email: string; gradYear: number }, where = { address: '1 College Road, Ahmedabad 380015', state: '24' }): Promise<void> {
   const by = { id: String(office._id), name: office.name, email: office.email, campus, campusName: campus, role: 'alumni_office' } as Actor;
-  await BillingProfile.create({ campus, legalName: 'Demo Alumni Association', address: '1 College Road, Ahmedabad 380015', gstin: '', state: '24', prefix: 'ALM' });
+  await BillingProfile.create({ campus, legalName: 'Demo Alumni Association', gstin: '', ...where, prefix: 'ALM' });
   await saveSetup(by, { pan: 'AAATI1234F', approval: 'AAATI1234F20214', approvedUntil: null, fcra: '', extra: '', auto: false });
   const [library, hall] = await Appeal.create([
     {

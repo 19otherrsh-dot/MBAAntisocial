@@ -46,7 +46,8 @@ import { demoPassword } from './demo-password';
 import { ALUMNI_EMAILS, clearAlumni, seedAlumni } from './seed-alumni';
 import { zonedParts, zonedTime, dayKey, startOfWeek } from '@campus/core/time';
 import { place } from '@campus/core/portals/studies';
-import { FIELD_EMAILS, seedFields } from './seed-fields';
+import { clearDemo } from './demo/clear';
+import { seedUniversity } from './seed-fields';
 import { deletePosts } from '@campus/core/feed/discussion';
 import { PostReply, type IPostReply } from '@campus/core/models/Discussion';
 import { addToWeek } from '@campus/core/league/week';
@@ -137,7 +138,7 @@ async function seed() {
   await connectDB();
   console.log(`Connected to ${mongoose.connection.name}`);
 
-  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL, ALUM_EMAIL, ...CLASSMATE_EMAILS, ...ALUMNI_EMAILS, ...FIELD_EMAILS);
+  const emails = [...SENIORS, ...JUNIORS].map((person) => person.email).concat(STAFF_EMAIL, ADMIN_EMAIL, OUTSIDER_EMAIL, ALUM_EMAIL, ...CLASSMATE_EMAILS, ...ALUMNI_EMAILS);
 
   // Scoped to the seeded campus so a shared database is not destroyed.
   const existing = await User.find({ email: { $in: emails } }).select('_id').lean();
@@ -176,6 +177,7 @@ async function seed() {
   await RateWindow.deleteMany({});
   await clearPrep(CAMPUS, existingIds);
   await clearAlumni();
+  await clearDemo();
   await CaseComp.deleteMany({ source: 'curated' });
   // Offers carry no author by design, so the only handle on seeded ones is the
   // campus. This is a development seed for a demo campus; never run it against
@@ -311,7 +313,8 @@ async function seed() {
   });
 
   // A second college, with someone in every field of study.
-  await seedFields(PASSWORD);
+  await seedUniversity(PASSWORD);
+  console.log('Created Demo University, with two people in every field.');
 
   // The alumni app, so there is something to see at `npm run dev:alumni`.
   await seedAlumni(PASSWORD);

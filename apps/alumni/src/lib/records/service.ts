@@ -163,9 +163,9 @@ export async function overview(campus: string) {
     /** Its plan has run out, so nothing can be added. */
     limited: institute.limited,
     joinOpen: institute.alumniOffice.joinOpen, replyTo: institute.alumniOffice.replyTo, slug: institute.slug, college: institute.name,
-    emailReady: env.emailConfigured,
+    emailReady: institute.demo || env.emailConfigured,
     /** Without this, addresses that bounce are never noticed. */
-    bouncesReady: Boolean(env.RESEND_WEBHOOK_SECRET),
+    bouncesReady: institute.demo || Boolean(env.RESEND_WEBHOOK_SECRET),
   };
 }
 export type OfficeOverview = Awaited<ReturnType<typeof overview>>;

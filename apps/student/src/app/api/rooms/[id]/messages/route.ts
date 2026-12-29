@@ -4,6 +4,7 @@ import { ApiError } from '@campus/core/api/errors';
 import type { Actor } from '@campus/core/api/handler';
 import StudyRoom from '@campus/core/models/StudyRoom';
 import RoomMessage from '@campus/core/models/RoomMessage';
+import { mayEnter } from '@/lib/rooms';
 import { objectId, roomMessageSchema } from '@/lib/validation';
 import { publish } from '@campus/core/pusherServer';
 import { roomChannel } from '@campus/core/realtime';
@@ -24,7 +25,7 @@ async function loadRoom(id: string, actor: Actor) {
   const room = await StudyRoom.findOne({ _id: id, expiresAt: { $gt: new Date() } })
     .populate('createdBy', AUTHOR_FIELDS)
     .lean();
-  if (!room || (!room.isGlobal && room.campus !== actor.campus)) {
+  if (!room || !(await mayEnter(room, actor.campus))) {
     throw ApiError.notFound('That room has closed or does not exist.');
   }
   return room;

@@ -210,6 +210,9 @@ const CHAT_GUEST_RUBRIC: readonly RubricCriterion[] = [
 /** Talks rather than performances. */
 const TALKS: readonly SessionType[] = ['career_chat', 'check_in', 'exam_guidance'];
 
+/** Practice for the real thing, whatever a field calls it. */
+export const MOCKS: readonly SessionType[] = ['mock_interview', 'mock_gd', 'technical_interview', 'viva', 'moot'];
+
 export type SessionSide = 'mentor' | 'mentee';
 /** What each side is asked about the other, by kind of session. */
 export function rubricFor(type: SessionType, author: SessionSide): readonly RubricCriterion[] {

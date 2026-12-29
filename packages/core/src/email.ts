@@ -84,6 +84,9 @@ export function mayEmail(to: string, setting: { isStaging: boolean; stagingEmail
   return setting.stagingEmailAllow.some((entry) => address === entry || address.endsWith(`@${entry.replace(/^@/, '')}`));
 }
 
+/** An address at a domain kept for examples (RFC 2606), as made-up people have. Mail to one only ever comes back, and that counts against the sender. */
+export const isMadeUp = (address: string): boolean => /[@.](example|invalid|test|localhost)$/i.test(address.trim());
+
 /** `College <noreply@…>`: the college's name on the platform's verified address. */
 export function senderFor(message: Pick<OutgoingEmail, 'from'>): string {
   if (!message.from) return env.EMAIL_FROM;
@@ -114,6 +117,11 @@ export async function sendEmail(message: OutgoingEmail): Promise<boolean> {
     } else {
       console.warn(`[email] dropped "${message.subject}": RESEND_API_KEY is not configured.`);
     }
+    return false;
+  }
+
+  if (isMadeUp(message.to)) {
+    console.info(`[email] held back "${message.subject}": nobody can have that address`);
     return false;
   }
 

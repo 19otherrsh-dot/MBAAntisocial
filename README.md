@@ -72,7 +72,7 @@ Every account uses the password `seedpassword123`.
 A second college, Demo University, has a junior and a senior in every field, with the same password:
 `nikhil@demo.example` and `farah@demo.example` (engineering), `aisha` and `karthik` (medicine), `rhea` and
 `imran` (law), `sanya` and `varun` (management), `joel` and `divya` (commerce), `tenzin` and `maya` (another
-field).
+field). `npm run demo` turns it into a whole college with staff, reports and alumni, for showing to others.
 
 ### Scripts
 
@@ -95,6 +95,7 @@ field).
 | `npm run test:e2e:both` | The same with both apps running, for what happens between them. Build both first |
 | `npm run test:import -- <url>` | Import 50,000 rows while members use the alumni app (freshly seeded database) |
 | [`STAGING.md`](STAGING.md) | Step by step: a private copy on the internet |
+| `npm run demo` | Builds Demo University, a whole college to show to others, or puts it back as it was: [`DEMO.md`](DEMO.md) |
 | `npm run seed:volume` | Adds a made-up college of 20,000 alumni to load-test against; `-- --remove` takes it away |
 | `npm run load-test` | Signed-in load test of the busiest reads; fails over a p99 budget. `LOAD_APP=alumni` for the other app |
 | `npm run db:check-restore` | Checks a restored backup against the live database, reading only |

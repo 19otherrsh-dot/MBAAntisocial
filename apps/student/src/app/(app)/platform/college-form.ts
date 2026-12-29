@@ -24,6 +24,8 @@ export interface CollegeRow {
   feed: FeedReach;
   plan: string;
   limits: Partial<Record<string, number>>;
+  /** Made up, for showing to colleges. */
+  demo: boolean;
   status: 'active' | 'paused';
   usage: UsageLine[];
 }

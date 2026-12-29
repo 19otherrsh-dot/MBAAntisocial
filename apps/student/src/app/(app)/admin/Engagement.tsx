@@ -27,7 +27,7 @@ export default function Engagement() {
   return (
     <div className="stack gap-5">
       <div className={appStyles.statStrip}>
-        <Stat value={data.members} label="Members" meta="students, seniors, alumni" />
+        <Stat value={data.members} label="Members" meta={data.withAlumni ? 'students, seniors, alumni' : 'students and seniors'} />
         <Stat
           value={data.activeThisWeek}
           label="Active this week"

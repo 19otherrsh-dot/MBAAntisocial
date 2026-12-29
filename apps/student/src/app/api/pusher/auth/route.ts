@@ -4,6 +4,7 @@ import { ApiError } from '@campus/core/api/errors';
 import { getPusher } from '@campus/core/pusherServer';
 import { parseChannel } from '@campus/core/realtime';
 import StudyRoom from '@campus/core/models/StudyRoom';
+import { mayEnter } from '@/lib/rooms';
 
 /**
  * Signs a private-channel subscription.
@@ -38,7 +39,7 @@ export const POST = route({ rateLimit: 'chat' }, async ({ request, actor }) => {
     const room = await StudyRoom.findOne({ _id: channel.id, expiresAt: { $gt: new Date() } })
       .select('campus isGlobal')
       .lean();
-    if (!room || (!room.isGlobal && room.campus !== actor.campus)) {
+    if (!room || !(await mayEnter(room, actor.campus))) {
       throw ApiError.forbidden('That room is not open to you.');
     }
   }

@@ -100,8 +100,8 @@ export function membersOf(campus: string, criteria: MemberCriteria = {}) {
   };
 }
 
-/** The query for people in good standing somewhere, for lists that span colleges. */
-export const activeAnywhere = () => ({ memberships: { $elemMatch: { suspendedAt: { $exists: false } } } });
+/** The query for people in good standing somewhere, for lists that span colleges. `from` narrows it to some of them: see `openTo`. */
+export const activeAnywhere = (from: { campus?: string | { $nin: string[] } } = {}) => ({ memberships: { $elemMatch: { ...from, suspendedAt: { $exists: false } } } });
 
 /** Add to a `select()` or `populate()` whose result goes through `seenFrom`. */
 export const BYLINE = 'campus batch portal course department years year senior role memberships';

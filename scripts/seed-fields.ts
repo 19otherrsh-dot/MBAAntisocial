@@ -7,15 +7,16 @@ import User from '@campus/core/models/User';
 import { portalOf, type PortalId } from '@campus/core/portals';
 import { place } from '@campus/core/portals/studies';
 import { addReply } from '@campus/core/feed/discussion';
+import { Accounts } from './demo/accounts';
+import { at, DEMO as DEMO_UNIVERSITY, HOUR, idOf, on } from './demo/made-up';
 
 /**
- * A made-up university with someone in every field, so that each portal and the
- * feed they share have something in them. Every address is one nobody can own.
+ * Someone in every field at a made-up university, so that each portal and the
+ * feed they share have something in them. `npm run demo` starts from these and
+ * fills the rest of the place.
  */
-export const DEMO_UNIVERSITY = 'Demo University';
-const at = (name: string) => `${name}@demo.example`;
 
-interface Pair {
+export interface Pair {
   portal: PortalId;
   course: string;
   department: string;
@@ -25,7 +26,7 @@ interface Pair {
   notes: { title: string; course: string };
 }
 
-const PAIRS: readonly Pair[] = [
+export const PAIRS: readonly Pair[] = [
   {
     portal: 'engineering', course: 'B.Tech', department: 'Computer science',
     junior: { name: 'Nikhil Varma', email: at('nikhil'), year: 2 }, senior: { name: 'Farah Siddiqui', email: at('farah'), year: 4, headline: 'Two internships in, still scared of pointers' },
@@ -72,22 +73,25 @@ const PAIRS: readonly Pair[] = [
     notes: { title: 'Typography for people who fear it', course: 'Visual Communication' },
   },
 ];
-export const FIELD_EMAILS = PAIRS.flatMap(({ junior, senior }) => [junior.email, senior.email]);
-
-const HOUR = 3_600_000;
-
-/** Everything they wrote or shared is cleared with their accounts, by whoever clears those. */
-export async function seedFields(password: string): Promise<void> {
+/** The place as `npm run seed` has it: among the other colleges, so that a shared feed can be tried out. */
+export async function seedUniversity(password: string): Promise<void> {
   await Institute.updateOne(
     { key: DEMO_UNIVERSITY },
-    { $setOnInsert: { key: DEMO_UNIVERSITY, name: DEMO_UNIVERSITY, slug: 'demo-university', openSignup: false, plan: 'pilot', status: 'active' } },
+    { $set: { name: DEMO_UNIVERSITY, openSignup: false, plan: 'pilot', status: 'active', demo: false, feed: 'platform', apps: { student: true, alumni: false } }, $setOnInsert: { key: DEMO_UNIVERSITY, slug: 'demo-university' } },
     { upsert: true }
   );
   institutes.forget();
+  await seedFields(password);
+}
+
+/** The twelve of them, at a college that is there already. Everything they wrote or shared is cleared with their accounts, by `clearDemo`. */
+export async function seedFields(password: string, accounts = new Accounts()): Promise<void> {
   for (const [index, { portal, course, department, posts, notes, ...pair }] of PAIRS.entries()) {
     const { examples, terms, sessions, tracks } = portalOf(portal);
-    const add = ({ name, email, year }: { name: string; email: string; year: number }, more: object) =>
-      User.create({ name, email, password, campus: DEMO_UNIVERSITY, ...place({ portal, course, department, years: 4, year }), onboardedAt: new Date(), honorCodeAcceptedAt: new Date(), leaderboardOptIn: true, points: 60 + index * 15, ...more });
+    const add = async ({ name, email, year }: { name: string; email: string; year: number }, more: object) => {
+      const same = await accounts.replacing(idOf(email));
+      return User.create({ ...same, name, email, password, campus: DEMO_UNIVERSITY, ...place({ portal, course, department, years: 4, year }), onboardedAt: new Date(), honorCodeAcceptedAt: new Date(), leaderboardOptIn: true, points: 60 + index * 15, ...more });
+    };
     const junior = await add(pair.junior, { role: 'student', bio: examples.bio });
     const senior = await add(pair.senior, { role: 'mentor', bio: examples.seniorBio, mentorProfile: { acceptingBookings: true, offers: [...sessions], weeklyCapacity: 3, headline: pair.senior.headline, companies: [] } });
     const people = { junior, senior };
@@ -96,8 +100,7 @@ export async function seedFields(password: string): Promise<void> {
       if (reply) await addReply({ _id, campus: DEMO_UNIVERSITY, audience }, String(people[by === 'junior' ? 'senior' : 'junior']._id), reply);
     }
     await Resource.create({ campus: DEMO_UNIVERSITY, portal, author: senior._id, title: notes.title, course: notes.course, term: terms[1], kind: 'class_notes', fileUrl: 'https://example.com/notes.pdf', fileName: 'notes.pdf', fileType: 'pdf', fileSize: 900_000, tags: [tracks[0]], honorCodeAffirmed: true });
-    const startAt = new Date(Math.ceil(Date.now() / HOUR) * HOUR + (26 + index) * HOUR);
+    const startAt = on(2 + (index % 3), 17 + index);
     await InterviewSlot.create({ campus: DEMO_UNIVERSITY, mentor: senior._id, startAt, endAt: new Date(startAt.getTime() + 45 * 60_000), sessionType: sessions[0], notes: examples.hostNote, meetingLink: 'https://meet.google.com/seed-demo-room', status: 'available' });
   }
-  console.log(`Created ${DEMO_UNIVERSITY}, with ${FIELD_EMAILS.length} people in ${PAIRS.length} fields.`);
 }
