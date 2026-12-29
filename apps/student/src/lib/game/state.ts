@@ -3,13 +3,15 @@ import User from '@campus/core/models/User';
 import LedgerEntry from '@campus/core/models/LedgerEntry';
 import Application from '@campus/core/models/Application';
 import { MENTOR_ROLES, type PointAction } from '@campus/core/constants';
-import { dayKey, startOfWeek } from '@campus/core/time';
+import { DAY_MS, dayKey, startOfWeek } from '@campus/core/time';
 import { stableId } from './ids';
 import { levelProgress, DEFAULT_DAILY_GOAL, type LevelProgress } from './levels';
 import { questsFor, CHEST_XP, type QuestDefinition } from './quests';
 import { evaluateAchievements, type AchievementState } from './achievements';
 import { pathFor, type PathCounts } from './path';
 import { lackingAt } from './needs';
+import { lastResult, type LeagueResult } from '@campus/core/league/tables';
+import { weekOf } from '@campus/core/league/weeks';
 
 export interface QuestState {
   key: string;
@@ -43,7 +45,7 @@ export interface GameState {
   achievements: AchievementState[];
   path: PathStepState[];
   /** Things reached that have not been celebrated on screen yet. */
-  unseen: { level: number | null; achievements: Array<{ key: string; tier: number }> };
+  unseen: { level: number | null; achievements: Array<{ key: string; tier: number }>; league: LeagueResult | null };
 }
 
 /** Ledger entity for one quest on one day, so a claim pays exactly once. */
@@ -63,7 +65,7 @@ export async function loadGameState(userId: string, campus: string): Promise<Gam
   const day = dayKey();
 
   const user = await User.findById(userId)
-    .select('role points karma streak longestStreak streakShields dailyGoal celebrated bio sessionsHosted sessionsAttended mentorProfile.acceptingBookings')
+    .select('role points karma streak longestStreak streakShields dailyGoal celebrated leaderboardOptIn bio sessionsHosted sessionsAttended mentorProfile.acceptingBookings')
     .lean();
   if (!user) throw new Error(`User ${userId} not found`);
 
@@ -189,6 +191,12 @@ export async function loadGameState(userId: string, campus: string): Promise<Gam
       ? Object.fromEntries(user.celebrated.achievements)
       : ((user.celebrated?.achievements as unknown as Record<string, number>) ?? {});
 
+  // Last week's place, looked up until it has been seen, and not again before next Monday.
+  const lastWeek = weekOf(new Date(startOfWeek().getTime() - DAY_MS));
+  const looked = user.celebrated?.leagueWeek === lastWeek || !user.leaderboardOptIn;
+  const league = looked ? null : await lastResult(userId);
+  if (!looked && !league) await User.updateOne({ _id: me }, { $set: { 'celebrated.leagueWeek': lastWeek } });
+
   const allQuestsDone = questStates.every((quest) => quest.progress >= quest.target);
 
   return {
@@ -210,6 +218,7 @@ export async function loadGameState(userId: string, campus: string): Promise<Gam
       achievements: achievements
         .filter((entry) => entry.tier > (celebratedAchievements[entry.key] ?? 0))
         .map((entry) => ({ key: entry.key, tier: entry.tier })),
+      league,
     },
   };
 }

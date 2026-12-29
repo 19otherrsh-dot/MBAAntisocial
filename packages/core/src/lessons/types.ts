@@ -6,6 +6,8 @@
 interface Explained {
   /** Said once it is answered, right or wrong. */
   why: string;
+  /** What it is known by in its lesson. One of ours goes by its place. */
+  key?: string;
 }
 export interface Choose extends Explained { kind: 'choose'; ask: string; options: readonly string[] }
 /** Something said, which is so or is not. */
@@ -18,7 +20,14 @@ export interface Order extends Explained { kind: 'order'; ask: string; steps: re
 export type Exercise = Choose | Judge | Fill | Match | Order;
 
 export interface Lesson { id: string; title: string; exercises: readonly Exercise[] }
-export interface Unit { id: string; title: string; about: string; lessons: readonly Lesson[] }
+export interface Unit {
+  id: string;
+  title: string;
+  about: string;
+  lessons: readonly Lesson[];
+  /** Written by the college itself. */
+  own?: boolean;
+}
 
 export const GAP = '___';
 

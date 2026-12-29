@@ -4,6 +4,7 @@ import CaseComp from '@campus/core/models/CaseComp';
 import Application from '@campus/core/models/Application';
 import CompanyVisit from '@campus/core/models/CompanyVisit';
 import { placeFor } from '@campus/core/sessions/service';
+import { LESSON_TIME } from './lesson-reminders';
 import { PRACTICE_RULES } from './practice-reminders';
 import { HELP_RULES } from './help-reminders';
 import { runReminders as sendReminders, type ReminderRule } from '@campus/core/jobs/reminders';
@@ -189,6 +190,7 @@ export const REMINDER_RULES: readonly ReminderRule[] = [
   visitRule,
   ...HELP_RULES,
   ...PRACTICE_RULES,
+  LESSON_TIME,
 ];
 
 export const runReminders = (now = new Date(), rules: readonly ReminderRule[] = REMINDER_RULES) => sendReminders(now, rules);

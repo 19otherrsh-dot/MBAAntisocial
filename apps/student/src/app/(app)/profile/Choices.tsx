@@ -38,8 +38,8 @@ export function OnTheStandings({ me }: { me: Me }) {
     <Choice
       title="Visibility"
       about="Ranking is opt-in and stays that way. Nobody is listed without choosing to be."
-      label="Show me on the campus leaderboard"
-      hint="Your name, karma, points, and streak become visible to your campus."
+      label="Show me on the standings"
+      hint="Your name, picture, course, XP, karma and streak are shown to people at your college in the league, and on the karma and points boards, which other colleges can see too."
       checked={on}
       onChange={(leaderboardOptIn) => { setOn(leaderboardOptIn); void save.run({ leaderboardOptIn }); }}
     />

@@ -5,6 +5,8 @@ import { isRight, starsFor, type Answer } from '@campus/core/lessons/mark';
 import { layOut } from '@campus/core/lessons/service';
 import { GAP, type Exercise, type Item } from '@campus/core/lessons/types';
 import { PORTAL_IDS } from '@campus/core/portals';
+import { asNumber, shareOf } from '@campus/core/lessons/figures';
+import { exerciseSchema, fromLines, lessonSchema, LIMITS } from '@campus/core/lessons/write';
 
 const everyItem: Item[] = EVERY_UNIT.flatMap(({ lessons }) => lessons.flatMap(itemsOf));
 const distinct = (all: readonly string[]) => new Set(all.map((each) => each.trim().toLowerCase())).size === all.length;
@@ -78,4 +80,34 @@ test('one thing is next, each lesson opens the one after it, and every unit can 
   const finished = states(Object.fromEntries(units.flatMap((unit) => [...unit.lessons.map(({ id }) => id), reviewOf(unit)]).map((id) => [id, 3])));
   assert.equal(finished.next, null);
   assert.equal(finished.done, finished.total);
+});
+
+test('what a college writes is held to the same rules as ours, and ours pass them', () => {
+  for (const item of everyItem) { const read = exerciseSchema.safeParse(item); assert.ok(read.success, `${item.ref}: ${read.error?.issues[0]?.message}`); }
+  const refused = (question: object, about: RegExp) => assert.match(exerciseSchema.safeParse(question).error?.issues[0].message ?? 'accepted', about);
+  refused({ kind: 'choose', ask: 'Which?', options: ['Yes'] }, /at least one wrong/);
+  refused({ kind: 'choose', ask: 'Which?', options: ['Yes', ' yes '] }, /the same/);
+  refused({ kind: 'choose', ask: ' ', options: ['Yes', 'No'] }, /Write the question/);
+  refused({ kind: 'fill', text: 'No gap here', options: ['a', 'b'] }, /one gap/);
+  refused({ kind: 'fill', text: '___ and ___', options: ['a', 'b'] }, /one gap/);
+  refused({ kind: 'match', ask: 'Match', pairs: [['a', '1'], ['b', '1'], ['c', '3']] }, /the same/);
+  refused({ kind: 'order', ask: 'Order', steps: ['a', 'b'] }, /at least three/);
+  refused({ kind: 'essay', ask: 'Discuss' }, /./);
+  assert.equal(lessonSchema.safeParse({ title: 'Long', exercises: Array.from({ length: LIMITS.questions + 1 }, () => ({ kind: 'judge', say: 'x', so: true })) }).success, false);
+});
+
+test('rows from a spreadsheet become questions, and a row that cannot says why', () => {
+  const { questions, trouble } = fromLines([
+    'How long is it?\t20 minutes\tAn hour\tFive minutes\t\tShort, so lead with your best.', '',
+    'Anything goes at the interview. | False | Look it up first.', 'It takes ___ rounds. | three | two', 'What next?', 'Same? | Yes | yes',
+  ].join('\r\n'));
+  assert.deepEqual(questions.map(({ kind, why }) => [kind, why]), [['choose', 'Short, so lead with your best.'], ['judge', 'Look it up first.'], ['fill', '']]);
+  assert.deepEqual(questions[0].kind === 'choose' && questions[0].options, ['20 minutes', 'An hour', 'Five minutes']);
+  assert.deepEqual(trouble.map(({ line }) => line), [5, 6]);
+  assert.deepEqual(fromLines(''), { questions: [], trouble: [] });
+});
+
+test('a share is never about someone in particular', () => {
+  assert.deepEqual([shareOf(9, 9), shareOf(5, 10), shareOf(40, 40), shareOf(0, 40), shareOf(39, 40), shareOf(37, 80)], [null, 50, 'nearly_all', 'nearly_none', 'nearly_all', 50]);
+  assert.deepEqual([asNumber('nearly_all'), asNumber('nearly_none'), asNumber(30)], [100, 0, 30]);
 });

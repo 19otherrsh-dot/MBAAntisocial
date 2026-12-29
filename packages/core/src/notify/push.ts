@@ -23,6 +23,8 @@ export const PUSH_KINDS: ReadonlySet<NotificationKind> = new Set<NotificationKin
   'post_reply',
   'split',
   'moderation_action',
+  // Only ever sent to people who asked for it, and when.
+  'lesson_time',
 ]);
 
 export interface PushMessage {

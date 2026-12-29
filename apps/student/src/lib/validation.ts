@@ -1,3 +1,4 @@
+import { EARLIEST_HOUR, LATEST_HOUR } from '@campus/core/lessons/hours';
 import { REPORT_TARGET_TYPES, RESOLUTIONS } from '@campus/core/models/Report';
 import { z } from 'zod';
 import {
@@ -86,6 +87,7 @@ export const updateProfileSchema = z.object({
   bio: trimmed(500).optional(),
   specializations: z.array(trimmed(40)).max(8, 'Pick at most eight.').optional(),
   leaderboardOptIn: z.boolean().optional(),
+  practiceAt: z.number().int().min(EARLIEST_HOUR).max(LATEST_HOUR).nullable().optional(),
   analyticsOptOut: z.boolean().optional(),
   notificationPrefs: z
     .object({

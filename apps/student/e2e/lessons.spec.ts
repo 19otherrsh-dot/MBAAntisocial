@@ -1,29 +1,9 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { courseOf, itemsOf } from '@campus/core/lessons/course';
-import type { Item } from '@campus/core/lessons/types';
 import { barriersEverywhere } from '@campus/core/testing/access';
+import { authFile } from './global-setup';
 import { as, dismissCelebrations, expectNoHorizontalScroll, open } from './helpers';
-
-const words = (item: Item) => (item.kind === 'judge' ? item.say : item.kind === 'fill' ? item.text.split('___')[0].trim() : item.ask);
-
-/** Answers what is on the screen, right or wrong, the way a person would. Gives back what it was. */
-async function answer(page: Page, items: readonly Item[], right = true): Promise<Item> {
-  await expect(page.getByRole('progressbar', { name: 'How far through' })).toBeVisible();
-  const asked = (await page.getByRole('main').innerText()).replace(/\s+/g, ' ');
-  const item = items.find((each) => asked.includes(words(each).replace(/\s+/g, ' ')))!;
-  const press = (group: string, name: string) => page.getByRole('group', { name: group }).getByRole('button', { name, exact: true }).click();
-  if (item.kind === 'match') {
-    if (!right) { await press('First half', item.pairs[0][0]); await press('Second half', item.pairs[1][1]); await expect(page.getByText('Not a pair. Try another.')).toBeAttached(); await page.waitForTimeout(500); }
-    for (const [left, partner] of item.pairs) { await press('First half', left); await press('Second half', partner); }
-    return item;
-  }
-  if (item.kind === 'order') for (const step of right ? item.steps : [...item.steps].reverse()) await press('Still to place', step);
-  else if (item.kind === 'judge') await press('Answers', item.so === right ? 'True' : 'False');
-  else await press('Answers', item.options[right ? 0 : 1]);
-  await page.getByRole('button', { name: 'Check' }).click();
-  return item;
-}
-const goOn = (page: Page) => page.getByRole('button', { name: /^(Continue|Got it)$/ }).click();
+import { answer, goOn } from './play';
 
 test.describe('as an engineering student', () => {
   // Nobody else's test touches their lessons.
@@ -113,4 +93,27 @@ test('anyone can try a lesson before signing up', async ({ browser }) => {
   await page.getByRole('link', { name: 'Create a free account' }).click();
   await page.waitForURL('**/register?field=law');
   await context.close();
+});
+
+test('a lesson can be passed on as a challenge', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: authFile('nikhil'), permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  await open(page, '/home');
+  const id = 'learning-1';
+  const items = itemsOf(courseOf('engineering').flatMap(({ lessons }) => lessons).find((lesson) => lesson.id === id)!);
+  await page.goto(`/learn/${id}`);
+  for (let turn = 0; turn < items.length; turn += 1) { await answer(page, items); await goOn(page); }
+  await expect(page.getByRole('heading', { name: 'Not one mistake!' })).toBeVisible();
+  await page.getByRole('button', { name: 'Challenge a friend' }).click();
+  await expect(page.getByText('Copied', { exact: true })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^I got 6 of 6 in “How memory works”\. Can you beat that\? http.*\/try\/engineering\/learning-1$/);
+  await context.close();
+
+  // Whoever it is sent to plays that very lesson, and nobody asks who they are.
+  const friend = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  await friend.goto(new URL(copied.split(' ').at(-1)!).pathname);
+  await expect(friend.getByRole('heading', { name: 'How memory works' })).toBeVisible();
+  expect((await friend.goto('/try/engineering/no-such-lesson'))!.status()).toBe(404);
+  await friend.context().close();
 });

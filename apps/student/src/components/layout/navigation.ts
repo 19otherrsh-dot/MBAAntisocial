@@ -30,6 +30,7 @@ import {
   HeartHandshake,
   UsersRound,
   Gift,
+  GraduationCap,
   Sun,
   type LucideIcon,
 } from 'lucide-react';
@@ -98,6 +99,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Institute',
     items: [
       { href: '/campus', label: 'Campus report', icon: Building2, staffOnly: true, hint: 'Is this batch prepared?' },
+      { href: '/teaching', label: 'Lessons', icon: GraduationCap, staffOnly: true, hint: 'Write your own, and see what is hard', also: 'teach course quiz' },
       { href: '/moderation', label: 'Moderation', icon: ShieldCheck, moderatorOnly: true, hint: 'The report queue' },
       { href: '/admin', label: 'Admin', icon: Settings, adminOnly: true, hint: 'People, roles, calendar, audit log' },
       { href: '/platform', label: 'Platform', icon: Globe, operatorOnly: true, hint: 'Colleges, limits, background work' },

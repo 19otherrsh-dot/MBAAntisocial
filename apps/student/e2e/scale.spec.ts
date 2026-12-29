@@ -10,7 +10,7 @@ test.beforeEach(({}, { project }) => test.skip(project.name === 'mobile'));
 
 const ASKED_FOR = [
   '/api/feed?scope=college', '/api/feed?scope=portal&category=ask', '/api/questions?search=market', '/api/questions?company=Bain', '/api/resources?mine=false&sort=downloads',
-  '/api/resources?search=notes', '/api/leaderboard?track=week', '/api/leaderboard?track=points&scope=global', '/api/jobs?kind=club_role', '/api/comps?saved=true', '/api/applications?stage=open',
+  '/api/resources?search=notes', '/api/league', '/api/leaderboard?track=points&scope=global', '/api/jobs?kind=club_role', '/api/comps?saved=true', '/api/applications?stage=open',
 ];
 
 test('nothing a student reads goes through a whole collection', async ({ request }) => {

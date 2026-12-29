@@ -7,8 +7,9 @@ import { api, ApiClientError, errorMessage } from './api';
  * scenes, instead of starting from grey boxes on every visit. Two parts of a
  * page asking the same thing share one request.
  *
- * Changing anything on the server drops every answer that is not on screen, so
- * a form is never filled in from before the last save.
+ * Changing anything on the server drops every answer that is not on screen, and
+ * marks the ones that are, so that whoever opens them next asks again. A form is
+ * never filled in from before the last save.
  */
 export interface Answer {
   data: unknown;
@@ -22,6 +23,8 @@ interface Entry {
   answer: Answer;
   readers: Set<() => void>;
   asking: AbortController | null;
+  /** Something was changed since it was asked for. */
+  stale?: boolean;
   /** How many times in a row it did not come, and when it is next asked for. */
   missed: number;
   again?: ReturnType<typeof setTimeout>;
@@ -62,6 +65,7 @@ function settle(entry: Entry, answer: Answer): void {
 async function ask(entry: Entry): Promise<void> {
   entry.asking?.abort();
   clearTimeout(entry.again);
+  entry.stale = false;
   const asking = new AbortController();
   entry.asking = asking;
   try {
@@ -106,7 +110,8 @@ export function read(key: string, path: string, query: string, tell: () => void)
   const age = Date.now() - entry.answer.at;
   if (entry.answer !== NOTHING && age > TOO_OLD_MS && entry.readers.size === 0) entry.answer = NOTHING;
   entry.readers.add(tell);
-  if (!entry.asking && age > SAME_MOMENT_MS) void ask(entry);
+  // Even an answer that is on its way may have set out before the change.
+  if (entry.stale || (!entry.asking && age > SAME_MOMENT_MS)) void ask(entry);
   return () => {
     entry.readers.delete(tell);
     if (entry.readers.size > 0) return;
@@ -129,8 +134,11 @@ export function change<T>(key: string, updater: (current: T) => T): void {
   if (entry && entry.answer.data !== null) settle(entry, { ...entry.answer, data: updater(entry.answer.data as T) });
 }
 
-export function dropUnread(): void {
-  for (const [key, { readers }] of entries) if (readers.size === 0) entries.delete(key);
+export function outdate(): void {
+  for (const [key, entry] of entries) {
+    if (entry.readers.size === 0) entries.delete(key);
+    else entry.stale = true;
+  }
 }
 
 if (typeof document !== 'undefined') {
@@ -138,6 +146,6 @@ if (typeof document !== 'undefined') {
     if (document.visibilityState !== 'visible') return;
     for (const entry of entries.values()) if (entry.readers.size > 0 && !entry.asking && (entry.missed > 0 || Date.now() - entry.answer.at > AWAY_MS)) void ask(entry);
   });
-  window.addEventListener('api:changed', dropUnread);
+  window.addEventListener('api:changed', outdate);
   window.addEventListener('online', askMissedAgain);
 }

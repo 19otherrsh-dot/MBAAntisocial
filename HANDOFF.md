@@ -1,6 +1,6 @@
 # MBAAntisocial — Handoff
 
-**As of:** 28 December 2026 · **Version:** 0.22.0 · **Branch:** `claude/charming-allen-6rl3or`
+**As of:** 29 December 2026 · **Version:** 0.23.0 · **Branch:** `claude/charming-allen-6rl3or`
 
 This is the document to read first if you are taking over the platform: what it is,
 how to run and ship it, how it is built, how to operate it, and what is left to do.
@@ -38,8 +38,8 @@ own campus. The alumni app is the same for every field. The main areas:
 | **Prep** | Write a CV once and make a version for each kind of job, checked, compared with a job description, and printed in the college's format; practise with classmates against a clock, and mark each other: discussions, business cases, whiteboard problems, clinical cases, moots or debates, by field; revise flashcards that come back just before they are forgotten; book seniors for mocks, vivas, moots and exam advice, who publish slots and give rubric feedback; practise with an AI interviewer; get a resume roasted by AI; tasks with recurring habits; competitions |
 | **Campus** | Feed and Q&A, direct messages (opened by a completed session, an opportunity that asks for them, or a full cost split), study rooms, a resource library, by field or for all, anonymous whispers, a syndicate for splitting costs, standings |
 | **Institute** | Campus report for the placement office, with how ready the batch is as group figures only; the college's CV format; moderation queue; the admin console |
-| **Lessons** | The home page is a path of units, seven for each field: three short lessons and a review in each. Six questions to a lesson, marked at once, with the reason. Stars for getting them right, and what went wrong comes back under Mistakes |
-| **Game layer** | XP, levels, a daily goal, three daily quests (one is always a lesson) and a chest, streaks with shields, achievements, milestones, a weekly league, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
+| **Lessons** | The home page is a path of units, seven for each field: three short lessons and a review in each. Six questions to a lesson, marked at once, with the reason. Stars for getting them right, and what went wrong comes back under Mistakes. A college’s staff write lessons of their own under **Lessons**, which come first, and see what a batch finds hard |
+| **Game layer** | XP, levels, a daily goal, three daily quests (one is always a lesson) and a chest, streaks with shields, achievements, milestones, a weekly league with rungs to climb, a reminder for those who ask, and celebrations — modelled on the habit loops of language-learning apps, with an original mascot and art |
 
 In the alumni app:
 
@@ -71,8 +71,8 @@ dark mode, installable as an app (PWA).
 | Check | Result |
 | --- | --- |
 | Typecheck, lint (with React Compiler rules) | Clean |
-| Unit and integration tests | 238 student, 138 alumni, passing |
-| End-to-end tests (Playwright, desktop + Pixel 7) | 81 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
+| Unit and integration tests | 250 student, 138 alumni, passing |
+| End-to-end tests (Playwright, desktop + Pixel 7) | 85 student, 111 alumni, 8 with both apps running, passing. A few run at one size only |
 | Migration rehearsal | Passes on seeded data, including someone at two colleges. **Not yet run on real data** |
 | 50,000-row alumni list, one local server | Uploaded in 5 s, checked in 17 s, imported in 19 s, undone in 7 s. Four members using the app meanwhile: 95% of their requests under 0.22 s, none failed |
 | Production dependency audit | 0 known vulnerabilities |
@@ -264,7 +264,7 @@ Versions 0.7.0 to 0.10.0 add collections and indexes, and no data migration: run
 Version 0.12.0 adds one collection: run `npm run db:indexes`. **Version 0.13.0 changes the data:** run `npm run db:migrate`, then `npm run db:indexes`, before it goes live. Everyone already there becomes a management student, which an admin can correct under Admin → People → **⋯** → **Correct their course**. Students are asked once before their next use of the AI.
 **Version 0.14.0 changes the data too:** `npm run db:migrate`, then `npm run db:indexes`. Replies and reactions leave the posts they were stored in, and each pair of people gets one conversation. Both can be undone. The weekly league starts from zero once, as it does every Monday. Version 0.15.0 changes no data.
 **Version 0.16.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Interview questions and resources keep the words they are found by. Until that has run, search does not find the older ones. Version 0.17.0 changes no data.
-**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Versions 0.19.0 to 0.22.0 change no data and add indexes, 0.21.0 one collection, and 0.22.0 two: run `npm run db:indexes`.
+**Version 0.18.0 adds to it:** `npm run db:migrate`, then `npm run db:indexes`. Alumni profiles keep the words they are found by. Until that has run, the search in the alumni directory finds only people who joined or changed their profile since. Versions 0.19.0 to 0.23.0 change no data and add indexes, 0.21.0 one collection, 0.22.0 two, and 0.23.0 three: run `npm run db:indexes`.
 Once a college's alumni app is on, referrals are posted there; the student jobs board says so.
 
 ### 4c. Payments, for each college
@@ -453,7 +453,8 @@ packages/core/src/   shared by both; never imports from an app
   cv/                the CV studio: what a CV holds, versions, the college's format, checks, job matching
   practice/          group discussions and cases: kinds, topics, the clock, marks
   cards/             flashcards, and when each comes back
-  lessons/           what each field learns, how it is marked, and how far someone is
+  lessons/           what each field learns, what colleges add, how it is marked, how far someone is
+  league/            the weekly league: rungs, tables of thirty, who moves
   enquiries/         colleges that asked for a demo
   reporting/         the alumni office's figures, and how a trial is going
   reputation/        what counts as help, and what it is called
@@ -524,6 +525,8 @@ scripts/             seed, index sync, rehearsal, restore check, platform access
 | `KIND_META` in `packages/core/src/practice/kinds.ts` | Each kind of group practice: its clock, its marks, how many people. Topics are in `topics.ts` |
 | `review()` in `packages/core/src/cards/schedule.ts` | When a flashcard comes back |
 | `isRight()` in `packages/core/src/lessons/mark.ts` | Whether an answer is right, for the page and the server alike |
+| `exerciseSchema` in `packages/core/src/lessons/write.ts` | What a question has to be, whoever writes it |
+| `moveOf()` in `packages/core/src/league/tiers.ts` | Who goes up a rung, and who goes down |
 | `READINESS_STEPS` in `apps/student/src/lib/readiness/steps.ts` | What being ready means, for the student's own list and for staff figures alike |
 | `protect()` in `apps/student/src/lib/readiness/protect.ts` | What keeps group figures from pointing at a person. **Every new breakdown for staff goes through it** |
 | `REPORT_TARGETS` in `apps/student/src/lib/moderation/targets.ts` | What can be reported, how a moderator sees it, and how it is taken down |
@@ -541,7 +544,8 @@ between two people, and what each has not read), `WeekScore` (one person's point
 history behind engagement), `PlacementSeason`, `CompanyVisit`, `AiUsage`,
 `AiQuotaCounter`, `PushSubscription`, `AuditLog`, `ReminderLog`, `StepUp`, `Cv` (one per person per
 college, with its versions), `PracticeGroup`, `PracticeRating`, `Deck`, `Card`, `DeckStudy`,
-`CardMemory` (how well one person knows one card), `LessonProgress` (one per person per lesson),
+`CardMemory` (how well one person knows one card), `LessonProgress` (one per person per lesson), `CollegeUnit` (lessons a college wrote), `LessonStat` (counts per college and lesson, no people),
+`WeekScore` and `LeagueTable` (the league, sixty days of it),
 `Enquiry` (a college that asked for a demo; deletes itself), `ReadinessSnapshot` (one a day, already safe to show).
 
 For the alumni app: `AlumniRecord` (the college's line about someone, account or not),
@@ -622,6 +626,23 @@ them; all it gets them is ten points. There are no lives to lose, on purpose: th
 How playful the student app looks is settings, not separate components: `app/play.css` turns up `--stroke`, `--lip` and `--heavier`,
 which every button, card and heading in `packages/ui` reads. The alumni app leaves them as they are in `base.css`.
 New CSS writes `border: var(--stroke) solid var(--line)` and `font-weight: calc(600 + var(--heavier))`.
+
+**Lessons a college writes** are a `CollegeUnit`, held to `exerciseSchema` like ours, and they stand in front of ours on the path
+(`unitsFor` in `lessons/service.ts`). Each question keeps a name of its own, so moving it does not mix up who got it wrong. What
+staff see is counted in `LessonStat` as lessons are finished, first goes only, without a word about who: `shareOf` says nothing
+about fewer than ten people, rounds the rest, and never says "all" or "none".
+
+### The league
+
+It is for people who ask to be in it, and only ever holds people from one college. The first XP of a week seats someone at a table of
+up to thirty on their own rung (`league/tables.ts`). When the week is over, the top third goes up, never more than ten, and only with
+50 XP. The last five of a table of twenty or more go down one. Whoever earned nothing sat nowhere, so a week off costs nothing.
+A table is settled by the daily job, or by the first of its people to come back, whichever is sooner, and comes out the same either way.
+Going down is never announced. Rungs and rules are in `league/tiers.ts`.
+
+The daily reminder (`apps/student/src/lib/jobs/lesson-reminders.ts`) is the only thing the app sends about a habit. It goes to people who
+picked an hour, once a day, and not once they have done a lesson. It needs the scheduled jobs to run every hour: once a day, as on
+Vercel's free plan without the GitHub workflow, reaches only those who picked about that hour.
 
 ### Selling it
 

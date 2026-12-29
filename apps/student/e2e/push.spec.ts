@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { courseOf, itemsOf } from '@campus/core/lessons/course';
 import { as, open } from './helpers';
+import { answer, goOn } from './play';
 
 // The default headless shell refuses every notification; full Chromium does not.
 test.use({ ...as('meera'), channel: 'chromium', permissions: ['notifications'] });
@@ -51,4 +53,26 @@ test('a push message becomes a notification that can only open this app', async 
 
   await deliver({ title: 'Elsewhere', body: '', href: 'https://evil.example/login', tag: 'b' });
   await expect.poll(shown).toContainEqual({ title: 'Elsewhere', body: '', href: '/home' });
+});
+
+test('finishing a lesson offers a reminder once, where it could reach them', async ({ page }) => {
+  await open(page, '/home');
+  const items = itemsOf(courseOf('management').flatMap(({ lessons }) => lessons).find(({ id }) => id === 'numbers-1')!);
+  await page.goto('/learn/numbers-1');
+  for (let turn = 0; turn < items.length; turn += 1) { await answer(page, items); await goOn(page); }
+  const offer = page.getByRole('region', { name: 'Same time tomorrow?' });
+  await expect(offer).toContainText(/One reminder a day at \d+ (am|pm), and none if you have done a lesson already\./);
+  await offer.getByRole('button', { name: 'No thanks' }).click();
+  await expect(offer).toHaveCount(0);
+
+  // It can be chosen at any time, and is only ever an hour someone is awake.
+  await open(page, '/profile');
+  const hour = page.getByLabel('Remind me of a lesson');
+  await expect(hour).toHaveValue('never');
+  await hour.selectOption({ label: 'At 7 pm' });
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(hour).toHaveValue('19');
+  expect((await page.request.patch('/api/me', { data: { practiceAt: 3 } })).status()).toBe(422);
+  await page.request.patch('/api/me', { data: { practiceAt: null } });
 });

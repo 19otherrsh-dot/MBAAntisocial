@@ -1,14 +1,15 @@
-import { activeAnywhere, membersOf, seenFrom } from '@campus/core/membership/access';
-import { instituteNames } from '@campus/core/institutes/directory';
+import { activeAnywhere, membersOf } from '@campus/core/membership/access';
 import { z } from 'zod';
 import { route, ok } from '@campus/core/api/handler';
 import { getLeaderboard } from '@/lib/gamification';
 import User, { type IUser } from '@campus/core/models/User';
 import type { QueryFilter } from 'mongoose';
-import { RANKS, weekBoard } from '@campus/core/league/week';
+
+/** Ranks past this are not worked out: "1,000+" says enough. */
+const RANKS = 1_000;
 
 const querySchema = z.object({
-  track: z.enum(['karma', 'points', 'week']).default('karma'),
+  track: z.enum(['karma', 'points']).default('karma'),
   scope: z.enum(['campus', 'global']).default('campus'),
 });
 
@@ -22,66 +23,12 @@ const querySchema = z.object({
  * Participation is opt-in; the response tells the caller where they stand only
  * if they opted in, and never exposes non-participants.
  */
-/**
- * The weekly league: XP earned since Monday, among people who opted in. It
- * resets every week, so a newcomer can top it — unlike the lifetime boards,
- * which reward whoever arrived first.
- */
-async function weeklyLeague(campus: string | null, viewerId: string) {
-  const { top, rank, xp, gapToNext } = await weekBoard(campus, viewerId);
-  const people = await User.find({ _id: { $in: top.map((row) => row.user) } })
-    .select('name image course year streak badges campus memberships points karma')
-    .lean();
-  const nameOf = await instituteNames();
-  const byId = new Map(people.map((person) => [String(person._id), seenFrom(campus, person)]));
-
-  const rows = top.flatMap((row) => {
-    const person = byId.get(String(row.user));
-    if (!person) return [];
-    return [{
-      _id: String(person._id),
-      name: person.name,
-      image: person.image ?? '',
-      course: person.course ?? '',
-      year: person.year,
-      points: person.points,
-      karma: person.karma,
-      streak: person.streak,
-      badges: person.badges ?? [],
-      campus: nameOf(person.campus),
-      weekXp: row.xp,
-    }];
-  });
-  return { rows, rank, myXp: xp, gapToNext };
-}
-
 export const GET = route({ query: querySchema }, async ({ actor, query }) => {
-  if (query.track === 'week') {
-    const isGlobal = query.scope === 'global';
-    const me = await User.findById(actor.id).select('leaderboardOptIn points karma streak').lean();
-    const league = await weeklyLeague(isGlobal ? null : actor.campus, actor.id);
-    return ok({
-      track: query.track,
-      scope: query.scope,
-      campus: actor.campusName ?? actor.campus,
-      rows: league.rows,
-      me: {
-        optedIn: me?.leaderboardOptIn ?? false,
-        rank: me?.leaderboardOptIn ? league.rank : null,
-        points: me?.points ?? 0,
-        karma: me?.karma ?? 0,
-        streak: me?.streak ?? 0,
-        weekXp: league.myXp,
-        gapToNext: league.gapToNext,
-      },
-    });
-  }
-
   const isGlobal = query.scope === 'global';
   const campusFilter = isGlobal ? null : actor.campus;
 
   const [rows, me] = await Promise.all([
-    getLeaderboard(campusFilter, query.track as 'karma' | 'points', 25),
+    getLeaderboard(campusFilter, query.track, 25),
     User.findById(actor.id).select('leaderboardOptIn points karma streak campus').lean(),
   ]);
 
@@ -93,7 +40,7 @@ export const GET = route({ query: querySchema }, async ({ actor, query }) => {
     const aheadFilter: QueryFilter<IUser> = {
       leaderboardOptIn: true,
       ...(isGlobal ? activeAnywhere() : membersOf(actor.campus, { active: true })),
-      [query.track]: { $gt: me[query.track as 'karma' | 'points'] },
+      [query.track]: { $gt: me[query.track] },
     };
 
     // Far down the list the exact number stops mattering, and counting there costs the most.

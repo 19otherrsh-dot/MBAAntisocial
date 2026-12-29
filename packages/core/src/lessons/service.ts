@@ -4,18 +4,21 @@ import type { Actor } from '../api/handler';
 import { ApiError } from '../api/errors';
 import LessonProgress, { type ILessonProgress } from '../models/LessonProgress';
 import { dayKey } from '../time';
-import { courseOf, itemAt, itemsOf, lessonOf, REVIEW_LENGTH, reviewOf } from './course';
+import { STAFF_ROLES } from '../constants';
+import { collegeUnits } from './college';
+import { courseOf, itemAt, itemsOf, keyOf, lessonOf, REVIEW_LENGTH, reviewOf } from './course';
+import { countLesson } from './figures';
 import { isRight, starsFor, type Answer } from './mark';
 import { MISTAKES } from './names';
 import type { Item, Unit } from './types';
 
-type Who = Pick<Actor, 'id' | 'portal'>;
+type Who = Pick<Actor, 'id' | 'portal' | 'campus' | 'role'>;
 type Kept = Pick<ILessonProgress, 'lesson' | 'stars' | 'missed'>;
 
 /** Done; the one to do now; free to start; or waiting for the one before it. */
 export type StopState = 'done' | 'next' | 'open' | 'locked';
 export interface Stop { id: string; title: string; stars: number; state: StopState; review?: boolean }
-export interface CourseUnit { id: string; title: string; about: string; stops: Stop[] }
+export interface CourseUnit { id: string; title: string; about: string; stops: Stop[]; own?: boolean }
 export interface Course {
   units: CourseUnit[];
   /** What to do now. Null once everything is done. */
@@ -32,10 +35,24 @@ const LOCKED = () => ApiError.conflict('Finish the one before it first.');
 /** Small: a line for each lesson they have done, and there are a few dozen. */
 const kept = (who: Who): Promise<Kept[]> => LessonProgress.find({ user: who.id }).select('lesson stars missed').lean<Kept[]>();
 const starsIn = (rows: readonly Kept[]) => new Map(rows.map(({ lesson, stars }) => [lesson, stars]));
-const missedIn = (rows: readonly Kept[]): string[] => rows.flatMap(({ missed }) => missed).filter((ref) => itemAt(ref));
 
-/** The way through one unit: its lessons in order, then a review of them. */
-const stopsOf = (unit: Unit) => [...unit.lessons.map(({ id, title }) => ({ id, title, review: false })), { id: reviewOf(unit), title: 'Unit review', review: true }];
+/** Everything someone learns from: what their college wrote, then what we did. */
+async function unitsFor({ campus, portal }: Who): Promise<readonly Unit[]> {
+  return [...(await collegeUnits(campus, portal)), ...courseOf(portal)];
+}
+/** Finds a question by its name, among theirs and then among all of ours, since someone may have changed field. */
+function finder(units: readonly Unit[]): (ref: string) => Item | null {
+  const theirs = new Map(units.filter(({ own }) => own).flatMap(({ lessons }) => lessons.flatMap(itemsOf)).map((item) => [item.ref, item]));
+  return (ref) => theirs.get(ref) ?? itemAt(ref);
+}
+/** What is waiting to be put right. A question that was taken away is not. */
+const missedIn = (rows: readonly Kept[], item: (ref: string) => Item | null): Item[] => rows.flatMap(({ missed }) => missed).flatMap((ref) => item(ref) ?? []);
+
+/** The way through one unit: its lessons in order, then a review of them where there is enough to review. */
+const stopsOf = (unit: Unit) => [
+  ...unit.lessons.map(({ id, title }) => ({ id, title, review: false })),
+  ...(unit.lessons.length > 1 && unit.lessons.flatMap(({ exercises }) => exercises).length >= REVIEW_LENGTH ? [{ id: reviewOf(unit), title: 'Unit review', review: true }] : []),
+];
 
 /** Every unit can be started at any time, so nobody sits through what they know. Inside one, each lesson opens the next. */
 export function layOut(units: readonly Unit[], stars: ReadonlyMap<string, number>): Pick<Course, 'units' | 'next' | 'done' | 'total'> {
@@ -49,15 +66,15 @@ export function layOut(units: readonly Unit[], stars: ReadonlyMap<string, number
       open = earned > 0;
       return { id, title, stars: earned, state, ...(review ? { review } : {}) };
     });
-    return { id: unit.id, title: unit.title, about: unit.about, stops };
+    return { id: unit.id, title: unit.title, about: unit.about, stops, ...(unit.own ? { own: true } : {}) };
   });
   const all = laid.flatMap(({ stops }) => stops);
   return { units: laid, next, done: all.filter(({ state }) => state === 'done').length, total: all.length };
 }
 
 export async function course(who: Who): Promise<Course> {
-  const rows = await kept(who);
-  return { ...layOut(courseOf(who.portal), starsIn(rows)), mistakes: missedIn(rows).length };
+  const [rows, units] = await Promise.all([kept(who), unitsFor(who)]);
+  return { ...layOut(units, starsIn(rows)), mistakes: missedIn(rows, finder(units)).length };
 }
 
 /** The same few all day for one person, and different ones tomorrow. */
@@ -69,8 +86,7 @@ function spread(items: readonly Item[], seed: string, count: number): Item[] {
 export interface LessonSheet { id: string; title: string; unit: string; items: Item[] }
 
 /** Where a lesson or a review sits, and what can be asked in it. */
-function find(who: Who, id: string, rows: readonly Kept[]) {
-  const units = courseOf(who.portal);
+function find(units: readonly Unit[], id: string, rows: readonly Kept[]) {
   const unit = units.find((each) => stopsOf(each).some((stop) => stop.id === id));
   if (!unit) throw NO_LESSON();
   const stop = layOut([unit], starsIn(rows)).units[0].stops.find((each) => each.id === id)!;
@@ -80,12 +96,9 @@ function find(who: Who, id: string, rows: readonly Kept[]) {
 }
 
 export async function openLesson(who: Who, id: string): Promise<LessonSheet> {
-  const rows = await kept(who);
-  if (id === MISTAKES) {
-    const items = missedIn(rows).slice(0, REVIEW_LENGTH).map((ref) => itemAt(ref)!);
-    return { id, title: 'Put your mistakes right', unit: '', items };
-  }
-  const { unit, stop, items } = find(who, id, rows);
+  const [rows, units] = await Promise.all([kept(who), unitsFor(who)]);
+  if (id === MISTAKES) return { id, title: 'Put your mistakes right', unit: '', items: missedIn(rows, finder(units)).slice(0, REVIEW_LENGTH) };
+  const { unit, stop, items } = find(units, id, rows);
   return { id, title: stop.title, unit: unit.title, items: stop.review ? spread(items, `${who.id}:${dayKey()}`, REVIEW_LENGTH) : items };
 }
 
@@ -102,17 +115,19 @@ export interface Finished { right: number; asked: number; stars: number; first: 
 
 /** Marks it again, and keeps what follows: the stars, and what to come back to. */
 export async function finishLesson(who: Who, id: string, { answers }: z.infer<typeof finishSchema>): Promise<Finished> {
-  const rows = await kept(who);
-  const allowed = id === MISTAKES ? new Set(missedIn(rows)) : new Set(find(who, id, rows).items.map(({ ref }) => ref));
+  const [rows, units] = await Promise.all([kept(who), unitsFor(who)]);
+  const itemOf = finder(units);
+  const allowed = new Set((id === MISTAKES ? missedIn(rows, itemOf) : find(units, id, rows).items).map(({ ref }) => ref));
   const given = new Map(answers.map(({ ref, answer }) => [ref, answer as Answer]));
   // Sent twice: the mistakes were put right the first time.
   if (id === MISTAKES && allowed.size === 0) return { right: given.size, asked: given.size, stars: 0, first: false };
-  const expected = id === MISTAKES ? 1 : Math.min(REVIEW_LENGTH, allowed.size);
+  const isReview = units.some((unit) => reviewOf(unit) === id);
+  const expected = id === MISTAKES ? 1 : isReview ? REVIEW_LENGTH : allowed.size;
   if (given.size !== answers.length || given.size < expected || (id !== MISTAKES && [...given.keys()].some((ref) => !allowed.has(ref)))) {
     throw ApiError.unprocessable('Some answers are missing. Start the lesson again.');
   }
 
-  const marked = [...given].flatMap(([ref, answer]) => { const item = itemAt(ref); return item ? [{ ref, right: isRight(item, answer) }] : []; });
+  const marked = [...given].flatMap(([ref, answer]) => { const item = itemOf(ref); return item ? [{ ref, right: isRight(item, answer) }] : []; });
   const wrong = marked.filter((each) => !each.right).length;
   const stars = id === MISTAKES ? 0 : starsFor(wrong);
   const user = new Types.ObjectId(who.id);
@@ -130,5 +145,8 @@ export async function finishLesson(who: Who, id: string, { answers }: z.infer<ty
     }),
   ];
   if (writes.length) await LessonProgress.bulkWrite(writes);
-  return { right: marked.length - wrong, asked: marked.length, stars, first: id !== MISTAKES && !(starsIn(rows).get(id) ?? 0) };
+  const first = id !== MISTAKES && !(starsIn(rows).get(id) ?? 0);
+  // Staff try things out. That says nothing about how a batch is doing.
+  if (first && !isReview && !STAFF_ROLES.includes(who.role)) await countLesson(who.campus, id, marked.map(({ ref, right }) => ({ key: keyOf(ref), right })));
+  return { right: marked.length - wrong, asked: marked.length, stars, first };
 }

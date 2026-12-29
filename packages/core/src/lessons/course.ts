@@ -24,9 +24,11 @@ export const EVERY_UNIT: readonly Unit[] = [...new Set(Object.values(COURSES).fl
 export const REVIEW_LENGTH = 8;
 export const reviewOf = (unit: Unit): string => `${unit.id}-review`;
 
-export const itemsOf = ({ id, exercises }: Lesson): Item[] => exercises.map((exercise, index) => ({ ...exercise, ref: `${id}.${index}` }));
+export const itemsOf = ({ id, exercises }: Lesson): Item[] => exercises.map((exercise, index) => ({ ...exercise, ref: `${id}.${exercise.key ?? index}` }));
 /** The lesson that an exercise is from. */
 export const lessonOf = (ref: string): string => ref.slice(0, ref.lastIndexOf('.'));
+/** What it is called inside that lesson. */
+export const keyOf = (ref: string): string => ref.slice(ref.lastIndexOf('.') + 1);
 
 const ITEMS = new Map(EVERY_UNIT.flatMap(({ lessons }) => lessons.flatMap(itemsOf)).map((item) => [item.ref, item]));
 /** Null for one that a later version did away with. */

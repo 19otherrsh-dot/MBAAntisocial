@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState, QuestState } from '@/lib/game/state';
+import { TIERS } from '@campus/core/league/tiers';
 import { ACHIEVEMENTS } from '@/lib/game/achievements';
 import { api } from '@campus/ui/client/api';
 import { playSound } from './sound';
@@ -17,7 +18,7 @@ import { useMe } from './me';
  * or an achievement. Pages never have to know the game exists.
  */
 
-export type CelebrationKind = 'goal' | 'level' | 'achievement' | 'streak' | 'chest';
+export type CelebrationKind = 'goal' | 'level' | 'achievement' | 'streak' | 'chest' | 'league';
 
 export interface Celebration {
   id: string;
@@ -26,7 +27,7 @@ export interface Celebration {
   body: string;
   stats: Array<{ label: string; value: number; suffix?: string }>;
   /** Recorded as seen on the server when dismissed. */
-  ack?: { level?: number; achievements?: Record<string, number> };
+  ack?: { level?: number; achievements?: Record<string, number>; leagueWeek?: string };
 }
 
 export interface XpFloat {
@@ -82,6 +83,19 @@ function celebrationsFor(state: GameState): Celebration[] {
         { label: 'Level', value: state.unseen.level },
       ],
       ack: { level: state.unseen.level },
+    });
+  }
+  const { league } = state.unseen;
+  // Going up is worth a screen of its own, and so is the top three. Going down is not: the board says it quietly.
+  if (league && (league.moved > 0 || league.place <= 3)) {
+    const rung = TIERS[league.tier].name;
+    out.push({
+      id: `league-${league.week}`,
+      kind: 'league',
+      title: league.moved > 0 ? `Up to ${rung}!` : `Top three in ${rung}!`,
+      body: league.moved > 0 ? 'Last week’s work moved you up a rung. New week, new table.' : 'That was a strong week. Everyone starts at zero again today.',
+      stats: [{ label: 'Last week’s place', value: league.place }],
+      ack: { leagueWeek: league.week },
     });
   }
   for (const unlocked of state.unseen.achievements) {

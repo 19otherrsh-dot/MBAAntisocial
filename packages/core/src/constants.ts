@@ -750,6 +750,7 @@ export const NOTIFICATION_KINDS = [
   'giving',
   'college_plan',
   'enquiry',
+  'lesson_time',
   'split',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { api } from '@campus/ui/client/api';
 import { useButtonAction } from '@campus/ui/client/useButtonAction';
-import { Switch } from '@campus/ui/Field';
+import { Select, Switch } from '@campus/ui/Field';
+import { REMINDER_HOURS, sayHour } from '@campus/core/lessons/hours';
 import { useToast } from '@campus/ui/Toast';
 import PushSettings from '@/components/push/PushSettings';
 import { useMe, type Me, type NotificationPrefs } from '@/lib/client/me';
@@ -34,6 +35,7 @@ export default function Notices({ me, isStaff }: { me: Me; isStaff: boolean }) {
     await api.patch('/api/me', { notificationPrefs: { [key]: on } });
     toast.success('Saved');
   });
+  const remind = useButtonAction(async (practiceAt: number | null) => { await api.patch('/api/me', { practiceAt }); toast.success('Saved'); });
   return (
     <section className={styles.settingsGroup}>
       <div>
@@ -54,6 +56,15 @@ export default function Notices({ me, isStaff }: { me: Me; isStaff: boolean }) {
           }}
         />
       ))}
+      {!isStaff && (
+        <Select
+          label="Remind me of a lesson"
+          hint="Once a day, and not if you have done one already. It reaches you on devices you turned on below."
+          value={me.practiceAt === null ? 'never' : String(me.practiceAt)}
+          options={[{ value: 'never', label: 'Never' }, ...REMINDER_HOURS.map((hour) => ({ value: String(hour), label: `At ${sayHour(hour)}` }))]}
+          onChange={(event) => { const practiceAt = event.target.value === 'never' ? null : Number(event.target.value); patch({ practiceAt }); void remind.run(practiceAt); }}
+        />
+      )}
       <PushSettings />
     </section>
   );

@@ -4,6 +4,7 @@ import type { Course } from '@campus/core/lessons/service';
 import LoadProblem from '@campus/ui/LoadProblem';
 import { useApiQuery } from '@campus/ui/client/hooks';
 import { useViewer } from '@/components/layout/viewer';
+import { LeagueLine } from '@/components/game/League';
 import CoursePath from '@/components/learn/CoursePath';
 import PractiseMore from '@/components/learn/PractiseMore';
 import GameCard from '@/components/today/GameCard';
@@ -28,6 +29,7 @@ function StudentHome() {
       </div>
       <aside className={styles.homeSide} aria-label="Quests and practice">
         <GameCard />
+        <LeagueLine />
         <PractiseMore mistakes={data?.mistakes ?? 0} />
       </aside>
     </div>

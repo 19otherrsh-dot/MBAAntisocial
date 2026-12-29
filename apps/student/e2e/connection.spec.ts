@@ -36,20 +36,25 @@ test('a dropped connection is said, blocks nothing, and mends itself', async ({ 
   await expect(page).toHaveURL(/\/tasks$/);
 });
 
-test('when the account or the bell does not come, that is what the page says', async ({ page }) => {
-  const refuse = (path: string) => page.route(path, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal', message: 'That did not come.' } }) }));
-  await open(page, '/tasks');
-  await refuse('**/api/notifications?*');
-  await page.getByRole('button', { name: /^Notifications/ }).click();
-  await expect(page.getByRole('banner').getByText('That did not come.')).toBeVisible();
-  // It would be untrue: there may well be something.
-  await expect(page.getByText(/^Nothing yet/)).toHaveCount(0);
+test.describe('without a service worker', () => {
+  // It answers for the server, and would let through what is refused here.
+  test.use({ serviceWorkers: 'block' });
 
-  await refuse('**/api/me');
-  await page.goto('/profile');
-  await expect(page.getByRole('main').getByText('That did not come.')).toBeVisible();
-  await expect(page.getByRole('main').locator('.skeleton:visible')).toHaveCount(0);
-  await page.unroute('**/api/me');
-  await page.getByRole('main').getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible();
+  test('when the account or the bell does not come, that is what the page says', async ({ page }) => {
+    const refuse = (path: string) => page.route(path, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal', message: 'That did not come.' } }) }));
+    await open(page, '/tasks');
+    await refuse('**/api/notifications?*');
+    await page.getByRole('button', { name: /^Notifications/ }).click();
+    await expect(page.getByRole('banner').getByText('That did not come.')).toBeVisible();
+    // It would be untrue: there may well be something.
+    await expect(page.getByText(/^Nothing yet/)).toHaveCount(0);
+
+    await refuse('**/api/me');
+    await page.goto('/profile');
+    await expect(page.getByRole('main').getByText('That did not come.')).toBeVisible();
+    await expect(page.getByRole('main').locator('.skeleton:visible')).toHaveCount(0);
+    await page.unroute('**/api/me');
+    await page.getByRole('main').getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible();
+  });
 });

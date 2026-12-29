@@ -35,7 +35,7 @@ export const GET = route({}, async ({ actor }) => {
       .select(
         'name email image campus batch portal course department years year senior role memberships bio specializations mentorProfile ' +
           'points karma streak longestStreak badges mentorRating menteeRating ' +
-          'sessionsHosted sessionsAttended leaderboardOptIn notificationPrefs ' +
+          'sessionsHosted sessionsAttended leaderboardOptIn practiceAt notificationPrefs ' +
           'honorCodeAcceptedAt aiAllowedAt onboardedAt createdAt analyticsOptOut'
       )
       .lean(),
@@ -88,6 +88,7 @@ export const GET = route({}, async ({ actor }) => {
       sessionsHosted: user.sessionsHosted,
       sessionsAttended: user.sessionsAttended,
       leaderboardOptIn: user.leaderboardOptIn,
+      practiceAt: user.practiceAt ?? null,
       notificationPrefs: user.notificationPrefs,
       honorCodeAcceptedAt: user.honorCodeAcceptedAt ?? null,
       aiAllowed: Boolean(user.aiAllowedAt),
@@ -117,6 +118,7 @@ export const PATCH = route(
     if (body.bio !== undefined) update.bio = body.bio;
     if (body.specializations !== undefined) update.specializations = body.specializations;
     if (body.leaderboardOptIn !== undefined) update.leaderboardOptIn = body.leaderboardOptIn;
+    if (body.practiceAt !== undefined) update.practiceAt = body.practiceAt;
 
     if (body.analyticsOptOut !== undefined) update.analyticsOptOut = body.analyticsOptOut;
 

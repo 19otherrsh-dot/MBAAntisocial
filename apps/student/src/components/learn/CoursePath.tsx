@@ -7,6 +7,7 @@ import type { Course, CourseUnit, Stop } from '@campus/core/lessons/service';
 import { cn } from '@campus/core/utils';
 import { useToast } from '@campus/ui/Toast';
 import Mascot, { type MascotMood } from '@/components/game/Mascot';
+import { useMe } from '@/lib/client/me';
 import styles from './learn.module.css';
 
 /** One each, in turn. White reads on all of them, in light and dark; `ink` is for writing in it on the page. */
@@ -44,7 +45,9 @@ function StopNode({ stop, wind }: { stop: Stop; wind: number }) {
   );
 }
 
-function UnitPart({ unit, index }: { unit: CourseUnit; index: number }) {
+/** `number` counts ours only. A college’s own go by its name. */
+function UnitPart({ unit, index, number }: { unit: CourseUnit; index: number; number: number }) {
+  const { me } = useMe();
   const { unit: colour, ink } = COLOURS[index % COLOURS.length];
   // Every other unit swings the other way, and the mascot stands where there is room.
   const swing = index % 2 ? -1 : 1;
@@ -53,7 +56,7 @@ function UnitPart({ unit, index }: { unit: CourseUnit; index: number }) {
     <section className={styles.unit} aria-labelledby={`unit-${unit.id}`} style={{ '--unit': colour, '--unit-ink': ink } as React.CSSProperties}>
       <header className={styles.unitHead}>
         <div>
-          <p className={styles.unitCount}>Unit {index + 1}</p>
+          <p className={styles.unitCount}>{unit.own ? `From ${me?.campus ?? 'your college'}` : `Unit ${number}`}</p>
           <h2 id={`unit-${unit.id}`} className={styles.unitTitle}>{unit.title}</h2>
           <p className={styles.unitAbout}>{unit.about}</p>
         </div>
@@ -68,6 +71,7 @@ function UnitPart({ unit, index }: { unit: CourseUnit; index: number }) {
 }
 
 /** The way through: every unit, one under the other, with one thing to do next. */
-export default function CoursePath({ course }: { course: Course }) {
-  return <div className={styles.course}>{course.units.map((unit, index) => <UnitPart key={unit.id} unit={unit} index={index} />)}</div>;
+export default function CoursePath({ course: { units } }: { course: Course }) {
+  const theirs = units.filter(({ own }) => own).length;
+  return <div className={styles.course}>{units.map((unit, index) => <UnitPart key={unit.id} unit={unit} index={index} number={index - theirs + 1} />)}</div>;
 }

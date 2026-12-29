@@ -23,6 +23,8 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('ack'),
     level: z.coerce.number().int().min(1).max(1000).optional(),
+    /** The Monday of the week whose result was shown. */
+    leagueWeek: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     achievements: z.record(z.string().max(40), z.coerce.number().int().min(0).max(20)).optional(),
   }),
 ]);
@@ -41,8 +43,9 @@ export const POST = route({ body: actionSchema, rateLimit: 'write' }, async ({ a
   }
 
   if (body.action === 'ack') {
-    const set: Record<string, number> = {};
+    const set: Record<string, number | string> = {};
     if (body.level) set['celebrated.level'] = body.level;
+    if (body.leagueWeek) set['celebrated.leagueWeek'] = body.leagueWeek;
     for (const [key, tier] of Object.entries(body.achievements ?? {})) set[`celebrated.achievements.${key}`] = tier;
     if (Object.keys(set).length > 0) await User.updateOne({ _id: actor.id }, { $max: set });
     return ok({ acknowledged: true });

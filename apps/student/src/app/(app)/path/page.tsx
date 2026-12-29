@@ -221,7 +221,7 @@ export default function PathPage() {
           </section>
 
           <div className="row gap-3 wrap">
-            <Link href="/leaderboard?track=week" className={g.chunky}>
+            <Link href="/leaderboard" className={g.chunky}>
               <Trophy size={16} /> Weekly league <ArrowRight size={14} />
             </Link>
             <button

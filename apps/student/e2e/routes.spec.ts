@@ -40,6 +40,11 @@ const FILLED: Record<string, { query?: string; data?: object }> = {
   'PATCH /api/platform/enquiries': { data: { id: ID, state: 'new' } },
   'DELETE /api/platform/enquiries': { query: `?id=${ID}` },
   'PATCH /api/platform': { data: { id: ID, action: 'retry_job' } },
+  'POST /api/teaching': { data: { title: 'A unit' } },
+  'POST /api/teaching/[id]': { data: { title: 'A lesson' } },
+  'PUT /api/teaching/[id]': { data: { title: 'A unit' } },
+  'PATCH /api/teaching/[id]': { data: { live: true } },
+  'PUT /api/teaching/[id]/lessons/[key]': { data: { title: 'A lesson', exercises: [] } },
 };
 const contexts: APIRequestContext[] = [];
 async function as(name?: AccountName) {
@@ -73,7 +78,7 @@ test('a student gets nothing meant for staff or the platform team, and an admin 
       if (status !== 403 && !(status === 422 && each.guarded)) seen.push(`${name(each)} answered ${status} to ${who}`);
     }
   };
-  await refused('a student', student, /^\/api\/(admin|platform|campus\/(report|readiness)|cv\/format|college-plan|payments)\b/);
+  await refused('a student', student, /^\/api\/(admin|platform|teaching|campus\/(report|readiness)|cv\/format|college-plan|payments)\b/);
   await refused('an admin', admin, /^\/api\/platform\b/);
   expect(seen).toEqual([]);
 });

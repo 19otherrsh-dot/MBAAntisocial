@@ -169,7 +169,7 @@ export default function OnboardingPage() {
 
       <section className={styles.settingsGroup}>
         <div>
-          <h3 className={styles.settingsTitle}>Leaderboard</h3>
+          <h3 className={styles.settingsTitle}>The weekly league</h3>
           <p className={styles.settingsHint}>
             Off unless you say otherwise. Public ranking is a known stressor for this crowd, so it is
             never switched on for you.
@@ -177,8 +177,8 @@ export default function OnboardingPage() {
         </div>
 
         <Switch
-          label="List me on the campus leaderboard"
-          hint="Karma, points, and streak become visible to people at your school."
+          label="Play in the league"
+          hint="Your name, picture, course, XP, karma and streak are shown to people at your college there, and on the karma and points boards, which other colleges can see too."
           checked={optIn}
           onChange={setOptIn}
         />

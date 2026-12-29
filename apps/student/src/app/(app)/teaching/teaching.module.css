@@ -1,0 +1,31 @@
+.fields, .lines { margin: 0; padding: 0; border: 0; min-width: 0; }
+.fields { display: flex; flex-direction: column; gap: var(--s-3); }
+.fields legend { padding-bottom: var(--s-2); font-size: var(--t-sm); font-weight: calc(620 + var(--heavier)); }
+
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-4); border: var(--stroke) solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.bar > :first-child { flex: 1 1 260px; }
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: var(--t-sm); font-weight: calc(600 + var(--heavier)); color: var(--accent-text); }
+.back:hover { text-decoration: underline; }
+
+.number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-md); background: var(--surface-active); color: var(--text-secondary); font-weight: 800; }
+.why { margin-top: 4px; font-size: var(--t-sm); color: var(--text-secondary); }
+
+/* What to ask. */
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--s-3); }
+.kind { display: flex; flex-direction: column; gap: 4px; padding: var(--s-4); border: 2px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 4px 0 var(--line-strong); text-align: left; }
+.kind:hover { background: var(--surface-hover); }
+.kind:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line-strong); }
+.kind svg { color: var(--accent-text); }
+.kind strong { font-weight: 800; }
+.kind span { font-size: var(--t-sm); color: var(--text-secondary); line-height: 1.4; }
+
+/* Answers, pairs and steps: a line each. */
+.lines { display: flex; flex-direction: column; gap: var(--s-2); }
+.lines legend { padding-bottom: var(--s-2); font-size: var(--t-sm); font-weight: calc(620 + var(--heavier)); }
+.lineRow { display: flex; align-items: center; gap: var(--s-2); }
+.lineRow > :nth-child(2) { flex: 1; min-width: 0; }
+.pairRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--s-2); }
+.mark { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-active); color: var(--text-secondary); font-size: var(--t-sm); font-weight: 800; }
+.markRight { background: var(--teal-soft); color: var(--teal-text); }
+.wrong { font-size: var(--t-sm); color: var(--rose-text); }
+.sample { padding: var(--s-3); border-radius: var(--r-md); background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--t-xs); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }

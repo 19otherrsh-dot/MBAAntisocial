@@ -215,3 +215,9 @@
 
 /* A lesson for someone without an account: the page has nothing else. */
 .alone { display: flex; flex-direction: column; min-height: 100dvh; }
+
+/* The offer of a reminder, after a lesson. */
+.remind { display: flex; gap: var(--s-3); padding: var(--s-4); border: 2px solid var(--line); border-radius: var(--r-lg); background: var(--surface); text-align: left; }
+.remind > svg { flex: none; color: var(--accent-text); }
+.remind h3 { font-size: var(--t-md); font-weight: 800; }
+.remind p { margin: 2px 0 var(--s-3); font-size: var(--t-sm); color: var(--text-secondary); }

@@ -10,11 +10,12 @@ import { useApiQuery } from '@campus/ui/client/hooks';
 import { useMe } from '@/lib/client/me';
 import { cn, formatCount } from '@campus/core/utils';
 import { BADGE_BY_ID } from '@campus/core/constants';
-import g from '@/components/game/game.module.css';
+import LeagueBoard from '@/components/game/League';
 import styles from '../app.module.css';
 import { studiesLine } from '@campus/core/portals/studies';
 
-type Track = 'week' | 'karma' | 'points';
+type Track = 'karma' | 'points';
+type Tab = 'league' | Track;
 type Scope = 'campus' | 'global';
 
 interface Row {
@@ -27,11 +28,10 @@ interface Row {
   streak: number;
   badges: string[];
   campus?: string;
-  weekXp?: number;
 }
 
-const ABOUT: Record<Track, string> = {
-  week: 'XP earned since Monday. It starts again every week, so anyone can top it.',
+const ABOUT: Record<Tab, string> = {
+  league: 'XP earned since Monday. It starts again every week, so anyone can top it.',
   karma: 'Only from helping other people: hosting sessions, writing feedback, sharing notes.',
   points: 'Your own work: tasks finished, streaks held, sessions attended.',
 };
@@ -47,8 +47,6 @@ interface LeaderboardResponse {
     points: number;
     karma: number;
     streak: number;
-    weekXp?: number;
-    gapToNext?: number | null;
   };
 }
 
@@ -62,12 +60,31 @@ export default function LeaderboardPage() {
 }
 
 function Standings() {
-  const { me } = useMe();
   const params = useSearchParams();
-  const [track, setTrack] = useState<Track>(() => {
+  const [tab, setTab] = useState<Tab>(() => {
     const requested = params.get('track');
-    return requested === 'karma' || requested === 'points' ? requested : 'week';
+    return requested === 'karma' || requested === 'points' ? requested : 'league';
   });
+  return (
+    <>
+      <div className={styles.pageHead}>
+        <div>
+          <h2 className={styles.pageTitle}>Standings</h2>
+          <p className={styles.pageSubtitle}>{ABOUT[tab]}</p>
+        </div>
+      </div>
+      <Segmented
+        ariaLabel="Which standings" value={tab} onChange={setTab}
+        options={[{ value: 'league' as const, label: 'League' }, { value: 'karma' as const, label: 'Karma' }, { value: 'points' as const, label: 'Points' }]}
+      />
+      {tab === 'league' ? <LeagueBoard /> : <Board key={tab} track={tab} />}
+    </>
+  );
+}
+
+/** Everyone who asked to be listed, by what they have earned since they joined. */
+function Board({ track }: { track: Track }) {
+  const { me } = useMe();
   const [scope, setScope] = useState<Scope>('campus');
 
   const { data, loading, error } = useApiQuery<LeaderboardResponse>('/api/leaderboard', { track, scope });
@@ -77,26 +94,7 @@ function Standings() {
 
   return (
     <>
-      <div className={styles.pageHead}>
-        <div>
-          <h2 className={styles.pageTitle}>Standings</h2>
-          <p className={styles.pageSubtitle}>
-            {ABOUT[track]}
-          </p>
-        </div>
-      </div>
-
       <div className={styles.toolbar}>
-        <Segmented
-          ariaLabel="Leaderboard track"
-          value={track}
-          onChange={setTrack}
-          options={[
-            { value: 'week' as const, label: 'This week' },
-            { value: 'karma' as const, label: 'Karma' },
-            { value: 'points' as const, label: 'Points' },
-          ]}
-        />
         <div className={styles.toolbarPush}>
           <Segmented
             ariaLabel="Leaderboard scope"
@@ -138,11 +136,10 @@ function Standings() {
         />
       ) : (
         <>
-        {track === 'week' && rows.length >= 3 && <Podium rows={rows.slice(0, 3)} />}
         <div className={styles.board}>
           {rows.map((row, index) => {
             const isMe = row._id === me?.id;
-            const score = track === 'week' ? row.weekXp ?? 0 : track === 'karma' ? row.karma : row.points;
+            const score = track === 'karma' ? row.karma : row.points;
             const topBadge = row.badges.map((id) => BADGE_BY_ID.get(id)).find(Boolean);
 
             return (
@@ -176,7 +173,7 @@ function Standings() {
 
                 <div>
                   <div className={styles.boardScore}>{formatCount(score)}</div>
-                  <div className={styles.boardScoreLabel}>{track === 'week' ? 'XP' : track}</div>
+                  <div className={styles.boardScoreLabel}>{track}</div>
                 </div>
               </div>
             );
@@ -187,31 +184,10 @@ function Standings() {
 
       {optedIn && data?.me.rank && (
         <p className="dim" style={{ fontSize: 'var(--t-sm)', textAlign: 'center' }}>
-          You are #{data.me.rank} {track === 'week' ? 'this week' : `on ${track}`}{' '}
+          You are #{data.me.rank} {`on ${track}`}{' '}
           {scope === 'global' ? 'globally' : `at ${data.campus}`}.
-          {track === 'week' && data.me.gapToNext ? ` ${data.me.gapToNext} XP to move up a place.` : ''}
         </p>
       )}
     </>
-  );
-}
-
-/** Top three of the week, on blocks that grow up from the floor. */
-function Podium({ rows }: { rows: Row[] }) {
-  // Second, first, third: the winner stands in the middle.
-  const order = [rows[1], rows[0], rows[2]];
-  const blockClass = [g.podium2, g.podium1, g.podium3];
-  const place = [2, 1, 3];
-  return (
-    <div className={g.podium} aria-label="This week's top three">
-      {order.map((row, index) => (
-        <div key={row._id} className={g.podiumSpot}>
-          <Avatar name={row.name} image={row.image} seed={row._id} size={index === 1 ? 56 : 44} />
-          <div className={g.podiumName}>{row.name.split(' ')[0]}</div>
-          <div className={g.podiumXp}>{row.weekXp ?? 0} XP</div>
-          <div className={cn(g.podiumBlock, blockClass[index])}>{place[index]}</div>
-        </div>
-      ))}
-    </div>
   );
 }

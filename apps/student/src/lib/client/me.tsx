@@ -75,6 +75,8 @@ export interface Me {
   sessionsHosted: number;
   sessionsAttended: number;
   leaderboardOptIn: boolean;
+  /** The hour they asked to be reminded of a lesson at, or null. */
+  practiceAt: number | null;
   notificationPrefs: NotificationPrefs;
   honorCodeAcceptedAt: string | null;
   /** Whether they said yes to what they give the AI going to the company that runs it. */

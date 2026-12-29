@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { inRupees } from '@campus/core/payments/paise';
 import type { Checkout } from '@campus/core/payments/start';
@@ -35,12 +35,15 @@ function loadForm(): Promise<void> {
 }
 
 type Stage = 'ready' | 'opening' | 'checking' | 'slow';
+const never = () => () => {};
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** `to` is whose account the money goes into. */
 export default function Pay({ checkout, back, to }: { checkout: Checkout; back: string; to: string }) {
   const [stage, setStage] = useState<Stage>('ready');
   const [problem, setProblem] = useState('');
+  // The page can be read before it can be used. On a slow phone, a press in between would do nothing and say nothing.
+  const awake = useSyncExternalStore(never, () => true, () => false);
   // A full load, so the page after this has the ordinary, stricter rules.
   const leave = () => window.location.assign(back);
 
@@ -94,7 +97,7 @@ export default function Pay({ checkout, back, to }: { checkout: Checkout; back: 
           {stage === 'checking' && <p className={styles.hint}>Checking with the bank. This can take a few seconds.</p>}
           {stage === 'slow' && <Banner variant="info" title="Still waiting to hear">Your bank has not confirmed it yet. You do not need to pay again. We will tell you as soon as it comes through, and if it does not, nothing is taken.</Banner>}
         </div>
-        {waiting && stage !== 'slow' && <Button size="lg" loading={stage === 'opening' || stage === 'checking'} onClick={() => void pay()}>Pay {inRupees(checkout.amount)}</Button>}
+        {waiting && stage !== 'slow' && <Button size="lg" disabled={!awake} loading={stage === 'opening' || stage === 'checking'} onClick={() => void pay()}>Pay {inRupees(checkout.amount)}</Button>}
         {!waiting && <Banner variant="warning">This was not paid in time, so it has been let go. Start again if you still want to.</Banner>}
         <Button variant="ghost" onClick={leave}>{stage === 'slow' ? 'Go back' : 'Not now'}</Button>
         <p className={`${styles.hint} row gap-2`}><ShieldCheck size={15} aria-hidden /> Taken by Razorpay, straight into the account of {to}. We never see your card.</p>

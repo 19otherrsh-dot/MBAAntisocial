@@ -37,8 +37,19 @@ test('the Quests page shows level, quests, milestones, and achievements', async 
   await expect(page.getByText('Campus legend')).toBeVisible();
 });
 
-test('the weekly league shows a podium', async ({ page }) => {
+test('the league shows the table, the rungs and the time left, and is only for those who join', async ({ page }) => {
   await open(page, '/leaderboard');
-  await expect(page.getByLabel("This week's top three")).toBeVisible();
+  const table = page.getByRole('list', { name: /^Back Bench, IIM Ahmedabad$/ });
+  await expect(table.getByRole('listitem').first()).toBeVisible();
+  expect(await table.getByRole('listitem').count()).toBeGreaterThan(3);
+  await expect(page.getByRole('list', { name: 'Rungs of the league' }).getByRole('listitem')).toHaveCount(6);
+  await expect(page.getByText(/\d+ (days?|hours?) left/)).toBeVisible();
+
+  // Leaving takes her off it at once, and coming back is one press, with what it means said beforehand.
+  await page.request.patch('/api/me', { data: { leaderboardOptIn: false } });
+  await page.reload();
+  await expect(page.getByText(/shown to people at your college/)).toBeVisible();
+  await page.getByRole('button', { name: 'Join the league' }).click();
+  await expect(table.getByText('· you')).toBeVisible();
 });
 });

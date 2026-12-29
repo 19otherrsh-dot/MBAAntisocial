@@ -26,7 +26,8 @@ export default function PrivacyPage() {
         <li>How many times you used the AI features each month. Never what you typed there.</li>
         <li>What you ask alumni for: notes, goals, check-ins, referral requests, and up to three CVs you upload for them.</li>
         <li>What you write in the CV studio, the group practices you join, the marks you give and get, and how well you know each flashcard.</li>
-        <li>Which lessons you have done, your best stars in each, and which questions you got wrong, so that they can come back. Your college sees how many people use lessons, never who, or how they did.</li>
+        <li>Which lessons you have done, your best stars in each, and which questions you got wrong, so that they can come back.</li>
+        <li>The hour you asked to be reminded of a lesson at, if you did.</li>
         <li>If you connect a calendar: permission to see when you are busy and to add your sessions. Never what is in it.</li>
         <li>If you ask us about the app for your college: what you wrote in the form, and our notes on the talk. It deletes itself a year after we last spoke, or six months after it is settled.</li>
         <li>If you turn on notifications for a device: an address your browser gives us to reach it.</li>
@@ -82,6 +83,11 @@ export default function PrivacyPage() {
           deck is seen by nobody else.
         </li>
         <li>
+          <strong>Lessons.</strong> Only you see which you have done, and how you did. Your college sees
+          how many people have done a lesson and what share had each question right, once at least ten
+          have, and never who.
+        </li>
+        <li>
           <strong>Your placement office</strong> sees how many students have a CV, have done a mock and
           so on, never who. Groups under five are not shown on their own.
         </li>
@@ -90,8 +96,10 @@ export default function PrivacyPage() {
           batch, note, and the CV you chose, until that request is over. Other alumni do not see it.
         </li>
         <li>
-          <strong>Nobody, unless you say so.</strong> Leaderboard placement is off until you turn it
-          on. Your email address is never shown to other students.
+          <strong>Nobody, unless you say so.</strong> You are not in the weekly league or on the
+          standings until you join. Then your name, picture, course, XP, karma and streak are shown to
+          people at your college, and on the karma and points boards to other colleges as well. Your
+          email address is never shown to other students.
         </li>
       </ul>
 

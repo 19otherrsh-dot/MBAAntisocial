@@ -109,6 +109,10 @@ export interface IUser {
 
   /** §6.3 — ranking is opt-in, never imposed. */
   leaderboardOptIn: boolean;
+  /** The hour they asked to be reminded of a lesson at, by the clock in India. */
+  practiceAt?: number | null;
+  /** The rung of the league they have climbed to. See `league/tiers`. */
+  leagueTier: number;
   notificationPrefs: {
     sessionReminders: boolean;
     deadlineReminders: boolean;
@@ -173,7 +177,7 @@ export interface IUser {
    * account's existing standing as seen, so nobody is greeted by celebrations
    * for things they did before the game layer existed.
    */
-  celebrated: { level: number; achievements: Map<string, number>; since?: Date };
+  celebrated: { level: number; achievements: Map<string, number>; since?: Date; leagueWeek?: string };
 
   createdAt: Date;
   updatedAt: Date;
@@ -269,6 +273,8 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
     noShows: { type: Number, default: 0, min: 0 },
 
     leaderboardOptIn: { type: Boolean, default: false },
+    leagueTier: { type: Number, default: 0, min: 0, max: 20 },
+    practiceAt: { type: Number, min: 0, max: 23 },
     notificationPrefs: {
       sessionReminders: { type: Boolean, default: true },
       deadlineReminders: { type: Boolean, default: true },
@@ -313,6 +319,7 @@ const UserSchema = new Schema<IUser, UserModel, IUserMethods>(
     celebrated: {
       level: { type: Number, default: 1 },
       achievements: { type: Map, of: Number, default: () => new Map() },
+      leagueWeek: { type: String, maxlength: 10 },
       since: { type: Date },
     },
   },
@@ -350,6 +357,8 @@ UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, karma: -1, name
 UserSchema.index({ 'memberships.campus': 1, leaderboardOptIn: 1, points: -1, name: 1 });
 // The same across colleges, holding only the people who asked to be there.
 for (const track of ['karma', 'points']) UserSchema.index({ [track]: -1, name: 1 }, { partialFilterExpression: { leaderboardOptIn: true } });
+// The few who asked to be reminded of a lesson, by hour.
+UserSchema.index({ practiceAt: 1 }, { partialFilterExpression: { practiceAt: { $gte: 0 } } });
 // A college's people, newest first.
 UserSchema.index({ 'memberships.campus': 1, createdAt: -1 });
 // One account per identity at each provider.

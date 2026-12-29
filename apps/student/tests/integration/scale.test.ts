@@ -12,9 +12,6 @@ const load = async () => ({
   Conversation: (await import('@campus/core/models/Conversation')).default,
   reminders: await import('@/lib/jobs/reminders'),
   runner: await import('@campus/core/jobs/reminders'),
-  week: await import('@campus/core/league/week'),
-  game: await import('@/lib/gamification'),
-  membership: await import('@campus/core/membership/service'),
   messaging: await import('@campus/core/messaging/conversations'),
   cache: await import('@campus/core/cache'),
   find: await import('@campus/core/mentoring/find'),
@@ -39,29 +36,6 @@ it('everyone with something due is reminded once, however many there are', async
   assert.equal(cut.sent.task_due + rest.sent.task_due, 1_100);
   assert.equal(await lib.ReminderLog.countDocuments({ key: /^task:/ }), 1_100);
   assert.equal((await lib.reminders.runReminders(new Date(), rule)).sent.task_due, 0);
-});
-
-it('the weekly league adds up as it goes, and follows who wants to be on it', async () => {
-  const campus = 'League';
-  const [first, second, hidden] = [await person(campus, { leaderboardOptIn: true }), await person(campus, { leaderboardOptIn: true }), await person(campus)];
-  await Promise.all([lib.week.addToWeek(first, 30), lib.week.addToWeek(first, 20), lib.week.addToWeek(second, 40), lib.week.addToWeek(hidden, 500)]);
-  const board = await lib.week.weekBoard(campus, second);
-  assert.deepEqual(board.top.map(({ user, xp }) => [String(user), xp]), [[first, 50], [second, 40]]);
-  assert.deepEqual([board.rank, board.xp, board.gapToNext], [2, 40, 11]);
-  assert.equal((await lib.week.weekBoard(campus, hidden)).rank, null);
-
-  await lib.User.updateOne({ _id: hidden }, { $set: { leaderboardOptIn: true } });
-  await lib.week.refreshPlace(hidden);
-  assert.equal((await lib.week.weekBoard(campus, second)).rank, 3);
-  await lib.membership.changeMembership(hidden, campus, { suspendedAt: new Date() });
-  assert.equal((await lib.week.weekBoard(campus, second)).rank, 2);
-
-  // What is earned through the game lands there too, and leaves again when it is taken back.
-  const entity = new Types.ObjectId();
-  const { amount } = await lib.game.award(second, 'resource_shared', { entityType: 'resource', entity });
-  assert.equal((await lib.week.weekBoard(campus, second)).xp, 40 + amount);
-  await lib.game.revoke(second, 'resource_shared', entity);
-  assert.equal((await lib.week.weekBoard(campus, second)).xp, 40);
 });
 
 it('a conversation is one line in each person’s list, with what they have not read', async () => {

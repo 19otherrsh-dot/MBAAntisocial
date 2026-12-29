@@ -53,6 +53,9 @@ import { addToWeek } from '@campus/core/league/week';
 import { sendMessage } from '@campus/core/messaging/conversations';
 import Conversation from '@campus/core/models/Conversation';
 import WeekScore from '@campus/core/models/WeekScore';
+import LeagueTable from '@campus/core/models/LeagueTable';
+import CollegeUnit from '@campus/core/models/CollegeUnit';
+import LessonStat from '@campus/core/models/LessonStat';
 
 const CAMPUS = 'IIM Ahmedabad';
 const mba = (year: number) => place({ portal: 'management', course: 'MBA', department: '', years: 2, year });
@@ -150,6 +153,9 @@ async function seed() {
       PostReply.deleteMany({ author: { $in: existingIds } }),
       LedgerEntry.deleteMany({ user: { $in: existingIds } }),
       WeekScore.deleteMany({ user: { $in: existingIds } }),
+      LeagueTable.deleteMany({ campus: CAMPUS }),
+      CollegeUnit.deleteMany({ campus: CAMPUS }),
+      LessonStat.deleteMany({ campus: CAMPUS }),
       Conversation.deleteMany({ people: { $in: existingIds } }),
       Notification.deleteMany({ user: { $in: existingIds } }),
       Report.deleteMany({ reporter: { $in: existingIds } }),

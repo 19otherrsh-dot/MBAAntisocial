@@ -20,6 +20,7 @@ const MOOD: Record<Celebration['kind'], MascotMood> = {
   achievement: 'proud',
   streak: 'wow',
   chest: 'cheer',
+  league: 'cheer',
 };
 
 const subscribeNever = () => () => {};

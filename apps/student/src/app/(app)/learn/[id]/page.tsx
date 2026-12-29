@@ -11,6 +11,9 @@ import { EmptyState } from '@campus/ui/Display';
 import { api, errorMessage } from '@campus/ui/client/api';
 import LessonDone from '@/components/learn/LessonDone';
 import LessonPlayer from '@/components/learn/LessonPlayer';
+import RemindMe from '@/components/learn/RemindMe';
+import ShareButton from '@/components/share/ShareButton';
+import { useMe } from '@/lib/client/me';
 import type { Run } from '@/components/learn/run';
 import styles from '@/components/learn/learn.module.css';
 
@@ -41,6 +44,7 @@ export default function LessonPage({ params }: { params: Promise<{ id: string }>
 
 function Play({ sheet }: { sheet: LessonSheet }) {
   const router = useRouter();
+  const { me } = useMe();
   const [run, setRun] = useState<Run | null>(null);
   const [outcome, setOutcome] = useState<{ result: Finished & { xp: number }; course: Course | null } | null>(null);
   const [problem, setProblem] = useState('');
@@ -69,14 +73,18 @@ function Play({ sheet }: { sheet: LessonSheet }) {
 
   const { result, course } = outcome;
   const next = course?.next;
+  // One of ours, which anyone can play. A college’s own lessons stay at the college.
+  const isOurs = course?.units.some((unit) => !unit.own && unit.stops.some((stop) => stop.id === sheet.id && !stop.review));
   const missed = result.asked - result.right;
   return (
     <LessonDone
       {...result} stars={sheet.id === MISTAKES ? 0 : result.stars} bestRow={run.bestRow}
       note={result.xp === 0 ? 'You have had the XP for this one today. The practice still counts.' : missed > 0 && sheet.id !== MISTAKES ? `${pluralise(missed, 'question')} will wait under Mistakes, for another go.` : undefined}
     >
+      <RemindMe />
       {next && <Button size="lg" fullWidth onClick={() => router.push(`/learn/${next.id}`)}>Next: {next.title}</Button>}
       <ButtonLink href={HOME} size="lg" fullWidth variant={next ? 'secondary' : 'primary'}>Back to your path</ButtonLink>
+      {me && isOurs && <ShareButton fullWidth title={sheet.title} text={`I got ${result.right} of ${result.asked} in “${sheet.title}”. Can you beat that?`} path={`/try/${me.portal}/${sheet.id}`}>Challenge a friend</ShareButton>}
     </LessonDone>
   );
 }

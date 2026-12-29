@@ -19,6 +19,16 @@ interface Visit {
 const read = async (page: Page, url: string) => (await page.request.get(url)).json();
 const tabs = (base: string, names: readonly string[]) => async () => names.map((name) => `${base}?tab=${name}`);
 
+/** A unit with one question in it, which stays a draft. */
+async function written(page: Page): Promise<{ unit: string; lesson: string }> {
+  const { units } = await read(page, '/api/teaching');
+  if (units[0]?.lessons[0]) return { unit: units[0]._id, lesson: units[0].lessons[0].key };
+  const { id: unit } = await (await page.request.post('/api/teaching', { data: { title: 'A draft' } })).json();
+  const { key: lesson } = await (await page.request.post(`/api/teaching/${unit}`, { data: { title: 'A lesson' } })).json();
+  await page.request.put(`/api/teaching/${unit}/lessons/${lesson}`, { data: { title: 'A lesson', exercises: [{ kind: 'judge', say: 'This is a statement.', so: true }] } });
+  return { unit, lesson };
+}
+
 const VISITS: Record<string, Visit> = {
   '/admin': { who: 'admin', at: tabs('/admin', ['people', 'engagement', 'ai', 'comps', 'college', 'plan', 'audit']) },
   '/moderation': { who: 'admin', at: tabs('/moderation', ['queue', 'decided', 'figures']) },
@@ -33,6 +43,11 @@ const VISITS: Record<string, Visit> = {
   '/practice/[id]': { at: async (page) => { const { open, mine } = await read(page, '/api/practice'); return [...open, ...mine].slice(0, 4).map(({ _id }: { _id: string }) => `/practice/${_id}`); } },
   '/rooms/[id]': { at: async (page) => [`/rooms/${(await read(page, '/api/rooms'))[0]._id}`] },
   '/learn/[id]': { at: async (page) => [`/learn/${(await read(page, '/api/lessons')).next.id}`, '/learn/mistakes'] },
+  '/teaching': { who: 'placements' },
+  '/teaching/[id]': { who: 'placements', at: async (page) => [`/teaching/${(await written(page)).unit}`] },
+  '/teaching/[id]/[lesson]': { who: 'placements', at: async (page) => { const { unit, lesson } = await written(page); return [`/teaching/${unit}/${lesson}`]; } },
+  '/learn/try/[id]/[lesson]': { who: 'placements', at: async (page) => { const { unit, lesson } = await written(page); return [`/learn/try/${unit}/${lesson}`]; } },
+  '/try/[portal]/[lesson]': { at: async () => ['/try/law/judgments-2'] },
   '/try/[portal]': { at: async () => ['/try/law', '/try/general'] },
   '/for/[portal]': { at: async () => PORTAL_IDS.map((id) => `/for/${id}`) },
   '/ai-interview': { quiet: 'It only suggests companies, and any can be typed.' },
