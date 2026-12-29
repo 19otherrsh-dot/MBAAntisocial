@@ -113,7 +113,7 @@ async function main() {
     return { campus, event: event._id, user: user._id, name: user.name, amount: 0, status: 'confirmed', live: true, people: [{ name: user.name, type: event.ticketTypes[0]._id, typeName: 'Alum', price: 0, ...(event.startsAt < new Date() && random() < 0.7 ? { inAt: event.startsAt } : {}) }] };
   })));
 
-  await insert(MentorOffer, alumni.slice(0, 300).map((user) => ({ campus, user: user._id, active: true, formats: ['chat', 'programme'], headline: 'Happy to talk about pricing', tracks: ['marketing'], city: 'Pune', hours: [{ day: 2, from: 1140, to: 1260 }], monthlyLimit: 4 })));
+  await insert(MentorOffer, alumni.slice(0, 300).map((user) => ({ campus, user: user._id, active: true, timeZone: 'Asia/Kolkata', formats: ['chat', 'programme'], headline: 'Happy to talk about pricing', tracks: ['marketing'], city: 'Pune', hours: [{ day: 2, from: 1140, to: 1260 }], monthlyLimit: 4 })));
   await insert(MentoringProgramme, Array.from({ length: 1_000 }, (_, i) => {
     const createdAt = ago(300);
     const answeredAt = new Date(createdAt.getTime() + random() * 12 * DAY);
